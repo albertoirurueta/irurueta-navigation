@@ -76,16 +76,13 @@ public abstract class Accuracy<A extends com.irurueta.geometry.Accuracy> {
 
     /**
      * Gets standard deviation factor to account for a given accuracy confidence.
-     * Typically, a factor of 2.0 will be used, which means that accuracy can be
-     * drawn as a geometric figure of size equal to 2 times the standard
-     * deviation.
+     * Typically, a factor of 2.0 will be used, which means that accuracy can be drawn as a geometric figure of size
+     * equal to 2 times the standard deviation.
      * <p>
-     * Assuming a Gaussian distribution, the confidence equivalent to a factor
-     * {@code k} is {@code F(k^2; n)}, where {@code F} is the cumulative
-     * distribution function of a chi-square distribution with as many degrees
-     * of freedom {@code n} as dimensions. Hence, a factor of 2.0 provides an
-     * 86.47% confidence in 2D and a 73.85% confidence in 3D, and a 95%
-     * confidence requires a factor of about 2.448 in 2D and 2.795 in 3D.
+     * Assuming a Gaussian distribution, the confidence equivalent to a factor {@code k} is {@code F(k^2; n)}, where
+     * {@code F} is the cumulative distribution function of a chi-square distribution with as many degrees of freedom
+     * {@code n} as dimensions. Hence, a factor of 2.0 provides an 86.47% confidence in 2D and a 73.85% confidence in
+     * 3D, and a 95% confidence requires a factor of about 2.448 in 2D and 2.795 in 3D.
      *
      * @return standard deviation factor.
      */
@@ -95,16 +92,13 @@ public abstract class Accuracy<A extends com.irurueta.geometry.Accuracy> {
 
     /**
      * Sets standard deviation factor to account for a given accuracy confidence.
-     * Typically, a factor of 2.0 will be used, which means that accuracy can be
-     * drawn as a geometric figure of size equal to 2 times the standard
-     * deviation.
+     * Typically, a factor of 2.0 will be used, which means that accuracy can be drawn as a geometric figure of size
+     * equal to 2 times the standard deviation.
      * <p>
-     * Assuming a Gaussian distribution, the confidence equivalent to a factor
-     * {@code k} is {@code F(k^2; n)}, where {@code F} is the cumulative
-     * distribution function of a chi-square distribution with as many degrees
-     * of freedom {@code n} as dimensions. Hence, a factor of 2.0 provides an
-     * 86.47% confidence in 2D and a 73.85% confidence in 3D, and a 95%
-     * confidence requires a factor of about 2.448 in 2D and 2.795 in 3D.
+     * Assuming a Gaussian distribution, the confidence equivalent to a factor {@code k} is {@code F(k^2; n)}, where
+     * {@code F} is the cumulative distribution function of a chi-square distribution with as many degrees of freedom
+     * {@code n} as dimensions. Hence, a factor of 2.0 provides an 86.47% confidence in 2D and a 73.85% confidence in
+     * 3D, and a 95% confidence requires a factor of about 2.448 in 2D and 2.795 in 3D.
      *
      * @param standardDeviationFactor standard deviation factor to be set.
      * @throws IllegalArgumentException if value is zero, negative or NaN.

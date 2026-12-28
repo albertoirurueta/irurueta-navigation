@@ -32,7 +32,10 @@
     </scm>
     
     <repositories>
-        <!-- Maven Central snapshots, needed while irurueta dependencies are consumed as SNAPSHOTs (#40) -->
+        <!--
+        Maven Central snapshots, needed while irurueta dependencies are consumed as SNAPSHOTs (#40).
+        Remove this repository when those dependencies are set to final versions, before releasing.
+        -->
         <repository>
             <id>central-portal-snapshots</id>
             <name>Central Portal Snapshots</name>

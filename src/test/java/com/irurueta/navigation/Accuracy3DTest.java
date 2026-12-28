@@ -99,7 +99,7 @@ class Accuracy3DTest {
 
             final var rotationMatrix = rotation.asInhomogeneousMatrix();
             final var covarianceMatrix = rotationMatrix.multiplyAndReturnNew(Matrix.diagonal(sqrSemiAxesLengths)
-                    .multiplyAndReturnNew(rotationMatrix));
+                    .multiplyAndReturnNew(rotationMatrix.transposeAndReturnNew()));
 
             accuracy = new Accuracy3D(covarianceMatrix);
 
@@ -377,7 +377,7 @@ class Accuracy3DTest {
 
             final var rotationMatrix = rotation.asInhomogeneousMatrix();
             final var covarianceMatrix = rotationMatrix.multiplyAndReturnNew(Matrix.diagonal(sqrSemiAxesLengths)
-                    .multiplyAndReturnNew(rotationMatrix));
+                    .multiplyAndReturnNew(rotationMatrix.transposeAndReturnNew()));
 
             final var accuracy = new com.irurueta.geometry.Accuracy3D(covarianceMatrix);
 
@@ -415,7 +415,7 @@ class Accuracy3DTest {
 
             final var rotationMatrix = rotation.asInhomogeneousMatrix();
             final var covarianceMatrix = rotationMatrix.multiplyAndReturnNew(Matrix.diagonal(sqrSemiAxesLengths)
-                    .multiplyAndReturnNew(rotationMatrix));
+                    .multiplyAndReturnNew(rotationMatrix.transposeAndReturnNew()));
 
             final var accuracy = new Accuracy3D(covarianceMatrix);
             accuracy.setStandardDeviationFactor(1.0);
@@ -454,7 +454,7 @@ class Accuracy3DTest {
 
             final var rotationMatrix = rotation.asInhomogeneousMatrix();
             final var covarianceMatrix = rotationMatrix.multiplyAndReturnNew(Matrix.diagonal(sqrSemiAxesLengths)
-                    .multiplyAndReturnNew(rotationMatrix));
+                    .multiplyAndReturnNew(rotationMatrix.transposeAndReturnNew()));
 
             final var accuracy = new Accuracy3D(covarianceMatrix);
             accuracy.setStandardDeviationFactor(1.0);

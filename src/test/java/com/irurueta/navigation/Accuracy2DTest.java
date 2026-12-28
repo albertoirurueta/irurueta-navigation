@@ -85,7 +85,7 @@ class Accuracy2DTest {
             final var covarianceMatrix = rotationMatrix.multiplyAndReturnNew(Matrix.diagonal(new double[]{
                     semiMajorAxis * semiMajorAxis,
                     semiMinorAxis * semiMinorAxis})
-                    .multiplyAndReturnNew(rotationMatrix));
+                    .multiplyAndReturnNew(rotationMatrix.transposeAndReturnNew()));
 
             accuracy = new Accuracy2D(covarianceMatrix);
 
@@ -116,12 +116,12 @@ class Accuracy2DTest {
 
             var ellipse2 = accuracy.toEllipse();
             assertEquals(ellipse.getCenter(), ellipse2.getCenter());
-            assertEquals(ellipse.getRotationAngle(), ellipse2.getRotationAngle(), ABSOLUTE_ERROR);
+            assertRotationAngleEquals(ellipse.getRotationAngle(), ellipse2.getRotationAngle());
             assertEquals(semiMajorAxis * accuracy.getStandardDeviationFactor(), ellipse2.getSemiMajorAxis(),
                     ABSOLUTE_ERROR);
             assertEquals(semiMinorAxis * accuracy.getStandardDeviationFactor(), ellipse2.getSemiMinorAxis(),
                     ABSOLUTE_ERROR);
-            assertEquals(rotationAngle, ellipse2.getRotationAngle(), ABSOLUTE_ERROR);
+            assertRotationAngleEquals(rotationAngle, ellipse2.getRotationAngle());
 
             // force IllegalArgumentException
             assertThrows(IllegalArgumentException.class, () -> new Accuracy2D(new Matrix(1, 1)));
@@ -189,12 +189,12 @@ class Accuracy2DTest {
 
             ellipse2 = accuracy.toEllipse();
             assertEquals(ellipse.getCenter(), ellipse2.getCenter());
-            assertEquals(ellipse.getRotationAngle(), ellipse2.getRotationAngle(), ABSOLUTE_ERROR);
+            assertRotationAngleEquals(ellipse.getRotationAngle(), ellipse2.getRotationAngle());
             assertEquals(semiMajorAxis * accuracy.getStandardDeviationFactor(), ellipse2.getSemiMajorAxis(),
                     ABSOLUTE_ERROR);
             assertEquals(semiMinorAxis * accuracy.getStandardDeviationFactor(), ellipse2.getSemiMinorAxis(),
                     ABSOLUTE_ERROR);
-            assertEquals(rotationAngle, ellipse2.getRotationAngle(), ABSOLUTE_ERROR);
+            assertRotationAngleEquals(rotationAngle, ellipse2.getRotationAngle());
 
             // force IllegalArgumentException
             assertThrows(IllegalArgumentException.class, () -> new Accuracy2D(new Matrix(1, 1), conf));
@@ -314,5 +314,17 @@ class Accuracy2DTest {
      */
     private static double expectedFactor2D(final double confidence) {
         return Math.sqrt(-2.0 * Math.log(1.0 - confidence));
+    }
+
+    /**
+     * Checks that two ellipse rotation angles are equal. Because ellipses are symmetric, angles differing by pi
+     * represent the same ellipse.
+     *
+     * @param expected expected rotation angle expressed in radians.
+     * @param actual   actual rotation angle expressed in radians.
+     */
+    private static void assertRotationAngleEquals(final double expected, final double actual) {
+        final var diff = Math.abs(expected - actual);
+        assertTrue(diff <= ABSOLUTE_ERROR || Math.abs(diff - Math.PI) <= ABSOLUTE_ERROR);
     }
 }
