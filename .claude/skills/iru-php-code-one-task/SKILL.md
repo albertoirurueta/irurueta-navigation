@@ -2,6 +2,7 @@
 name: iru-php-code-one-task
 description: "Invoked as /iru-php-code-one-task <task description> (the task's text with its implementation_plan.md checkbox lines) via Skill. Implements one PHP (Laravel, WordPress plugin/theme, PrestaShop module, Composer library) plan task and its tests, ticks the checkbox with a group-validation-pending note; no baseline or full gates, which iru-php-code-one-task-group runs."
 model: sonnet
+effort: medium
 allowed-tools: Read Edit Write Bash(php *) Bash(vendor/bin/*) Bash(./vendor/bin/*) Bash(composer dump-autoload*) Bash(composer show *) Bash(./vendor/bin/sail ps*) Bash(./vendor/bin/sail test *) Bash(./vendor/bin/sail bin *) Bash(ddev exec *) Bash(docker info *) Bash(command -v *) Bash(git status *) Bash(git diff *) Bash(git log *) Bash(find *) Bash(grep *) Bash(ls *) Bash(cat *) Bash(mkdir -p build*) Bash(rm -f build/iru-php-*)
 ---
 
@@ -11,7 +12,7 @@ Carry out a single task's implementation, tests, and checkbox update against the
 This is the narrowest execution unit for a PHP project in the `iru-code` pipeline: `iru-php-code-one-task-group`
 calls it once per task in a bucket (potentially several at once, in parallel agents), then handles license headers,
 PHPDoc, coverage, code quality, the full suite, and any container-backed integration tests itself, once for the
-whole bucket. It uses a medium model on purpose — the plan already carries the hard reasoning; this skill executes
+whole bucket. It uses a medium model and `effort: medium` on purpose — the plan already carries the hard reasoning; this skill executes
 one task against code agreements that live in `reference/` rather than being re-derived per task.
 
 PHP projects vary more by flavor than by language: a WordPress hook callback, a Laravel controller, and a

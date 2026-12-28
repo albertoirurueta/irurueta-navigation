@@ -2,6 +2,7 @@
 name: iru-android-generate-all-tests
 description: "/iru-android-generate-all-tests [scope] finds classes of a Kotlin/Android Gradle module (default lib, or a comma-separated class list) lacking JVM unit tests or below 80% line coverage per iru-android-coverage, and generates or extends JUnit 4 + MockK + Robolectric tests, plus Roborazzi UI tests for UI modules. Stops if the repository is not a Kotlin/Android Gradle project."
 model: sonnet
+effort: medium
 allowed-tools: Read Edit Write Bash(./gradlew *) Bash(gradle *) Bash(git status *) Bash(git diff *) Bash(find *) Bash(grep *) Bash(ls *) Skill Agent AskUserQuestion
 ---
 
@@ -117,6 +118,7 @@ of a manageable size — a handful at a time rather than dozens at once — if t
 ```
 Agent({
   description: "Write/extend tests for <ClassName>",
+  model: "sonnet",
   prompt: "Read <source-file-path> in full — this is the class to cover. <If a test file already exists at
     <test-file-path>: read it too; these lines are currently uncovered: <line numbers from Step 3> — extend this
     file with tests that exercise them.> <If no test file exists: create one at <path implied by this project's

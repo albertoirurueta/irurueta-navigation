@@ -2,6 +2,7 @@
 name: iru-typescript-test
 description: "/iru-typescript-test [e2e|ui] [path|dir|-t \"name\"] - runs a TypeScript/npm project's unit tests through its wired runner (Vitest, Jest, ng test); the optional e2e/ui prefix runs end-to-end or UI suites (NestJS, Next.js, React Native, Playwright). Report-only; never edits code."
 model: haiku
+effort: low
 ---
 
 # TypeScript Test

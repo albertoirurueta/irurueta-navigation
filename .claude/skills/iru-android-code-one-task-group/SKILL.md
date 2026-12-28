@@ -2,6 +2,7 @@
 name: iru-android-code-one-task-group
 description: "Invoked as /iru-android-code-one-task-group <bucket text> (the group's tasks, Parallelizable verdict, code-state context) via Skill. Implements one Android/Kotlin task bucket: one quality baseline, iru-android-code-one-task per task (parallel when allowed), then validates the bucket once (license, KDoc, unit tests, 80% coverage, lint/detekt, UI stage) and finalizes checkboxes."
 model: sonnet
+effort: medium
 allowed-tools: Read Edit Write Bash(./gradlew *) Bash(gradle *) Bash(git status *) Bash(git diff *) Bash(git log *) Bash(find *) Bash(grep *) Bash(ls *) Skill Agent
 ---
 
@@ -13,7 +14,7 @@ in a single consolidated pass instead of once per task — this is what cuts the
 catalog's per-task validation used to spend redundantly. It is the Gradle/Kotlin counterpart to
 `iru-java-code-one-task-group`/`iru-typescript-code-one-task-group` — same shape, but built on
 `iru-android-code-quality`, `iru-android-test`, `iru-android-coverage`, and `iru-android-dokka`, and aware that a
-bucket may span two Gradle modules (`lib`, `app`) rather than one project. It uses a medium model on purpose: the
+bucket may span two Gradle modules (`lib`, `app`) rather than one project. It uses a medium model and `effort: medium` on purpose: the
 plan already carries the hard reasoning; this skill drives execution of it.
 
 **Kotlin Multiplatform projects are out of scope.** If the Kotlin Multiplatform plugin (`kotlin("multiplatform")`/`org.jetbrains.kotlin.multiplatform`, directly or via a `libs.versions.toml` alias) is applied anywhere in the build — a KMP app's Android host module included — stop and hand the request to `iru-kmp-code-one-task-group` instead (or tell the caller to, when it isn't installed); this skill assumes a plain Android `lib`/`app` layout.
@@ -54,6 +55,7 @@ validation now live here instead).
   Agent({
     description: "Implement <task N> via android-code-one-task",
     subagent_type: "iru-isolated-skill-executor",
+    model: "sonnet",
     prompt: "Invoke Skill({skill: \"iru-android-code-one-task\", args: \"<the task's full text, including its exact
       implementation_plan.md checkbox line(s) for itself and its sub-tasks, its sub-tasks' own text, and any
       relevant Current code state context>\"}). Report back: the module detected, the files touched, the tests
@@ -92,12 +94,13 @@ not once per task, but once per touched module (Step 1) where a gate is module-s
    user chose to skip header generation, respect that choice for the rest of this run. Skip this item if
    `iru-check-license` is unavailable in this repository.
 2. **KDoc**, for every class/file any task in the bucket added or modified, by delegating to `iru-gate-runner`:
-   `Agent({description: "Update KDoc for task group", subagent_type: "iru-gate-runner", prompt: "Invoke
+   `Agent({description: "Update KDoc for task group", subagent_type: "iru-gate-runner", model: "sonnet", prompt: "Invoke
    Skill({skill: \"iru-android-dokka\", args: \"<ClassName1,ClassName2,...>\"}) scoped to every class this bucket's
    tasks added or modified. Report back only which members were documented/completed and in which files, whether
    any module.md/package.md include had to be created or extended, and whether the dokkaGenerate build
    verification passed."})`. If it reports the build failed, fix the reported issues and re-invoke until it
    reports success. Skip this item if `iru-android-dokka` is unavailable in this repository.
+   The call pins `model: "sonnet"` because the call's model decides, not the audited skill's own `model`.
 3. **Scoped unit tests**, once per module this bucket touched, each scoped to every test class/file affected by
    this bucket in that module, by delegating to `iru-gate-runner`: `Agent({description: "Run tests for task
    group", subagent_type: "iru-gate-runner", prompt: "Invoke Skill({skill: \"iru-android-test\", args: \"module:

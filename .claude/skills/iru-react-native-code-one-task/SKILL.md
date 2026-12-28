@@ -2,6 +2,7 @@
 name: iru-react-native-code-one-task
 description: "Invoked as /iru-react-native-code-one-task <task description> (the task's text with its implementation_plan.md checkbox lines) via Skill. Implements one React Native (Expo or bare Metro toolchain) plan task and its tests, ticks the checkbox with a group-validation-pending note; reports native rebuild needs; no baseline or full gates, which iru-react-native-code-one-task-group runs."
 model: sonnet
+effort: medium
 allowed-tools: Read Edit Write Bash(node -p *) Bash(npm ls *) Bash(pnpm ls *) Bash(yarn why *) Bash(git status *) Bash(git diff *) Bash(git log *) Bash(find *) Bash(grep *) Bash(ls *) Bash(cat *)
 ---
 
@@ -25,7 +26,7 @@ What makes it different from `iru-typescript-code-one-task`, and why Step 1 is l
 3. **Native changes can't ship over the air.** A change to native code, a config plugin, or a native dependency
    needs a new binary; the report says so, so the group skill and the user know what must be rebuilt.
 
-It uses a medium model on purpose: the plan carries the hard reasoning; the React Native rules live in
+It uses a medium model and `effort: medium` on purpose: the plan carries the hard reasoning; the React Native rules live in
 `reference/`.
 
 ## Step 1 — Detect the project profile, then read only the reference material this task needs

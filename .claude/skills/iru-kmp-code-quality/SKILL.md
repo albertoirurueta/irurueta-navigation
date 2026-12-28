@@ -2,6 +2,7 @@
 name: iru-kmp-code-quality
 description: "/iru-kmp-code-quality [scope] runs a Kotlin Multiplatform project's wired detekt, ktlint, Android Lint and SwiftLint (iosApp) across every source set and reports issues per tool and rule id; scope (file, path, module, source set) narrows the run and the report. Unwired tools are reported as not wired; a supplied baseline reports only the diff. Report-only."
 model: haiku
+effort: low
 allowed-tools: Read Bash(./gradlew *) Bash(python3 *) Bash(swiftlint *) Bash(command -v *) Bash(find *) Bash(grep *) Bash(ls *) Bash(cat *) Bash(/usr/libexec/java_home *)
 ---
 

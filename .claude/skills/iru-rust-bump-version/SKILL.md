@@ -2,6 +2,7 @@
 name: iru-rust-bump-version
 description: "/iru-rust-bump-version <new-version> - sets a Rust crate or Cargo workspace version to the exact SemVer value given in every Cargo.toml place that must agree (plus path-dependency requirements and Cargo.lock). Optional args: sync-files, next-version, dry-run. Reports every location and file touched."
 model: haiku
+effort: low
 allowed-tools: Read Edit Bash(python3 *) Bash(cargo metadata *) Bash(cargo update *) Bash(cargo pkgid *) Bash(cargo check *) Bash(git ls-files *) Bash(git describe *) Bash(git tag *) Bash(git diff *) Bash(grep *) Bash(find *) Bash(ls *) Bash(cat *) Bash(mkdir *)
 ---
 

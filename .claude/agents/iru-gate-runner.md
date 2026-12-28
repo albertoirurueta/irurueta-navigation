@@ -2,6 +2,7 @@
 name: iru-gate-runner
 description: "Runs exactly one verification or quality-gate skill (tests, coverage, code quality or lint, license headers, doc-comment audits, UI test runs, security scan, or a full build) in an isolated context, optionally diffs the result against a baseline from the prompt, and reports back only a compact structured summary, never raw reports or logs. Used by iru-code and every iru-<key>-code-one-task-group skill for their validation steps."
 model: haiku
+effort: low
 tools: Skill, Bash, Read
 ---
 
@@ -53,13 +54,17 @@ Used by `iru-code`, `iru-java-code-one-task-group`, `iru-java-springboot-code-on
 ## Why these models
 
 This agent is pinned to `haiku` (`model: haiku` in the frontmatter): it only runs one gate skill, which itself runs a tool
-and reads its report, and then condenses the result. That is mechanical work, and a fixed model also keeps the `haiku` gate skills
-it invokes (tests, coverage, code quality, license and security) from switching models mid-turn inside the subagent.
+and reads its report, and then condenses the result. That is mechanical work. A skill invoked with `Skill()` inside this agent
+runs on this agent's model, whatever its own `model` says, so the `haiku` gate skills (tests, coverage, code quality, license
+and security) run on `haiku` here.
 The exception is the 11 doc-comment audit skills (`iru-java-javadoc`, `iru-kotlin-kdoc`, `iru-android-dokka`,
 `iru-kmp-dokka`, `iru-dotnet-docfx`, `iru-typescript-tsdoc`, `iru-php-phpdoc`, `iru-python-docstrings`, `iru-swift-docc`,
-`iru-rust-rustdoc`, `iru-go-godoc`): they are `sonnet` because they write the missing doc comments, so dispatching one
-through this agent still switches the model once inside the subagent. That cost is accepted (the switch stays out of the
-caller's context and its cache); it is recorded in the performance guide of this catalog.
+`iru-rust-rustdoc`, `iru-go-godoc`): they need `sonnet` because they write the missing doc comments, and their own `model`
+is not applied here either. The skills that dispatch one through this agent therefore pass `model: "sonnet"` in the `Agent()`
+call, which overrides this agent's `haiku` for that run; it is recorded in the performance guide of this catalog.
+
+It also sets `effort: low`: running one gate skill and condensing its report needs no extended reasoning, so the minimum level keeps
+every gate run cheap and fast. A subagent without its own `effort` would inherit the level of the skill that spawns it.
 
 ## What you do
 

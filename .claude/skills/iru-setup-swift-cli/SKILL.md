@@ -2,6 +2,7 @@
 name: iru-setup-swift-cli
 description: "/iru-setup-swift-cli [args] scaffolds an agent-friendly Swift command-line tool at the repository root: SwiftPM package with a thin swift-argument-parser executable and a Kit library, Swift Testing tests, lint/format, DocC and a docs generator, per the catalog CLI contract (no TUI). key: value args let iru-setup-cli-repository drive it; asks Update/Keep/Replace/Stop on existing files."
 model: sonnet
+effort: low
 allowed-tools: Read Write Edit AskUserQuestion Bash(swift *) Bash(xcrun *) Bash(lipo *) Bash(swiftlint *) Bash(scripts/generate-docs.sh *) Bash(curl *) Bash(git *) Bash(gh *) Bash(python3 *) Bash(mkdir *) Bash(find *) Bash(ls *) Bash(chmod *) Bash(jq *) Agent
 ---
 

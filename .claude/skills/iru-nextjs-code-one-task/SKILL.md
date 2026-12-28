@@ -2,6 +2,7 @@
 name: iru-nextjs-code-one-task
 description: "Invoked as /iru-nextjs-code-one-task <task description> (the task's text with its implementation_plan.md checkbox lines) via Skill. Implements one Next.js (14/15/16, App or Pages Router) plan task and its tests, ticks the checkbox with a group-validation-pending note; reports expected route rendering modes; no baseline or full gates, which iru-nextjs-code-one-task-group runs."
 model: sonnet
+effort: medium
 allowed-tools: Read Edit Write Bash(node -p *) Bash(npm ls *) Bash(pnpm ls *) Bash(yarn why *) Bash(git status *) Bash(git diff *) Bash(git log *) Bash(find *) Bash(grep *) Bash(ls *) Bash(cat *)
 ---
 
@@ -22,7 +23,7 @@ What makes it different from `iru-typescript-code-one-task`, and why Step 1 is l
    static route below it dynamic and nothing fails until someone reads the build table. This skill states the mode
    it expects for each route it touched; the group skill checks it against `next build`.
 
-It uses a medium model on purpose: the plan carries the hard reasoning; the Next.js rules live in `reference/`.
+It uses a medium model and `effort: medium` on purpose: the plan carries the hard reasoning; the Next.js rules live in `reference/`.
 
 ## Step 1 — Detect the project profile, then read only the reference material this task needs
 

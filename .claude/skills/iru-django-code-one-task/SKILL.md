@@ -2,6 +2,7 @@
 name: iru-django-code-one-task
 description: "Invoked as /iru-django-code-one-task <task description> (the task's text with its implementation_plan.md checkbox lines) via Skill. Implements one Django (any project shape, migrations included) plan task and its tests, compile-checks, ticks the checkbox with a group-validation-pending note; no baseline or full gates, which iru-django-code-one-task-group runs."
 model: sonnet
+effort: medium
 allowed-tools: Read Edit Write Bash(uv run *) Bash(poetry run *) Bash(pdm run *) Bash(pipenv run *) Bash(.venv/bin/*) Bash(python *) Bash(python3 *) Bash(command -v *) Bash(git status *) Bash(git diff *) Bash(git log *) Bash(find *) Bash(grep *) Bash(ls *) Bash(cat *) Bash(mkdir -p build*)
 ---
 
@@ -22,7 +23,7 @@ Two things make Django different from the other coding keys:
 2. **The migration is part of the task.** A task that changes a model is not done until `makemigrations` has
    generated the migration and it has been read. Applied migrations are history: never edited, never deleted.
 
-It uses a medium model on purpose: the plan already carries the hard reasoning, and the guidance lives in
+It uses a medium model and `effort: medium` on purpose: the plan already carries the hard reasoning, and the guidance lives in
 `reference/` rather than being re-derived per task.
 
 ## Step 1 — Detect the project's shape, then read only the reference material this task needs

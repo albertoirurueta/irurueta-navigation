@@ -2,6 +2,7 @@
 name: iru-setup-go-gitignore
 description: "Invoked as /iru-setup-go-gitignore, optionally with args bin-name, vendor, mode and on-existing. Creates or updates the root .gitignore of a Go repository (including the layout iru-setup-go-cli produces), never overwriting an existing one without a diff and approval."
 model: haiku
+effort: low
 ---
 
 # Setup Go Gitignore

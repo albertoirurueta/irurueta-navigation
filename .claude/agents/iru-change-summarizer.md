@@ -2,6 +2,7 @@
 name: iru-change-summarizer
 description: Given a git commit/tag range, reads the actual commits and diffs in that range and returns a short bullet list of real, user-facing changes — filtering out tooling/CI/formatting-only noise, and grouping into Keep a Changelog categories (Added/Changed/Deprecated/Removed/Fixed/Security) when asked. Used by `iru-setup-changelog` to fan out one agent per past release when backfilling a long tag history, instead of reading every release's full diff serially in the caller's own context.
 model: haiku
+effort: low
 tools: Bash, Read
 ---
 
@@ -40,4 +41,4 @@ an entry into one of the categories above.
 
 ## Why these models
 
-Pinned to `haiku` (`model: haiku` in the frontmatter): the job is mechanical - read a commit range and its diffs and condense them into a short bullet list - and `iru-setup-changelog` fans out one agent per past release, so a small, fast model keeps a long tag history cheap.
+Pinned to `haiku` (`model: haiku` in the frontmatter): the job is mechanical - read a commit range and its diffs and condense them into a short bullet list - and `iru-setup-changelog` fans out one agent per past release, so a small, fast model keeps a long tag history cheap. It also sets `effort: low` for the same reason: condensing a diff into bullets needs little reasoning.

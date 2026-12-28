@@ -2,6 +2,7 @@
 name: iru-java-coverage
 description: "/iru-java-coverage [selector] [TargetClass1,...] reports a JVM (Java or Kotlin) project's line coverage per class using JaCoCo or Kover under Maven or Gradle (plus quarkus-jacoco), with the iru-java-test selector syntax; none means the full unit suite. Unit tests only; shows uncovered lines."
 model: haiku
+effort: low
 allowed-tools: Read Write Bash(mvn *) Bash(./mvnw *) Bash(./gradlew *) Bash(gradle *) Bash(cat *) Bash(awk *) Bash(grep *) Bash(find *) Bash(ls *) Bash(mkdir *) Bash(python3 *) Bash(rm -f */jacoco.exec) Bash(rm -f jacoco.exec) Bash(QUARKUS_DEVSERVICES_ENABLED=false *) Bash(QUARKUS_JACOCO_REPORT=false *) Bash(java -jar *jacoco*cli*)
 ---
 

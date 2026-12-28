@@ -2,6 +2,7 @@
 name: iru-swift-test
 description: "/iru-swift-test [ui] [selector] - runs a Swift project's tests: swift test for a SwiftPM package, xcodebuild test plus xcresulttool for an Xcode app; selector is a test, suite or Suite.method name. Optional key: value lines: scheme, destination, kind, workspace, project, lock. A leading ui runs UI tests. Report-only; zero matches is a warning."
 model: haiku
+effort: low
 ---
 
 # Swift Test

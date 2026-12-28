@@ -2,6 +2,7 @@
 name: iru-nestjs-code-one-task
 description: "Invoked as /iru-nestjs-code-one-task <task description> (the task's text with its implementation_plan.md checkbox lines) via Skill. Implements one NestJS (ESM or CommonJS, any ORM, standard or monorepo) plan task and its tests, unit/e2e specs written, ticks the checkbox with a group-validation-pending note; no baseline or full gates, which iru-nestjs-code-one-task-group runs."
 model: sonnet
+effort: medium
 allowed-tools: Read Edit Write Bash(npm *) Bash(npx *) Bash(pnpm *) Bash(yarn *) Bash(node *) Bash(git status *) Bash(git diff *) Bash(git log *) Bash(find *) Bash(grep *) Bash(ls *) Bash(cat *)
 ---
 
@@ -22,7 +23,7 @@ Two things make it different from `iru-typescript-code-one-task`:
    under a second, so validating one task's own work is cheap; everything heavier — e2e specs (which boot the whole
    `AppModule`, often with a database), coverage, the full suite — belongs to the group.
 
-It uses a medium model on purpose: the plan already carries the hard reasoning, and the guidance lives in
+It uses a medium model and `effort: medium` on purpose: the plan already carries the hard reasoning, and the guidance lives in
 `reference/` rather than being re-derived per task.
 
 ## Step 1 — Detect the project's flavor, then read only the reference material this task needs

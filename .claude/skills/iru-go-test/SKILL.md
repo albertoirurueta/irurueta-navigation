@@ -2,6 +2,7 @@
 name: iru-go-test
 description: "/iru-go-test [package patterns] runs a Go module or workspace's tests with go test -json and reports a compact pass/fail/skip summary. Optional lines: run:, skip:, tags: (integration for container tests), race: yes|no, junit: yes|no, lock: held, ui: auto|yes|no. Report-only; never fixes tests."
 model: haiku
+effort: low
 allowed-tools: Read Write Bash(go *) Bash(CGO_ENABLED=* go *) Bash(GOFLAGS=* go *) Bash(UI_SCREENSHOTS_DIR=* go *) Bash(gotestsum *) Bash(UI_SCREENSHOTS_DIR=* gotestsum *) Bash(mkdir -p *) Bash(python3 *) Bash(docker info *) Bash(command -v *) Bash(git rev-parse *) Bash(find *) Bash(grep *) Bash(ls *) Bash(cat *) Bash(test *) Bash(date *) Bash(mkdir -p build*) Bash(mkdir .integration-test.lock*) Bash(rmdir .integration-test.lock*) Bash(rm -f .integration-test.lock/owner) Bash(rm -f build/test-results/*)
 ---
 

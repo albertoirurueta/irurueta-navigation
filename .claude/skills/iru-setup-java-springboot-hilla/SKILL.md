@@ -2,6 +2,7 @@
 name: iru-setup-java-springboot-hilla
 description: "Invoked as `/iru-setup-java-springboot-hilla` (args: `stack-file`, `mode`, `on-existing`, `accessibility`), normally by `iru-setup-java-springboot`. Scaffolds a Hilla (Vaadin) React frontend into the web module of a Spring Boot build: Vaadin build wiring, `src/main/frontend/`, Vitest, ESLint/Prettier and Playwright UI tests."
 model: sonnet
+effort: low
 ---
 
 # Setup Java Spring Boot Hilla Frontend

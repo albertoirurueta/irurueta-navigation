@@ -2,6 +2,7 @@
 name: iru-split-github-issue
 description: "/iru-split-github-issue <issue-number> (stays the root) or /iru-split-github-issue draft:<path> (root created from the draft); optional force: yes skips the size assessment, label: <name> sets the label. Splits an oversized GitHub issue into dependency-ordered sub-issues (same Parallel group = independent) under a root issue and a milestone, reviewing each draft with iru-review-github-issue. GitHub-only. Creates nothing until the user confirms the proposed split. Use when an issue has many requirements, several independently deliverable capabilities, or is estimated hard or above."
 model: sonnet
+effort: high
 ---
 
 # Split GitHub Issue
@@ -51,7 +52,10 @@ checked, and stop. If any signal fires (or `force: yes`), continue.
 
 Cut the issue into slices that each deliver something testable. For each sub-issue give: title, scope, the subset of
 requirements and acceptance criteria it owns (every original requirement and criterion must land in exactly one
-sub-issue; nothing may be dropped or invented), and kind (`functional` or `documentation`). Aim for at least 2 and
+sub-issue; nothing may be dropped or invented), and kind (`functional` or `documentation`). Keep the canonical sections of the
+functional definition (Context, Requirements, Acceptance criteria with verification methods) in every sub-issue draft,
+plus Out of scope and Dependencies whenever the original has them, narrowed to the slice. The `AC-DOC` item is assigned like any criterion: to the sub-issue whose change
+it documents, or kept on the root issue when the documentation spans all of them. Aim for at least 2 and
 rarely more than about 8 sub-issues.
 
 ## Step 4 — Compute dependencies and groups

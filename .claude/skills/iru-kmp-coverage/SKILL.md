@@ -2,6 +2,7 @@
 name: iru-kmp-coverage
 description: "/iru-kmp-coverage [scope] reports a Kotlin Multiplatform project's line/branch coverage from Kover (JVM and Android host runs only; iOS source sets are not measurable) with uncovered lines; scope is class names, source paths or a module. Optional lines: tests:, bar: (default 80), module:, ios-app: yes. Reports 'coverage not wired' rather than a false 0%. Report-only."
 model: haiku
+effort: low
 allowed-tools: Read Write Bash(./gradlew *) Bash(python3 *) Bash(xcodebuild *) Bash(xcrun *) Bash(uname *) Bash(git rev-parse *) Bash(find *) Bash(grep *) Bash(ls *) Bash(cat *) Bash(date *) Bash(rm -rf *iru-kmp-coverage-*) Bash(mkdir .integration-test.lock*) Bash(rmdir .integration-test.lock*) Bash(rm -f .integration-test.lock/owner) Bash(/usr/libexec/java_home *)
 ---
 

@@ -2,6 +2,7 @@
 name: iru-check-license
 description: "Invoke as `/iru-check-license` (whole repository) or `/iru-check-license <path-or-glob>`. Checks the repository's license file (LICENSE, COPYING, etc.) and verifies every source and test file carries a consistent header, learning the format from existing headers or generating a standard one. Use for license-header compliance checks or backfills."
 model: haiku
+effort: low
 ---
 
 # Check License

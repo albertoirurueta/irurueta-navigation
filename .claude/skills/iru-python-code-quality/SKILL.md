@@ -2,6 +2,7 @@
 name: iru-python-code-quality
 description: "/iru-python-code-quality [path ...] runs a Python project's wired Ruff lint/format (or Black), mypy or pyright, Bandit, and for Django djLint and django-upgrade, and reports issues per tool and rule id; paths narrow the run. Unconfigured tools are skipped, not passed; a supplied baseline reports only the diff. Report-only."
 model: haiku
+effort: low
 allowed-tools: Read Bash(uv *) Bash(poetry *) Bash(pdm *) Bash(pipenv *) Bash(.venv/bin/*) Bash(python *) Bash(python3 *) Bash(ruff *) Bash(mypy *) Bash(pyright *) Bash(bandit *) Bash(djlint *) Bash(django-upgrade *) Bash(command -v *) Bash(find *) Bash(grep *) Bash(ls *) Bash(cat *) Bash(head *) Bash(test *) Bash(git ls-files *) Bash(mkdir -p build*) Bash(rm -f build/iru-python-cq-*)
 ---
 

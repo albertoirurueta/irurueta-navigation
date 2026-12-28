@@ -2,6 +2,7 @@
 name: iru-dotnet-code-one-task
 description: "Invoked as /iru-dotnet-code-one-task <task description> (the task's text with its implementation_plan.md checkbox lines) via Skill. Implements one .NET/C# (libraries, services, CLIs; not Windows desktop) plan task and its tests, compile-checks, ticks the checkbox with a group-validation-pending note; no baseline or full gates, which iru-dotnet-code-one-task-group runs."
 model: sonnet
+effort: medium
 allowed-tools: Read Edit Write Bash(dotnet *) Bash(git status *) Bash(git diff *) Bash(git log *) Bash(find *) Bash(grep *) Bash(ls *)
 ---
 
@@ -11,7 +12,7 @@ Carry out a single task's implementation, tests, and checkbox update against the
 This is the narrowest execution unit in the `iru-code` pipeline: `iru-dotnet-code-one-task-group` calls it once
 per task in a bucket (potentially many at once, in parallel agents), then handles license headers, doc comments,
 and all test/coverage/quality validation itself, once for the whole bucket, instead of repeating that validation
-here for every single task. It uses a medium model on purpose — the plan already carries the hard reasoning;
+here for every single task. It uses a medium model and `effort: medium` on purpose — the plan already carries the hard reasoning;
 this skill just executes one task's implementation.
 
 **Windows desktop app repositories are out of scope.** If a `*.csproj` in the solution has `<OutputType>WinExe</OutputType>`
@@ -36,6 +37,9 @@ framework-free `src/<Tool>.Core/` (logic, exit codes, output, terminal policy) w
   `reference/ui-implementation.md`. Their rules apply on top of Steps 2–3 below.
 - **Anything else** (library, service, plain console app): read nothing from `reference/` — Steps 1–6 are the whole
   guidance.
+- **Any shape, when the task adds or changes an EF Core mapping, a query or a schema change**: also read
+  `reference/persistence.md` and `reference/query-and-index-review.md` (explain the query, decide on an index, ship it
+  as an EF Core migration).
 
 ## Step 1 — Re-check the current code state
 

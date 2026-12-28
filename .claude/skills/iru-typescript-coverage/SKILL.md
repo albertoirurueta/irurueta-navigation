@@ -2,6 +2,7 @@
 name: iru-typescript-coverage
 description: "/iru-typescript-coverage [scope] - runs a TypeScript/JavaScript project's tests (Vitest, Jest, ng test) with coverage and reports line/branch % per file for a file, directory or name scope, or the whole project, with uncovered line ranges. Reports \"coverage not wired\" instead of a false 0%."
 model: haiku
+effort: low
 ---
 
 # TypeScript Coverage

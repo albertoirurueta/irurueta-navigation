@@ -2,6 +2,7 @@
 name: iru-update-antora
 description: "Invoke as `/iru-update-antora [<version>]`. Upgrades the Antora setup of a repository that already has one: pinned exact versions from reference/toolchain.md (or the given Antora version, resolved with npm view; `latest` for the newest), Lunr to Pagefind, npm ci workflows, slim-nav override, lockfile, untracked node_modules. Proves the result with a before/after build diff. Never edits pages. Use on sites still on Antora 3.1 or older."
 model: sonnet
+effort: low
 ---
 
 # Update Antora

@@ -2,6 +2,7 @@
 name: iru-setup-rust-gitignore
 description: "/iru-setup-rust-gitignore [args] creates or updates the root .gitignore for a Rust crate or workspace (CLI tool layout from iru-setup-rust-cli included). Args: cargo-lock: commit|ignore, mode, on-existing. Never overwrites silently: shows a diff and asks Update/Keep as is/Replace."
 model: haiku
+effort: low
 ---
 
 # Setup Rust Gitignore

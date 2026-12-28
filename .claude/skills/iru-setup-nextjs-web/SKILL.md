@@ -2,6 +2,7 @@
 name: iru-setup-nextjs-web
 description: "Invoked as /iru-setup-nextjs-web with optional key: value args, usually by iru-setup-typescript-repository. Scaffolds a Next.js app with explicit create-next-app flags (or upgrades an existing one), then adds the shared npm scripts, Vitest, Playwright UI tests with accessibility checks, static or standalone-server output, and optional Sonar."
 model: sonnet
+effort: low
 allowed-tools: Read Write Edit AskUserQuestion Bash(npx *) Bash(npm *) Bash(pnpm *) Bash(yarn *) Bash(node *) Bash(docker *) Bash(curl *) Bash(git *) Bash(gh repo view *) Bash(mktemp *) Bash(mv *) Bash(cp *) Bash(rm *) Bash(mkdir *) Bash(ls *) Bash(find *) Bash(grep *) Bash(cat *) Bash(test *) Bash(command -v *) Bash(head *) Bash(date *)
 ---
 

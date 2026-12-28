@@ -2,6 +2,7 @@
 name: iru-setup-swift-library
 description: "/iru-setup-swift-library [args] generates the Swift Package Manager toolchain for a new Swift library at the repository root: Package.swift, Sources and Tests, SwiftLint, swift-format, DocC, optional .spi.yml and Sonar config. Asks package-name, platforms, license and identity unless supplied via key: value args from iru-setup-swift-repository; asks Update/Keep/Replace/Stop on existing files."
 model: sonnet
+effort: low
 ---
 
 # Setup Swift Library

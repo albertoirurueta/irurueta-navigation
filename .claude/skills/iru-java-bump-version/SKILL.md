@@ -2,6 +2,7 @@
 name: iru-java-bump-version
 description: "/iru-java-bump-version <new-version> sets a Java or Kotlin Maven/Gradle project's version to the literal value given (pom.xml, mvn versions:set for reactors, or Gradle version literals); Android is out of scope, see iru-android-bump-version. Args: sync-files, next-version, dry-run. Reports old/new version, build tool and files touched."
 model: haiku
+effort: low
 allowed-tools: Read Bash(mvn *) Bash(./mvnw *) Bash(./gradlew *) Bash(gradle *) Bash(python3 *) Bash(grep *) Bash(find *) Bash(ls *) Bash(cat *) Bash(mkdir *)
 ---
 

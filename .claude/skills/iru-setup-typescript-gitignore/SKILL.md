@@ -2,6 +2,7 @@
 name: iru-setup-typescript-gitignore
 description: "/iru-setup-typescript-gitignore [args] creates or updates the root .gitignore for a TypeScript/npm project, adding framework-specific paths when detected (Angular, React, NestJS, Next.js, React Native, Ionic, Hilla, Playwright, docs). Optional on-existing arg. Shows a diff and asks Update/Keep as is/Replace before touching an existing file."
 model: haiku
+effort: low
 ---
 
 # Setup TypeScript Gitignore

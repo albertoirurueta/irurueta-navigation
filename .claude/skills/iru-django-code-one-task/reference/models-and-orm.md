@@ -156,5 +156,11 @@ side effects with `on_commit`. `update()`, `bulk_create()`, and `DB_*` cascades 
 - **Zero-downtime** (expand/contract): don't drop or rename a column the running code still reads; on large
   PostgreSQL tables use `AddIndexConcurrently` / `AddConstraintNotValid` + `ValidateConstraint` in non-atomic
   migrations — only when the task asks for production-safe schema changes.
+- **Indices**: a task that adds or changes a query reads `query-and-index-review.md`. Declare the index in
+  `Meta.indexes = [models.Index(fields=[...], name="idx_<table>_<cols>")]` and let `makemigrations` generate the
+  `AddIndex`; for a large PostgreSQL table use `AddIndexConcurrently` in a migration with `atomic = False`
+  (`django.contrib.postgres.operations`). `AddIndexConcurrently` has no `IF NOT EXISTS`: if it fails it leaves an
+  INVALID index (`pg_index.indisvalid = false`) that must be dropped before running `migrate` again. Look at the emitted plan with `QuerySet.explain()` (`analyze=True` only
+  against a local database and only for reads), and keep `Meta.indexes` and the migration in the same task.
 - `swappable_dependency(settings.AUTH_USER_MODEL)` when a migration references the user model.
 - The group runs `makemigrations --check --dry-run`; a model change without its migration fails the bucket.

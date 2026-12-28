@@ -2,6 +2,7 @@
 name: iru-python-test
 description: "/iru-python-test [fast|integration|all|ui] [path|node-id|-k expr] - runs a Python project's pytest suite (FastAPI, Django, plain library) through the project's own environment runner, fast container-free tests by default, and reports a compact JUnit-based pass/fail/skip summary. Report-only; never edits code."
 model: haiku
+effort: low
 allowed-tools: Read Write Bash(uv *) Bash(poetry *) Bash(pdm *) Bash(pipenv *) Bash(.venv/bin/*) Bash(python *) Bash(python3 *) Bash(DJANGO_SETTINGS_MODULE=* *) Bash(UI_SCREENSHOTS_DIR=* *) Bash(docker info *) Bash(command -v *) Bash(git rev-parse *) Bash(find *) Bash(grep *) Bash(ls *) Bash(cat *) Bash(test *) Bash(date *) Bash(mkdir -p build*) Bash(mkdir .integration-test.lock*) Bash(rmdir .integration-test.lock*) Bash(rm -f .integration-test.lock/owner) Bash(rm -f build/test-results/*)
 ---
 

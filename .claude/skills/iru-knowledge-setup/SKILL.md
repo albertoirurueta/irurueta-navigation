@@ -2,6 +2,7 @@
 name: iru-knowledge-setup
 description: "/iru-knowledge-setup - creates the knowledge/ directory with inbox, meetings, people, agreements and pending subdirectories, each with a .gitkeep. Idempotent: only creates what is missing, never overwrites or deletes. Use once per repository before iru-knowledge-process-inbox or iru-knowledge-complete, to bootstrap the knowledge base folders."
 model: haiku
+effort: low
 ---
 
 # Knowledge Setup

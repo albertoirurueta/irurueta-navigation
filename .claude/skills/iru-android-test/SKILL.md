@@ -2,6 +2,7 @@
 name: iru-android-test
 description: "/iru-android-test [selector] runs an Android/Kotlin project's JUnit 4 unit tests via testDebugUnitTest; selector is a class, Class#method, wildcard, or a lib/app test path (module derived from it). Instrumented tests only on request with a device; `ui: jvm|device|all` runs UI tests. Report-only from the JUnit XML, never fixes tests."
 model: haiku
+effort: low
 ---
 
 # Android Test

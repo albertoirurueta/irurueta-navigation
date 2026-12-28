@@ -2,6 +2,7 @@
 name: iru-setup-python-gitignore
 description: "Invoked as /iru-setup-python-gitignore, optionally with args on-existing: ask|keep|update|replace. Creates or updates the root .gitignore of a Python project (FastAPI, Django, plain package), never overwriting an existing one without a diff and approval."
 model: haiku
+effort: low
 ---
 
 # Setup Python Gitignore

@@ -2,6 +2,7 @@
 name: iru-setup-android-app
 description: "Invoked as /iru-setup-android-app with optional key: value args, usually by iru-setup-android-repository. Scaffolds a single-module Android application (Gradle Kotlin DSL, Compose or Views, signing, BuildConfig fields, unit-test and UI-test tooling, optional Sonar). Never generates Maven Central publishing; libraries use iru-setup-android-library."
 model: sonnet
+effort: low
 ---
 
 # Setup Android App

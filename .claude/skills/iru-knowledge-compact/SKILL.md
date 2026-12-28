@@ -2,6 +2,7 @@
 name: iru-knowledge-compact
 description: "Invoke as `/iru-knowledge-compact`. Compacts `knowledge/pending` and `knowledge/agreements`: removes duplicate pending tasks that have no tracker issue, and deletes pending files and checks off agreement items whose GitHub or Jira issue is done, fixing drift between the two. Shows all proposed changes for confirmation first. Use when the knowledge base has repeated or stale items. Stops if `knowledge/` is missing."
 model: sonnet
+effort: medium
 ---
 
 # Knowledge Compact

@@ -2,6 +2,7 @@
 name: iru-typescript-tsdoc
 description: "/iru-typescript-tsdoc [path-or-glob] - audits TypeScript files for complete TSDoc on every exported symbol, fills the gaps, then runs the project's TypeDoc or Compodoc build to confirm no warnings. With no argument it scopes to files changed on the branch."
 model: sonnet
+effort: low
 ---
 
 # TypeScript TSDoc

@@ -2,6 +2,7 @@
 name: iru-android-coverage
 description: "/iru-android-coverage [scope] reports an Android/Kotlin module's unit-test line/branch coverage (Kover, else AGP unit-test coverage, else JaCoCo CLI on the .exec) and uncovered lines; scope is comma-separated class names or src/main paths, none means the whole module. Reports 'coverage not wired' rather than a false 0%; never runs instrumented tests unless asked."
 model: haiku
+effort: low
 ---
 
 # Android Coverage

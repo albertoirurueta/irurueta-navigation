@@ -2,6 +2,7 @@
 name: iru-swift-generate-all-tests
 description: "/iru-swift-generate-all-tests [scope] - for a Swift package or Xcode project only, finds every type with no test or under 80% line coverage (via iru-swift-coverage) and generates or extends tests, plus UI tests for existing screens and components. Optional scope: <target-or-type-list>."
 model: sonnet
+effort: medium
 allowed-tools: Read Edit Write Bash(swift *) Bash(xcodebuild *) Bash(xcrun *) Bash(git status *) Bash(git diff *) Bash(find *) Bash(grep *) Bash(ls *) Skill Agent AskUserQuestion
 ---
 
@@ -144,6 +145,7 @@ of a manageable size — a handful at a time rather than dozens at once — if t
 ```
 Agent({
   description: "Write/extend tests for <TypeName>",
+  model: "sonnet",
   prompt: "Read <source-file-path> in full — this is the type to cover. <If a test file already exists at
     <test-file-path>: read it too; these lines are currently uncovered: <line ranges from Step 3> — extend this
     file with tests that exercise them.> <If no test file exists: create one at <path implied by this project's

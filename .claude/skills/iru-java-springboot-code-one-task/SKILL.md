@@ -2,6 +2,7 @@
 name: iru-java-springboot-code-one-task
 description: "Invoked as /iru-java-springboot-code-one-task <task description> (the task's text with its implementation_plan.md checkbox lines) via Skill. Implements one Spring Boot hexagonal-module plan task and its tests, compile-checks, ticks the checkbox with a group-validation-pending note; no baseline or full gates, which iru-java-springboot-code-one-task-group runs."
 model: sonnet
+effort: medium
 allowed-tools: Read Edit Write Bash(mvn *) Bash(git status *) Bash(git diff *) Bash(git log *) Bash(find *) Bash(grep *) Bash(ls *)
 ---
 
@@ -21,7 +22,7 @@ Two things make it different from that skill, and both matter:
    framework on their classpath and their tests are near-instant. Integration tests are categorically out of
    scope — see Step 6.
 
-It uses a medium model on purpose: the plan already carries the hard reasoning, and this skill's own architectural
+It uses a medium model and `effort: medium` on purpose: the plan already carries the hard reasoning, and this skill's own architectural
 guidance is in `reference/` rather than re-derived per task.
 
 ## Step 1 — Read only the reference material this task needs
@@ -36,6 +37,7 @@ routes you to the rest — then read only what it points at for this task. The r
 | `reference/code-style.md` | **Always** — records, Lombok, MapStruct-versus-manual, `final`, `var`, Javadoc. |
 | `reference/ddd-tactical-patterns.md` | The task touches `domain`: an entity, value object, aggregate, domain service, domain event, or domain exception. |
 | `reference/solid.md` | The task introduces or changes an interface, adds a branch on type, or grows an existing class's responsibilities. |
+| `reference/persistence.md` | The task adds or changes an entity mapping, a repository method, a `@Query`, or a schema change or index (Liquibase, Flyway, Flamingock). A task that adds or changes a query also reads `reference/query-and-index-review.md`. |
 | `reference/distributed-patterns.md` | The task involves Kafka, a second datastore, or anything the plan calls eventually consistent, a projection, an outbox, a saga, or a compensating action. |
 
 Don't read the optional files speculatively — for a one-line change inside an existing adapter, the three

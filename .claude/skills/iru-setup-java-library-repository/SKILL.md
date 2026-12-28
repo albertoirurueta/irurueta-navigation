@@ -2,6 +2,7 @@
 name: iru-setup-java-library-repository
 description: "Invoke as `/iru-setup-java-library-repository`, optionally with `args` (key: value lines such as `mode`, `open-source`, `visibility`, `ci`, `publish`, `sonar`, `on-existing`) to skip matching questions. End-to-end bootstrap of a Java/Maven library repository: collects identity, pipeline and Sonar/publishing choices once, then runs `iru-setup-java-library`, `iru-setup-antora`, `iru-setup-java-gitignore`, `iru-setup-java-github-workflows`, `iru-setup-changelog` and `iru-setup-readme` in order. Use when bootstrapping or catching up a Java library repository in one pass."
 model: sonnet
+effort: low
 ---
 
 # Setup Java Library Repository
@@ -201,7 +202,7 @@ or disagreeing about publishing/Sonar, and `visibility`/`ci` so its Sonar handli
 ```
 Agent({
   description: "Run setup-java-library",
-  subagent_type: "iru-isolated-skill-executor",
+  subagent_type: "iru-isolated-skill-executor", model: "sonnet",
   prompt: "Invoke Skill({skill: \"iru-setup-java-library\", args: \"groupId: <group-id>\\nartifactId: <artifact-id>\\n
     package: <base-package>\\ndeveloper-name: <developer-name>\\ndeveloper-email: <developer-email>\\n
     organization-url: <organization-url>\\nlicense: <license-name, or 'none'>\\n
@@ -226,7 +227,7 @@ rest of the pipeline to build against, and its mismatches go into Step 9's repor
 ## Step 4 — Run `iru-setup-antora`
 
 Invoke via `iru-isolated-skill-executor`: `Agent({description: "Run setup-antora", subagent_type:
-"iru-isolated-skill-executor", prompt: "Invoke Skill({skill: \"iru-setup-antora\"}) with no args (or, only if Step 0's args carried it,
+"iru-isolated-skill-executor", model: "sonnet", prompt: "Invoke Skill({skill: \"iru-setup-antora\"}) with no args (or, only if Step 0's args carried it,
 args \"on-existing: <on-existing>\") — it derives the Antora component name, title, and version straight from
 the repository's pom.xml. Report back: whether it set up from scratch or updated an existing site, the
 keep/update/replace choice made for an existing site, which files/pages were created vs. already present, and
@@ -241,7 +242,7 @@ everything in place instead of flagging a gap it would otherwise ask about.
 ## Step 5 — Run `iru-setup-java-gitignore`
 
 Invoke via `iru-isolated-skill-executor`: `Agent({description: "Run setup-java-gitignore", subagent_type:
-"iru-isolated-skill-executor", prompt: "Invoke Skill({skill: \"iru-setup-java-gitignore\"}) with no args (or, only if Step 0's args carried
+"iru-isolated-skill-executor", model: "haiku", prompt: "Invoke Skill({skill: \"iru-setup-java-gitignore\"}) with no args (or, only if Step 0's args carried
 it, args \"on-existing: <on-existing>\" — the only key it accepts), deriving everything else it needs by
 exploring the repository directly. Report back only whether .gitignore was created, updated, replaced, or kept as
 is, and what categories of entries it added.", run_in_background: false})`. Run this after
@@ -270,7 +271,7 @@ invoke via `iru-isolated-skill-executor`:
 ```
 Agent({
   description: "Run setup-java-github-workflows",
-  subagent_type: "iru-isolated-skill-executor",
+  subagent_type: "iru-isolated-skill-executor", model: "sonnet",
   prompt: "Invoke Skill({skill: \"iru-setup-java-github-workflows\", args: \"integration-branch: <integration-branch>\\n
     java-version: <java-version>\\npublishing-server-id: <publishing-server-id>\\n
     extras-profile-id: <extras-profile-id>\\nsign-profile-id: <sign-profile-id>\\n
@@ -304,7 +305,7 @@ valid on their own.
 ## Step 7 — Run `iru-setup-changelog`
 
 Invoke via `iru-isolated-skill-executor`: `Agent({description: "Run setup-changelog", subagent_type:
-"iru-isolated-skill-executor", prompt: "Invoke Skill({skill: \"iru-setup-changelog\"}) with no args (or, only if Step 0's args carried it,
+"iru-isolated-skill-executor", model: "sonnet", prompt: "Invoke Skill({skill: \"iru-setup-changelog\"}) with no args (or, only if Step 0's args carried it,
 args \"on-existing: <on-existing>\"), working entirely from the repository's own git tag/GitHub Release history.
 Report back only whether CHANGELOG.md was created (and the version range reconstructed), updated (releases
 appended), replaced, or kept as is.", run_in_background: false})`.
@@ -320,7 +321,7 @@ ask here; a Keep is not a failure of this skill, just something to note in Step 
 ## Step 8 — Run `iru-setup-readme`
 
 Invoke via `iru-isolated-skill-executor`: `Agent({description: "Run setup-readme", subagent_type:
-"iru-isolated-skill-executor", prompt: "Invoke Skill({skill: \"iru-setup-readme\", args: \"sonar: <sonar>\\nci: <ci>\\npages: <pages, or no when ci: no>\\non-existing: <on-existing, only if supplied via args>\"}) — with `sonar: none` it suppresses Sonar badges/links even if Sonar config exists on disk, with `ci: no` it omits CI badges, and with `pages: no` it doesn't link a github.io documentation site — deriving
+"iru-isolated-skill-executor", model: "sonnet", prompt: "Invoke Skill({skill: \"iru-setup-readme\", args: \"sonar: <sonar>\\nci: <ci>\\npages: <pages, or no when ci: no>\\non-existing: <on-existing, only if supplied via args>\"}) — with `sonar: none` it suppresses Sonar badges/links even if Sonar config exists on disk, with `ci: no` it omits CI badges, and with `pages: no` it doesn't link a github.io documentation site — deriving
 everything else it needs by exploring the repository directly (pom.xml, the Antora docs, .gitignore, the workflows and
 Sonar config, and CHANGELOG.md). Report back only whether README.md was created, updated, replaced, or kept as is,
 and which sections were included vs. omitted and why.",

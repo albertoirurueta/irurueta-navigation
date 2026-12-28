@@ -1,7 +1,8 @@
 ---
 name: iru-pr-description
-description: "/iru-pr-description [base-branch: <name>] - drafts a brief pull request description (sparing emojis, Mermaid where useful) from the current branch's actual diff. Detects the host (GitHub, Bitbucket, Azure DevOps, TFS) and uses its tooling. The base branch comes from the base-branch arg, an earlier iru-issue run, a Base branch line in implementation_plan.md, else the default branch. If a PR exists for the branch it offers to update its body; otherwise it offers to commit and open a new PR, asking branch name, destination and title. Use to generate a PR description from the diff instead of writing it by hand."
+description: "/iru-pr-description [base-branch: <name>] [evidence: handled] - drafts a brief pull request description (sparing emojis, Mermaid where useful) from the current branch's actual diff. Detects the host (GitHub, Bitbucket, Azure DevOps, TFS) and uses its tooling. The base branch comes from the base-branch arg, an earlier iru-issue run, a Base branch line in implementation_plan.md, else the default branch. If a PR exists for the branch it offers to update its body; otherwise it offers to commit and open a new PR, asking branch name, destination and title. With evidence: handled the evidence step is skipped. Use to generate a PR description from the diff instead of writing it by hand."
 model: sonnet
+effort: low
 ---
 
 # PR Description
@@ -67,6 +68,7 @@ Record the detected host — every later step's "use the host's tool" instructio
   ```
   Agent({
     description: "Draft PR description from diff",
+    model: "sonnet",
     prompt: "Read the full diff for this repository: commits already on the current branch (<current-branch>) but
       not on <base-branch> (git diff <base-branch>...HEAD), plus anything not yet committed (git status, git diff,
       git diff --staged), and recent commit messages for context on intent (git log --oneline against the same
@@ -76,7 +78,13 @@ Record the detected host — every later step's "use the host's tool" instructio
       to categorize (✨ feature, 🐛 fix, ♻️ refactor, 📝 docs, ✅ tests) —
       don't overuse them. A small Mermaid diagram (a fenced ```mermaid block) is fine when a change reshapes
       control/data flow in a way a diagram clarifies faster than prose; skip it for straightforward changes
-      regardless — most PRs don't need one. Don't invent behavior that isn't in the diff, and don't editorialize
+      regardless — most PRs don't need one. If the diff contains schema-evolution changes (Liquibase changelogs under
+      db/changelog/, Flyway migrations under db/migration/, Alembic revisions, */migrations/ of Django/EF
+      Core/Laravel/Doctrine, prisma/migrations/, Mongock/Flamingock change units), add a '## Database changes'
+      section listing the change units (path and what each does), the indices created or dropped (name, table,
+      columns), and a note starting 'Run before deploying:' that says to apply expand changes (new tables, columns, indices) to the database
+      before deploying the code, and contract changes (drops, renames) after it. Omit the section when the diff has
+      no such changes. Don't invent behavior that isn't in the diff, and don't editorialize
       about code quality. Report back only the drafted description text — not the diff or commit log.",
     run_in_background: false
   })
@@ -182,9 +190,20 @@ Then, in order:
    Bitbucket; or `az repos pr show --id <id> --query "_links.web.href" -o tsv` for Azure DevOps/TFS if the create
    step didn't already surface it.
 
+## Step 6b — Evidence (opt-in)
+
+Reached once Step 5 or 6 left a PR (updated or created). Skip it when the args contain `evidence: handled` (the caller,
+e.g. `iru-issue` Step 8, handles evidence itself), when the plan's `Evidence:` line (in `implementation_plan.md` or its
+`.archive/` copy) is `none` or lists types, or when there is no PR. When that line is `not asked` or absent, ask once via
+`AskUserQuestion` whether to post evidence (screenshots, GIF, video, cURL, CLI transcript) that the acceptance criteria
+work, which types and where (PR comment, ticket comment, both); on yes invoke `Skill({skill: "iru-evidence", args:
+"<pr-number> [<ticket-id>] type: <types> target: <target>"})`. Never put binaries (images, GIFs, videos) in the PR body:
+evidence goes in its own comment through `iru-evidence`.
+
 ## Step 7 — Report
 
 Summarize what happened: the drafted description, the `<base-branch>` used and which of Step 2's four sources it
 came from (explicit `args`, an `iru-issue` run earlier in this conversation, the plan's `Base branch:` line, or
 derived from the repository default), and the outcome — PR body updated (with URL), new PR created (with URL), or
-description-only with no further action taken.
+description-only with no further action taken. Also the evidence outcome: posted (where), declined, handled by the
+caller (`evidence: handled`), not captured with reasons, or not applicable (no PR).

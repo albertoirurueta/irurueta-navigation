@@ -2,6 +2,7 @@
 name: iru-kmp-dokka
 description: "/iru-kmp-dokka [scope] audits Kotlin Multiplatform code for complete KDoc across every source set (expect carries the doc, actuals inherit), generates the missing KDoc, wires Dokka module.md includes and runs the Dokka build. Scope is classes, paths or a package glob; none means uncommitted and branch-only changes. Swift in iosApp is out of scope."
 model: sonnet
+effort: low
 allowed-tools: Read Edit Write Bash(./gradlew *) Bash(git status *) Bash(git diff *) Bash(git log *) Bash(git symbolic-ref *) Bash(git branch *) Bash(find *) Bash(grep *) Bash(ls *) Bash(/usr/libexec/java_home *)
 ---
 

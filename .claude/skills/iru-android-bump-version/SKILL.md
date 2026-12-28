@@ -2,6 +2,7 @@
 name: iru-android-bump-version
 description: "/iru-android-bump-version <new-version> sets an Android library/app project's version to the literal value given: libraryVersion in lib/build.gradle.kts, versionName/versionCode in app/build.gradle.kts, optionally README/Antora mentions. Args: sync-files: yes|no, dry-run: yes|no. Reports old/new version and files touched."
 model: haiku
+effort: low
 ---
 
 # Android Bump Version

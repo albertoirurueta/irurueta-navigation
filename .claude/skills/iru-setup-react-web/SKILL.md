@@ -2,6 +2,7 @@
 name: iru-setup-react-web
 description: "Invoked as /iru-setup-react-web with optional key: value args, usually by iru-setup-typescript-repository. Scaffolds a Vite + React + TypeScript web app and adds Vitest, ESLint or Oxlint, Prettier, Stylelint, Playwright e2e and component UI tests with accessibility checks, optional Storybook and Sonar."
 model: sonnet
+effort: low
 ---
 
 # Setup React Web

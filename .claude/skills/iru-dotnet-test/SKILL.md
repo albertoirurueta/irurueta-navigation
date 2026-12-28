@@ -2,6 +2,7 @@
 name: iru-dotnet-test
 description: "/iru-dotnet-test [selector] runs a .NET project or solution's tests via dotnet test; selector is a class, Class.Method, namespace/wildcard, trait filter, project/solution path, or `ui` for UI-automation tests. Optional lines: project:, include-ui: yes, lock: held. Windows-desktop aware; reports tests that need Windows as unverified."
 model: haiku
+effort: low
 ---
 
 # .NET Test

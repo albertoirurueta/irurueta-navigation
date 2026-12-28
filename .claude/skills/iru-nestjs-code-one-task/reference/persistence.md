@@ -33,6 +33,15 @@ Read this when the task touches an entity, schema, model, repository, query, tra
 - **Not-found is an outcome, not a `null` leak**: the service turns a missing row into `NotFoundException` (or a
   domain error), and documents it in `@throws`.
 
+- **Indices**: a task that adds or changes a query reads `query-and-index-review.md`. An index is declared in the
+  mapping **and** shipped in a migration, with `synchronize: false`: TypeORM `@Index(["a", "b"])` plus a migration
+  whose `up` runs `CREATE INDEX IF NOT EXISTS`/`queryRunner.createIndex` and whose `down` drops it (a concurrent build
+  sets `transaction = false`/`CONCURRENTLY` outside a transaction); Prisma `@@index([a, b])` plus `npx prisma migrate
+  dev --create-only --name add_idx_<table>_<cols>`; for a large table edit the generated SQL to
+  `CREATE INDEX CONCURRENTLY IF NOT EXISTS` as the only statement in that migration (Prisma does not wrap PostgreSQL
+  migrations in a transaction), then run `npx prisma migrate dev`. Prisma Migrate has no down migrations: record the
+  compensating `DROP INDEX` as a comment in the migration file and in the report. The mapping alone creates nothing in production.
+
 ## TypeORM
 
 - Feature modules register entities with `TypeOrmModule.forFeature([Book])`; inject with

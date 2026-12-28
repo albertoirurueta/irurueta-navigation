@@ -2,6 +2,7 @@
 name: iru-setup-apple-app
 description: "Invoked as /iru-setup-apple-app with optional key: value args, usually by iru-setup-swift-repository. Scaffolds a native iOS/iPadOS/macOS/watchOS/visionOS app (Swift 6): XcodeGen or Tuist manifest, UI-free Packages/Core, SwiftUI or UIKit targets, unit and UI tests, lint config, optional Fastlane and Sonar."
 model: sonnet
+effort: low
 ---
 
 # Setup Apple App

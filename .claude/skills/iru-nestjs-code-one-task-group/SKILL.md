@@ -2,6 +2,7 @@
 name: iru-nestjs-code-one-task-group
 description: "Invoked as /iru-nestjs-code-one-task-group <bucket text> (group tasks, Parallelizable verdict, code state) via Skill. Implements one NestJS task bucket: one baseline, iru-nestjs-code-one-task per task (parallel when allowed), then validates once (license, TSDoc, unit tests, 80% coverage, lint/tsc, nest build, locked e2e stage); finalizes checkboxes."
 model: sonnet
+effort: medium
 allowed-tools: Read Edit Write Bash(npm *) Bash(npx *) Bash(pnpm *) Bash(yarn *) Bash(node *) Bash(docker *) Bash(git status *) Bash(git diff *) Bash(git log *) Bash(git rev-parse *) Bash(find *) Bash(grep *) Bash(ls *) Bash(cat *) Bash(date *) Bash(mkdir .integration-test.lock*) Bash(rmdir .integration-test.lock*) Bash(rm -f .integration-test.lock/owner) Skill Agent
 ---
 
@@ -30,7 +31,7 @@ Three differences from the plain TypeScript group skill shape the validation ord
    compiles spec files. `tsc --noEmit` (inside `iru-typescript-code-quality`) is the only check that sees a type
    error in a spec, so it is never skipped.
 
-It uses a medium model on purpose: the plan carries the hard reasoning; this skill drives execution of it.
+It uses a medium model and `effort: medium` on purpose: the plan carries the hard reasoning; this skill drives execution of it.
 
 Agent dispatch: call the catalog agents as `subagent_type: "<agent-name>"` (for example `"iru-gate-runner"`) when installed under `.claude/agents/`, or as `"iru-core:<agent-name>"` when installed as a plugin — use whichever name appears in your available agent types. Every `subagent_type` below is written in the first form.
 
@@ -109,6 +110,7 @@ the whole bucket. It is acquired in Step 3.9a, immediately before the run that n
   Agent({
     description: "Implement <task N> via iru-nestjs-code-one-task",
     subagent_type: "iru-isolated-skill-executor",
+    model: "sonnet",
     prompt: "Invoke Skill({skill: \"iru-nestjs-code-one-task\", args: \"<the task's full text, including its exact
       implementation_plan.md checkbox line(s) for itself and its sub-tasks, its sub-tasks' own text, and any
       relevant Current code state context>\"}). Report back: the detected flavor, the files touched (including
@@ -152,12 +154,13 @@ cheapest first; **3.1–3.8 gate the bucket, 3.9 runs only once they pass**:
    `iru-check-license` isn't installed.
 
 2. **TSDoc**, via `iru-gate-runner`: `Agent({description: "Update TSDoc for task group", subagent_type:
-   "iru-gate-runner", prompt: "Invoke Skill({skill: \"iru-typescript-tsdoc\", args: \"<source files only — no
+   "iru-gate-runner", model: "sonnet", prompt: "Invoke Skill({skill: \"iru-typescript-tsdoc\", args: \"<source files only — no
    *.spec.ts / *.e2e-spec.ts>\"}) in this NestJS project. Report back only which exported symbols (controllers, route
    handlers, services, DTOs and their fields, modules, guards, pipes, interceptors, filters) were documented or
    completed, and whether the doc-build verification (Compodoc or TypeDoc, whichever the project configured) passed
    or the run was audit-only because neither is configured."})`. Fix and re-invoke until any configured doc build
    passes. Skip if `iru-typescript-tsdoc` isn't installed.
+   The call pins `model: "sonnet"` because the call's model decides, not the audited skill's own `model`.
 
 3. **Architecture boundaries** — only if Step 1 found a configured check: run it via `iru-gate-runner` (the
    project's own script, e.g. `npm run lint:arch`, or `npx depcruise <src dirs> --config <config>`), reporting back
@@ -302,6 +305,23 @@ cheapest first; **3.1–3.8 gate the bucket, 3.9 runs only once they pass**:
 
    Release it on **every** exit path — pass, failure, environment failure, a blocked task, a user interrupt, or a
    hard stop. If you took the lock, you own releasing it before this skill returns.
+
+### Query and index review — an extra Step 3 gate
+
+Run this once for the bucket, after the code-quality item and before any container/integration stage, **only when the
+bucket's diff touches queries (TypeORM/Prisma/Mongoose/Drizzle/MikroORM calls, raw SQL) or change units (TypeORM migrations, `prisma/migrations/`, `@@index`)**; otherwise skip it with a one-line note. Dispatch it to a general-purpose sub-agent on the
+coding tier, not `iru-gate-runner` (the review writes change units and `database-report.md`, and that runner has no
+Write/Edit tools): `Agent({description: "Review queries and indices for task group", model: "sonnet", prompt: "Invoke
+Skill({skill: \"iru-database-query-review\", args: \"<files the bucket changed> stack: <the Database: and Schema
+migrations: lines of the iru-explore report or the plan's Current code state>\"}) (add `env: <names>` only if the user
+named further environments). Do not ask the user anything. Report back only the compact summary: queries reviewed,
+verdict counts, change units created, environments checked, anything not verifiable and why, and the gate
+outcome."})`. It follows `reference/query-and-index-review.md` of this stack's task skill and never runs DDL outside the
+local database. The gate outcome is the one reference section 6 defines: a needed index without a change unit, an
+index without a change unit, or a change unit that creates a redundant index fails the bucket like any other gate
+(trace it to the owning task, fix it, re-run the affected gates and re-check); an index "to be applied manually" (no
+migration tool) and "not verifiable" (no local database could start) are warnings to record for Step 4 and the report.
+Skip this item if `iru-database-query-review` is unavailable in this repository.
 
 ## Step 4 — Finalize progress notes and notify the user
 

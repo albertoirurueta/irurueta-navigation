@@ -2,6 +2,7 @@
 name: iru-java-test
 description: "/iru-java-test [selector] runs a Java or Kotlin project's JUnit tests via Maven Surefire or the Gradle test task; selector is a class, Class#method, wildcard/package pattern or tag expression, optionally module-prefixed. Covers Spring Boot and Quarkus (missing Docker for Dev Services is an environment failure). Report-only."
 model: haiku
+effort: low
 allowed-tools: Read Bash(mvn *) Bash(./mvnw *) Bash(./gradlew *) Bash(gradle *) Bash(find *) Bash(grep *) Bash(ls *) Bash(python3 *) Bash(QUARKUS_DEVSERVICES_ENABLED=false *)
 ---
 

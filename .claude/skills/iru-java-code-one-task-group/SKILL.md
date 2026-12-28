@@ -2,6 +2,7 @@
 name: iru-java-code-one-task-group
 description: "Invoked as /iru-java-code-one-task-group <bucket text> (the group's tasks, Parallelizable verdict, code-state context) via Skill. Implements one Java/Maven task bucket: one quality baseline, iru-java-code-one-task per task (parallel when allowed), then validates the bucket once (license, Javadoc, tests, 80% coverage, quality) and finalizes checkboxes."
 model: sonnet
+effort: medium
 allowed-tools: Read Edit Write Bash(mvn *) Bash(git status *) Bash(git diff *) Bash(git log *) Bash(find *) Bash(grep *) Bash(ls *) Skill Agent
 ---
 
@@ -11,8 +12,7 @@ Carry out every Java task in one plan-group bucket end to end: capture one quali
 up front, implement each task (in parallel where safe), then validate everything the bucket touched in a single
 consolidated pass instead of once per task — this is what cuts the token cost and wall-clock time this catalog's
 per-task validation used to spend redundantly. It is the Java/Maven counterpart to `iru-dotnet-code-one-task-group` —
-same shape, but built on `iru-java-code-quality`, `iru-java-test`, `iru-java-coverage`, and `iru-java-javadoc`. It uses a medium
-model on purpose: the plan already carries the hard reasoning; this skill drives execution of it.
+same shape, but built on `iru-java-code-quality`, `iru-java-test`, `iru-java-coverage`, and `iru-java-javadoc`. It uses a medium model and `effort: medium` on purpose: the plan already carries the hard reasoning; this skill drives execution of it.
 
 Agent dispatch: call the catalog agents as `subagent_type: "<agent-name>"` (for example `"iru-gate-runner"`) when installed under `.claude/agents/`, or as `"iru-core:<agent-name>"` when installed as a plugin — use whichever name appears in your available agent types. Every `subagent_type` below is written in the first form.
 
@@ -41,6 +41,7 @@ writes/updates its tests, nothing more (license headers, Javadoc, and all valida
   Agent({
     description: "Implement <task N> via java-code-one-task",
     subagent_type: "iru-isolated-skill-executor",
+    model: "sonnet",
     prompt: "Invoke Skill({skill: \"iru-java-code-one-task\", args: \"<the task's full text, including its exact
       implementation_plan.md checkbox line(s) for itself and its sub-tasks, its sub-tasks' own text, and any
       relevant Current code state context>\"}). Report back: the files touched, the tests added/updated, and
@@ -78,11 +79,12 @@ not once per task:
    user chose to skip header generation, respect that choice for the rest of this run. Skip this item if
    `iru-check-license` is unavailable in this repository.
 2. **Javadoc**, for every class any task in the bucket added or modified, by delegating to `iru-gate-runner`:
-   `Agent({description: "Update Javadoc for task group", subagent_type: "iru-gate-runner", prompt: "Invoke
+   `Agent({description: "Update Javadoc for task group", subagent_type: "iru-gate-runner", model: "sonnet", prompt: "Invoke
    Skill({skill: \"iru-java-javadoc\", args: \"<ClassName1,ClassName2,...>\"}) scoped to every class this bucket's
    tasks added or modified. Report back only whether Javadoc was added/updated and for which members, and
    whether the Javadoc build verification passed."})`. If it reports the build failed, fix the reported issues
    and re-invoke until it reports success. Skip this item if `iru-java-javadoc` is unavailable in this repository.
+   The call pins `model: "sonnet"` because the call's model decides, not the audited skill's own `model`.
 3. **Scoped tests**, for every class affected across the bucket, by delegating to `iru-gate-runner`: `Agent({description:
    "Run tests for task group", subagent_type: "iru-gate-runner", prompt: "Invoke Skill({skill: \"iru-java-test\", args:
    \"<comma/wildcard selector covering every test class affected by this bucket>\"}) (fall back to `mvn test

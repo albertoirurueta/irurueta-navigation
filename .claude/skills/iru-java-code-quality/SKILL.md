@@ -2,6 +2,7 @@
 name: iru-java-code-quality
 description: "/iru-java-code-quality [path-or-class] runs a Java project's Checkstyle, PMD and SpotBugs (Maven or Gradle) and reports issues grouped by tool from their XML reports; the argument only filters the report. Kotlin sources use iru-kotlin-code-quality instead."
 model: haiku
+effort: low
 allowed-tools: Read Bash(mvn *) Bash(./mvnw *) Bash(./gradlew *) Bash(gradle *) Bash(awk *) Bash(grep *) Bash(find *) Bash(ls *)
 ---
 

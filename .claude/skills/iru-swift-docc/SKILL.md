@@ -2,6 +2,7 @@
 name: iru-swift-docc
 description: "/iru-swift-docc [Type1,Type2,... or files] - audits Swift types or files for complete DocC comments and a .docc landing page, generates the missing docs, then verifies via symbol-graph dump and a --warnings-as-errors documentation build. With no argument it scopes to types changed on the branch."
 model: sonnet
+effort: low
 ---
 
 # Swift DocC

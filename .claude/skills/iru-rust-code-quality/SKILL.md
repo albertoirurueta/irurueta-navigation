@@ -2,6 +2,7 @@
 name: iru-rust-code-quality
 description: "/iru-rust-code-quality [file-or-dir,...] - runs Clippy, rustfmt --check and (when deny.toml exists) cargo-deny on a Rust crate or workspace and reports issues per tool and rule id; with a `baseline:` line, only the new-vs-baseline diff. Report-only; a missing tool is reported as skipped."
 model: haiku
+effort: low
 allowed-tools: Read Bash(cargo *) Bash(python3 *) Bash(rustup *) Bash(command -v *) Bash(find *) Bash(grep *) Bash(ls *) Bash(cat *) Bash(head *) Bash(test *) Bash(mkdir -p target*) Bash(rm -f target/iru-rust-cq/*)
 ---
 

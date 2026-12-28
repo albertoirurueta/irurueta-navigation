@@ -2,6 +2,7 @@
 name: iru-setup-rust-cli
 description: "/iru-setup-rust-cli [args] scaffolds an agent-friendly Rust command-line tool at the repository root: Cargo workspace with clap, optional Ratatui UI (ui: tui), xtask docs, tests and quality gates implementing the catalog CLI contract. key: value args let iru-setup-cli-repository run it without prompts; asks Update/Keep/Replace/Stop on existing files."
 model: sonnet
+effort: low
 allowed-tools: Read Write Edit AskUserQuestion Bash(cargo *) Bash(rustup *) Bash(rustc *) Bash(curl *) Bash(git *) Bash(gh repo view *) Bash(python3 *) Bash(jq *) Bash(bash *) Bash(mkdir *) Bash(mktemp *) Bash(ls *) Bash(find *) Bash(grep *) Bash(cat *) Bash(test *) Bash(command -v *) Bash(date *) Agent
 ---
 

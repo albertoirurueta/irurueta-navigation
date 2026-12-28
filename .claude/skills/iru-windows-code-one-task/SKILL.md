@@ -2,6 +2,7 @@
 name: iru-windows-code-one-task
 description: "Invoked as /iru-windows-code-one-task <task description> (the task's text with its implementation_plan.md checkbox lines) via Skill. Implements one Windows desktop (.NET 10; WPF, WinUI 3 or Windows Forms) plan task and its tests, per-project compile-check, ticks the checkbox with a group-validation-pending note; no baseline or full gates, which iru-windows-code-one-task-group runs."
 model: sonnet
+effort: medium
 allowed-tools: Read Edit Write Bash(dotnet build *) Bash(dotnet restore *) Bash(dotnet sln *) Bash(dotnet --version) Bash(dotnet --info) Bash(uname *) Bash(git status *) Bash(git diff *) Bash(git log *) Bash(find *) Bash(grep *) Bash(ls *) Bash(cat *)
 ---
 
@@ -10,8 +11,7 @@ allowed-tools: Read Edit Write Bash(dotnet build *) Bash(dotnet restore *) Bash(
 Carry out a single task's implementation, tests, and checkbox update in a Windows desktop app on .NET — nothing else.
 This is the narrowest execution unit for a `windows` task in the `iru-code` pipeline: `iru-windows-code-one-task-group`
 calls it once per task in a bucket (potentially many at once, in parallel agents), then handles license headers, XML
-doc auditing, and all test/coverage/analyzer/UI-test validation itself, once for the whole bucket. It uses a medium
-model on purpose — the plan carries the hard reasoning; this skill executes one task against code agreements that
+doc auditing, and all test/coverage/analyzer/UI-test validation itself, once for the whole bucket. It uses a medium model and `effort: medium` on purpose — the plan carries the hard reasoning; this skill executes one task against code agreements that
 live in `reference/`.
 
 Two things make it different from `iru-dotnet-code-one-task`:

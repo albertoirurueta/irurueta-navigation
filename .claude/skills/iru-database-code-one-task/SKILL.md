@@ -2,6 +2,7 @@
 name: iru-database-code-one-task
 description: "Invoked as /iru-database-code-one-task <task description> via Skill. Generates the queries a database-tagged plan task calls for, grounded in iru-explore findings; executes only read-only queries through a connected database MCP, never writes. Records everything in database-report.md. Used per task by iru-database-code-one-task-group."
 model: sonnet
+effort: medium
 ---
 
 # Implement one plan task (Database)
@@ -43,6 +44,24 @@ rather than invented table/column names.
 - This classification is what Step 3 uses to decide whether to even attempt execution — get it right rather than
   guessing; if a query's effect is genuinely ambiguous, classify it as a write query (the safer default).
 
+## Step 2b — Explain the read queries and check indices
+
+Read `reference/query-and-index-review.md` (same directory tree) and follow it for every **read** query from Step 2:
+
+- Explain it with the engine's own tool (reference section 2) and read the plan; `EXPLAIN ANALYZE` only for read
+  queries and only against a local database. Write queries are never analysed with `ANALYZE`.
+- Check that the indices it needs exist (reference section 3) locally and on each environment the task or the user
+  names (read-only, through a connected database MCP; nothing named means local only, and an unreachable environment
+  is reported as "not verifiable", never worked around).
+- When an index is missing, generate it as a change unit of the detected migration tool (Liquibase, Flyway,
+  Mongock/Flamingock, Alembic, Django, EF Core, Prisma, TypeORM, Laravel, Doctrine) following reference section 5:
+  production-safe, idempotent, reversible. Generated only, never executed against a shared environment (the write rule
+  of Step 3 is unchanged). To get the "plan after" evidence, start the local database as `iru-database-query-review`
+  Step 2 does (or run `Skill({skill: "iru-database-query-review"})`), apply the new change unit to that local database
+  only, and explain again. If the local database cannot be started or the migration command is not allowed in this
+  context, record the plan after as `not verifiable` with the reason (a warning) and continue. When no migration tool is detected, write the `CREATE INDEX` into the report as "to be
+  applied manually" (and into the project's schema file, such as `schema.sql`, when one exists).
+
 ## Step 3 — Execute read-only queries via a connected database MCP, if one exists
 
 - Search for a connected database MCP matching the detected engine (`ToolSearch` with queries like the engine's
@@ -68,7 +87,10 @@ rather than invented table/column names.
 - For each query generated this task, add an entry naming: the task it came from, the query text (in a fenced
   code block tagged with the right language), whether it's read-only or write, and:
   - if executed: the data it returned (or the error), and
-  - if not executed: why (no matching MCP connected, or it's a write query).
+  - if not executed: why (no matching MCP connected, or it's a write query), and
+  - for read queries, the Step 2b result in the report block format of reference section 6: plan before (and after
+    the index), verdict (`appropriate index | needs a new index → added | needs a new index → to be applied manually | full scan accepted | not verifiable`), the change unit
+    path or the "to be applied manually" `CREATE INDEX`, and the environments checked.
 - Save the file.
 
 ## Step 5 — Display to the user and flag the report for review
@@ -93,5 +115,5 @@ Same bar as any other one-task skill — keep interruptions rare:
 ## Step 7 — Report the outcome
 
 Hand control back to the caller with a short summary: how many queries were generated for this task, how many
-were read-only vs. write, how many were actually executed (and against which MCP/engine) vs. skipped and why,
+were read-only vs. write, the index verdicts (counts per verdict, change units generated), how many were actually executed (and against which MCP/engine) vs. skipped and why,
 confirmation that `database-report.md` was updated, and whether this task stopped on a blocker per Step 6.

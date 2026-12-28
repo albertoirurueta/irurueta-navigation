@@ -2,6 +2,7 @@
 name: iru-setup-php-laravel
 description: "Invoked as /iru-setup-php-laravel with optional key: value args, usually by iru-setup-php-repository. Scaffolds a Laravel app via composer create-project (or upgrades an existing one) with Pest or PHPUnit, Pint, Larastan, coverage, Playwright UI tests with accessibility checks, optional Sail, Docker image and Sonar."
 model: sonnet
+effort: low
 allowed-tools: Read Write Edit AskUserQuestion Bash(composer *) Bash(php *) Bash(vendor/bin/*) Bash(./vendor/bin/*) Bash(docker *) Bash(npm *) Bash(curl *) Bash(python3 *) Bash(git *) Bash(gh repo view *) Bash(mktemp *) Bash(mv *) Bash(cp *) Bash(rm *) Bash(mkdir *) Bash(ls *) Bash(find *) Bash(grep *) Bash(cat *) Bash(test *) Bash(command -v *) Bash(head *)
 ---
 

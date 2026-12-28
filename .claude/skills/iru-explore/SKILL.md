@@ -2,6 +2,7 @@
 name: iru-explore
 description: "Invoke as `/iru-explore [<ticket-id>]` (GitHub issue ID or Jira key, auto-detected; asks if omitted, explores the codebase alone if declined). Explores the repository, grounded in the ticket, its epic and linked tickets, and detects the language/framework stack, reporting a normalized `Project type:` line, `Accessibility:` for UI projects, Antora docs location, repository host and relevant archived plans. Use for onboarding or orienting before planning."
 model: opus
+effort: medium
 ---
 
 # Explore
@@ -395,6 +396,17 @@ fallback when manifests are absent or ambiguous:
   statement of intent, and are worth quoting directly rather than re-deriving from source alone. Note any
   mismatch between what the docs claim and what the manifests/source actually show (e.g. stale docs describing a
   since-migrated framework) instead of silently preferring one over the other.
+- **Database and schema migrations** (detect these for every stack, feeding `iru-database-query-review` and the
+  release warning): the database **engine(s)** from datasource URLs and drivers (`application*.yml|properties`,
+  `docker-compose*`, `settings.py`, `.env.example`, `prisma/schema.prisma`, `appsettings.json`, connection-string
+  config, dependencies such as `postgresql`, `mysql`, `mongodb`, `couchbase`, `neo4j`, `Npgsql`); the **migration tool**
+  and where its change units live: Liquibase (`db/changelog/`), Flyway (`db/migration/`), Mongock/Flamingock
+  (`@ChangeUnit`/`@Change` classes), Alembic (`alembic/versions/`), Django (`*/migrations/`), Prisma
+  (`prisma/migrations/`), TypeORM (`migrations/`), EF Core (`Migrations/`), Laravel (`database/migrations/`), Doctrine
+  (`migrations/`), or `none`; the **local database availability** (a Compose service, Testcontainers, Quarkus Dev
+  Services, or none); and **connected database MCPs** (`ToolSearch` for the engine's name; only report what is
+  connected, never connect or authenticate). On Spring Boot repositories `springboot-stack.yml` key `migrations:` is
+  authoritative. Say "none found" rather than omitting the facts.
 - **Multiple stacks**: if the repository contains more than one language/framework (e.g. a backend service plus
   a mobile client, or a monorepo of independent packages), record the stack per module/directory rather than
   flattening it into one list.
@@ -457,6 +469,10 @@ Summarize for the user in plain text (no file output unless asked):
     macos-app (swiftui|appkit), react-native-app (expo|metro), ionic-app (angular|react),
     kmp-app (compose|native), windows-app (wpf|winui|winforms), cli-tool (rust|go|swift|dotnet), rust, go,
     dotnet, other, unknown>
+  - Database: <engine(s) per module, e.g. "PostgreSQL 16 (Spring Data JPA)", "MongoDB" — or "none found">
+  - Schema migrations: <tool and change-unit location, e.g. "Liquibase (src/main/resources/db/changelog/)", "Alembic
+    (alembic/versions/)", "Flyway (db/migration/)", "none"> — local database: <Compose service | Testcontainers | Dev
+    Services | none>; database MCPs connected: <names | none>
   - Build & layout: <JVM backends: e.g. "Gradle (Kotlin DSL, wrapper), hexagonal reactor (domain/, application/,
     infrastructure/, api/)" or "Maven (wrapper), layered single-module"; NestJS: e.g. "ESM, Vitest, TypeORM";
     Next.js: e.g. "Next 16, App Router, cacheComponents: true"; PHP: e.g. "PHP ^8.3, Pest"; Python: e.g. "Python

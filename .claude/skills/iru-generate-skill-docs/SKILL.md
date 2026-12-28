@@ -2,6 +2,7 @@
 name: iru-generate-skill-docs
 description: "Invoke as `/iru-generate-skill-docs`. Regenerates this catalog's Antora docs from the skills and agents on disk: reference table and dependency graph in `index.adoc`, purpose-grouped workflow sections, one page per skill and agent. Idempotent. Use after adding, removing or changing a skill or agent."
 model: sonnet
+effort: low
 ---
 
 # Generate Skill Docs
@@ -60,11 +61,14 @@ For each skill:
 ```
 Agent({
   description: "Extract metadata for <skill-name>",
+  model: "haiku",
   prompt: "Read .claude/skills/<skill-name>/SKILL.md in full. Extract and report back, concisely — not the file's
     raw content:
     - purpose: the description frontmatter field expanded into a short paragraph grounded in the skill's opening
       paragraph and step list.
     - invocation: the exact slash-command form(s) from the description's 'Invoke as' text.
+    - model and effort: the `model:` and `effort:` frontmatter values verbatim ('none' when `effort` is absent,
+      as for an agent with `model: inherit`).
     - inputs: any positional argument(s) or an args key:value block accepted, what happens when an expected
       argument is missing, and defaults.
     - outputs: concrete artifacts/side effects (files created/modified, PRs/branches opened, or 'report only') —
@@ -81,7 +85,7 @@ Agent({
 ```
 
 For each custom agent (`.claude/agents/*.md`), dispatch the same shape, adapted: purpose, and `tools` (its
-`tools:` frontmatter) — skip `used_by`, since Step 4 derives it by inverting every skill's own `spawns` list
+`tools:` frontmatter), `model` and `effort` (same rule as above) — skip `used_by`, since Step 4 derives it by inverting every skill's own `spawns` list
 rather than asking the agent's own file about its callers.
 
 For each built-in agent type found in Step 2 (e.g. `Explore`, `general-purpose`), there's no file to dispatch a
@@ -152,7 +156,7 @@ order:
    lead-in sentence — and add it there when missing. Never drop an existing include.
 2. **A reference table**: one row per skill and per documented agent, with columns for name, purpose group
    (linking to that group's section via an anchor, e.g. `xref:index.adoc#group-<slug>[]`), a one-line
-   purpose, and a link to its detail page (`xref:skills/<name>.adoc[]` or `xref:agents/<name>.adoc[]`).
+   purpose, its `model` and `effort` (two narrow columns, as written in the frontmatter, `none` when absent), and a link to its detail page (`xref:skills/<name>.adoc[]` or `xref:agents/<name>.adoc[]`).
    Every name in this table must resolve to a real page created in Step 8 — no dangling links, and no row
    for an external dependency that isn't actually part of this catalog.
 3. **Purpose groups**: one subsection per group from Step 5, each with its own anchor (`[[group-<slug>]]`
@@ -212,7 +216,8 @@ for every skill, and `docs/modules/ROOT/pages/agents/<name>.adoc` for every cust
      actually mentions, and 2-3 action-oriented phrases describing what it does.
    Then the repository's existing AI-generated-content disclaimer note if one is used elsewhere in this
    docs module.
-2. A short intro paragraph (the expanded purpose from Step 3).
+2. A short intro paragraph (the expanded purpose from Step 3), followed by a line `Model: <model> · Effort: <effort>` with the
+   frontmatter values (`none` when `effort` is absent), so the tier of every skill and agent page is visible.
 3. `== Purpose` — the fuller explanation of what problem this skill/agent solves and how it fits the catalog.
 4. `== Purpose group` — an `xref:index.adoc#group-<slug>[]` link to its Step 5 group (skills only).
 5. `== Invocation` and `== Inputs` — the slash command and a table of arguments (name, required, description,

@@ -2,6 +2,7 @@
 name: iru-nextjs-code-one-task-group
 description: "Invoked as /iru-nextjs-code-one-task-group <bucket text> (group tasks, Parallelizable verdict, code state) via Skill. Implements one Next.js task bucket: one baseline, iru-nextjs-code-one-task per task (parallel when allowed), then validates once (license, TSDoc, tests, 80% coverage, lint/tsc, next build routes, locked Playwright); finalizes checkboxes."
 model: sonnet
+effort: medium
 allowed-tools: Read Edit Write Bash(npm *) Bash(npx *) Bash(pnpm *) Bash(yarn *) Bash(node -p *) Bash(perl *) Bash(lsof *) Bash(git status *) Bash(git diff *) Bash(git log *) Bash(find *) Bash(grep *) Bash(ls *) Bash(cat *) Bash(date *) Bash(mkdir .integration-test.lock*) Bash(rmdir .integration-test.lock*) Bash(rm -f .integration-test.lock/owner) Skill Agent
 ---
 
@@ -31,7 +32,7 @@ Three things differ from the plain TypeScript group skill, and they shape the wh
    (`⨯ Another next build process is already running.`), and Playwright's `webServer` builds and serves the same
    `.next/` directory on a fixed port. Two groups doing either at once fail or — worse — test each other's build.
 
-It uses a medium model on purpose: the plan carries the hard reasoning; this skill drives execution of it.
+It uses a medium model and `effort: medium` on purpose: the plan carries the hard reasoning; this skill drives execution of it.
 
 Agent dispatch: call the catalog agents as `subagent_type: "<agent-name>"` (for example `"iru-gate-runner"`) when installed under `.claude/agents/`, or as `"iru-core:<agent-name>"` when installed as a plugin — use whichever name appears in your available agent types. Every `subagent_type` below is written in the first form.
 
@@ -98,6 +99,7 @@ offline; a missing browser shows up as `Executable doesn't exist at ...` at run 
   Agent({
     description: "Implement <task N> via iru-nextjs-code-one-task",
     subagent_type: "iru-isolated-skill-executor",
+    model: "sonnet",
     prompt: "Invoke Skill({skill: \"iru-nextjs-code-one-task\", args: \"<the task's full text, including its exact
       implementation_plan.md checkbox line(s) for itself and its sub-tasks, its sub-tasks' own text, and any relevant
       Current code state context>\"}). Report back: the detected profile, the files touched, the tests added/updated,
@@ -136,11 +138,12 @@ run and an explicit "unverified" when it can't.**
    whether the user chose to skip or generate one."})`. Respect a skip for the rest of the run. Skip if not installed.
 
 2. **TSDoc** via `iru-gate-runner`: `Agent({description: "Update TSDoc for task group", subagent_type:
-   "iru-gate-runner", prompt: "Invoke Skill({skill: \"iru-typescript-tsdoc\", args: \"<file1,file2,...>\"}) scoped
+   "iru-gate-runner", model: "sonnet", prompt: "Invoke Skill({skill: \"iru-typescript-tsdoc\", args: \"<file1,file2,...>\"}) scoped
    to every non-test file this bucket added or modified. This is a Next.js project: default-exported page/layout
    components need only a one-line summary. Report back only which exported symbols were documented/completed and
    in which files, and whether the doc build ran (TypeDoc, after next typegen) or the run was audit-only."})`. Fix and
    re-invoke until it passes. Skip if not installed.
+   The call pins `model: "sonnet"` because the call's model decides, not the audited skill's own `model`.
 
 3. **Scoped unit tests** via `iru-gate-runner`: `Agent({description: "Run unit tests for task group",
    subagent_type: "iru-gate-runner", prompt: "Invoke Skill({skill: \"iru-typescript-test\", args: \"<file/directory

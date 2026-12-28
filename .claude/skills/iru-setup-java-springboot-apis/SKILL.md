@@ -2,6 +2,7 @@
 name: iru-setup-java-springboot-apis
 description: "Invoked as `/iru-setup-java-springboot-apis` (args: `stack-file`, `mode`, `on-existing`), normally by `iru-setup-java-springboot`. Sets up the contract-first `apis/` tree (OpenAPI, protobuf, GraphQL SDL, AVRO, AsyncAPI) with starter specs and code generation wired into the consuming modules, for Java or Kotlin."
 model: sonnet
+effort: low
 ---
 
 # Setup Java Spring Boot APIs

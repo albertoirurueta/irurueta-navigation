@@ -2,6 +2,7 @@
 name: iru-quarkus-code-one-task
 description: "Invoked as /iru-quarkus-code-one-task <task description> (the task's text with its implementation_plan.md checkbox lines) via Skill. Implements one Quarkus (Java or Kotlin, Maven or Gradle) plan task and its tests, ticks the checkbox with a group-validation-pending note; Dev Services containers never started; no baseline or full gates, which iru-quarkus-code-one-task-group runs."
 model: sonnet
+effort: medium
 allowed-tools: Read Edit Write Bash(mvn *) Bash(./mvnw *) Bash(./gradlew *) Bash(gradle *) Bash(QUARKUS_DEVSERVICES_ENABLED=false *) Bash(git status *) Bash(git diff *) Bash(git log *) Bash(find *) Bash(grep *) Bash(ls *) Bash(cat *)
 ---
 
@@ -25,7 +26,7 @@ Three things make it different from the plain Java/Kotlin coding skills, and all
 3. **Architecture is detected, not assumed.** Hexagonal module rules apply only to a hexagonal multi-module build;
    a single-module service keeps its feature-package layout (Step 0).
 
-It uses a medium model on purpose: the plan carries the hard reasoning, and the framework guidance lives in
+It uses a medium model and `effort: medium` on purpose: the plan carries the hard reasoning, and the framework guidance lives in
 `reference/` rather than being re-derived per task.
 
 ## Step 0 — Detect the project shape

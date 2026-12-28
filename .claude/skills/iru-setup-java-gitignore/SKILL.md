@@ -2,6 +2,7 @@
 name: iru-setup-java-gitignore
 description: "Invoked as /iru-setup-java-gitignore, optionally with an args line on-existing: ask|keep|update|replace. Creates or updates the root .gitignore of a JVM project (Java or Kotlin, Maven or Gradle), never overwriting an existing one without a diff and approval."
 model: haiku
+effort: low
 ---
 
 # Setup Java Gitignore

@@ -2,6 +2,7 @@
 name: iru-code
 description: "Invoke as `/iru-code` once `implementation_plan.md` exists (e.g. from `iru-plan`). Executes the plan one task group at a time via `iru-code-one-task-group`, validating each group once and checking off tasks as it goes. Runs autonomously, then updates docs via `iru-update-docs`, archives the plan to `.archive/`, offers follow-up tickets and asks for a final review. Warns if a plan already exists (resuming)."
 model: sonnet
+effort: medium
 allowed-tools: Read Edit Write Bash(mvn *) Bash(./mvnw *) Bash(./gradlew *) Bash(npm *) Bash(composer *) Bash(vendor/bin/*) Bash(detect-secrets *) Bash(git status *) Bash(git diff *) Bash(git log *) Bash(find *) Bash(grep *) Bash(ls *) Bash(mkdir *) Bash(mv *) Bash(date *) Bash(gh issue create *) TaskCreate TaskUpdate TaskList TaskGet Skill Agent
 ---
 
@@ -10,7 +11,7 @@ allowed-tools: Read Edit Write Bash(mvn *) Bash(./mvnw *) Bash(./gradlew *) Bash
 Execute `implementation_plan.md` end to end: implement every task group listed against the real codebase, back
 each group with a single consolidated validation pass, check tasks off in the plan file as they land, and move
 on — with as little back-and-forth with the user as possible. This skill writes code; it is the execution
-counterpart to the `iru-plan` skill. It uses a medium model on purpose: the plan already carries the hard reasoning
+counterpart to the `iru-plan` skill. It uses a medium model and `effort: medium` on purpose: the plan already carries the hard reasoning
 (task breakdown, dependency grouping, language/framework resolution) — this skill's job is to drive execution of
 that plan, not to re-derive it. On successful completion it brings the project's documentation in line with
 everything the plan changed (Step 8) and archives the plan file (Step 9) so the root only ever holds the plan for
@@ -141,6 +142,7 @@ group, invoke the `iru-code-one-task-group` skill via the `iru-isolated-skill-ex
 Agent({
   description: "Implement task group <N>",
   subagent_type: "iru-isolated-skill-executor",
+  model: "sonnet",
   prompt: "Invoke Skill({skill: \"iru-code-one-task-group\", args: \"<the full text of every task and sub-task in
     this group from the plan, each with its own language/framework tag if the plan sets one, the group's
     Parallelizable verdict, and any relevant \\\"Current code state\\\" context>\"}). Report back, per task in
@@ -369,19 +371,35 @@ task named) or unchecked row (a named task still `[ ]`) as a blocker, on the sam
 security gate: do not proceed to Step 8 or archive. Tell the user which rows are affected via `AskUserQuestion` and
 offer to add follow-up task(s) for them to `implementation_plan.md` (as a new group, with empty checkboxes, then
 return to Step 4) or, if the user says the criterion is out of scope, to edit the row in the plan accordingly. Only
-when every row is covered and checked proceed to Step 8.
+when every row is covered and checked proceed to Step 7b.
+
+## Step 7b — Preserve evidence captures
+
+Read the plan's `Evidence:` line. When it is `none`, `not asked` or absent, or lists no `screenshot`, `gif` or `video`,
+skip this step. Otherwise, before Step 8 runs (`iru-update-docs` copies what it needs from `.ui-screenshots/` into
+`images/ui/` and then deletes that directory), copy the files of `.ui-screenshots/` (and any recorded GIF/video) that the
+`Evidence` column of the coverage table names to a temp evidence folder outside the repository (e.g. `mktemp -d
+"${TMPDIR:-/tmp}/iru-evidence-<ticket-id>.XXXXXX"`), keeping their file names. Record the folder in the plan's Task summary as an `Evidence captures: <path>` line (right
+after the `Evidence:` line) so it travels with the archived plan to `iru-evidence`, and report it in Step 9.
+This only copies: never post, push or comment (this skill does not push); posting is `iru-evidence`'s job.
 
 ## Step 8 — Update documentation
 
 Once Step 7 passes clean (healthy build, the quality and security gates both resolved, and every coverage row covered and checked), bring the project's
-Antora documentation in line with everything this run actually changed, by delegating to the `iru-update-docs` skill:
-`Skill({skill: "iru-update-docs"})`. Invoked with no argument, `iru-update-docs` covers uncommitted changes plus any
+documentation in line with everything this run actually changed, by delegating to the `iru-update-docs` skill.
+
+First look in the plan's acceptance-criteria table and final documentation task for an `AC-DOC` entry. When the entry
+is present and not declined, read its documentation target, pages and content kinds and pass them as arguments:
+`Skill({skill: "iru-update-docs", args: "target: <markdown|antora|mcp>\npages: <comma-separated paths>\ncontent: <comma-separated kinds>"})`
+(omit a line the entry does not state; kinds are `data-model`, `uml-class`, `sequence`, `workflow`, `architecture`,
+`api`, `configuration`, `equations`, `figures`). With no `AC-DOC`, or when it was declined (`not required`), invoke it
+as before: `Skill({skill: "iru-update-docs"})`. Invoked with no diff argument, `iru-update-docs` covers uncommitted changes plus any
 commits already made on the current branch that aren't on the base branch — which is exactly this run's surface,
 since Step 9 hasn't committed or archived anything yet. That means it picks up every group processed across all
 of Step 4's iterations, not just the last one, so the docs reflect the plan's full scope rather than only its
 final group.
 
-- If this repository has no Antora documentation site, `iru-update-docs` should report that plainly rather than
+- If this repository has no documentation site (Antora or Markdown), `iru-update-docs` should report that plainly rather than
   fail — treat that as nothing to do here and continue to Step 9.
 - If `iru-update-docs` needs to ask something only the user can resolve (per its own rules), let it surface via
   `AskUserQuestion` rather than guessing on its behalf.
@@ -418,7 +436,8 @@ documentation update done:
    the final security outcome (clean / not run, since a resolved-but-triggered gate is otherwise indistinguishable
    from clean once Step 7 passes), the acceptance-criteria coverage outcome (all rows covered and checked / skipped
    because the plan has no coverage section) and any clarification markers resolved in Step 2, what Step 8 updated in the documentation (or that there was no documentation
-   site to update), and where the plan was archived to.
+   site to update), where the plan was archived to, and, when Step 7b ran, the folder holding the captured evidence and
+   that `/iru-evidence` (or `/iru-pr-description`) will post it.
 4. Explicitly ask the user to review the code and documentation changes (e.g. `git diff` / `git status`) before
    anything is committed. Do not commit, push, or open a PR — this skill's job ends at working, tested, reviewable
    code. This applies with extra force if Step 7's security gate ever fired during this run: even though it must

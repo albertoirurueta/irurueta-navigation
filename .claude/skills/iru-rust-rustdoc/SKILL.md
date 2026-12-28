@@ -2,6 +2,7 @@
 name: iru-rust-rustdoc
 description: "/iru-rust-rustdoc [items-or-files] - audits Rust items or files for complete rustdoc (summary, Errors, Panics, Safety, Examples sections, intra-doc links), fills the gaps, then verifies with the doc lints, cargo doc under -D warnings and cargo test --doc. With no argument it scopes to files changed on the branch."
 model: sonnet
+effort: low
 allowed-tools: Read Edit Write Glob Grep Bash(git *) Bash(cargo *) Bash(RUSTDOCFLAGS=* *) Bash(python3 *) Bash(rustup *) Bash(command -v *) Bash(find *) Bash(grep *) Bash(ls *) Bash(cat *) Bash(head *) Bash(test *) Bash(mkdir -p target*) Bash(rm -f target/iru-rust-rustdoc-*)
 ---
 

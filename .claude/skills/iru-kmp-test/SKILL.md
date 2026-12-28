@@ -2,6 +2,7 @@
 name: iru-kmp-test
 description: "/iru-kmp-test [scope] runs a Kotlin Multiplatform project's Android host/JVM, Kotlin/Native iOS simulator and iosApp XCTest tests; scope is a class, Class#method, pattern, test file path, module or source set. Optional lines: target:, module:, destination:, lock: held; `ui` runs UI tests. iOS stages are unverified without macOS. Report-only."
 model: haiku
+effort: low
 allowed-tools: Read Write Bash(./gradlew *) Bash(python3 *) Bash(xcodebuild *) Bash(xcrun *) Bash(xcode-select *) Bash(xcodegen *) Bash(uname *) Bash(command -v *) Bash(git rev-parse *) Bash(find *) Bash(grep *) Bash(ls *) Bash(cat *) Bash(date *) Bash(rm -rf *iru-kmp-test-*) Bash(mkdir .integration-test.lock*) Bash(rmdir .integration-test.lock*) Bash(rm -f .integration-test.lock/owner) Bash(/usr/libexec/java_home *)
 ---
 

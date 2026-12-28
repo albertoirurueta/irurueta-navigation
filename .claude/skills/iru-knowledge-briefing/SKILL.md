@@ -2,6 +2,7 @@
 name: iru-knowledge-briefing
 description: "Invoke as `/iru-knowledge-briefing` or `/iru-knowledge-briefing <subject-or-context>` (person, meeting reference, or topic). Read-only report of the matching agreements and pending tasks in `knowledge/`, with status and who was involved. Use to catch up on what was agreed or is still open about a subject. Stops if `knowledge/` is missing."
 model: sonnet
+effort: medium
 ---
 
 # Knowledge Briefing

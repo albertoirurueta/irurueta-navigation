@@ -41,4 +41,4 @@ flow back into the caller's context.
 
 ## Why these models
 
-This agent sets `model: inherit` explicitly, on purpose: it runs a whole coding or orchestration skill end-to-end, and that skill's own `model` frontmatter (for example `sonnet` for a coding skill, `opus` for `iru-plan`) must decide the model. Pinning a cheaper model here would silently downgrade the delegated skill.
+This agent sets `model: inherit` explicitly, on purpose: it runs a whole coding or orchestration skill end-to-end, and no single model fits every skill it runs. A skill's own `model` frontmatter is not applied when it is invoked with `Skill()` inside an agent, so the skill that dispatches this agent passes the model of the skill to run in its `Agent()` call (for example `model: "sonnet"` for a coding skill, `model: "haiku"` for a `-gitignore` skill); `inherit` is only the fallback for a call that passes none, where the run uses the caller's model. Pinning one model here would silently downgrade or upgrade the delegated skills.

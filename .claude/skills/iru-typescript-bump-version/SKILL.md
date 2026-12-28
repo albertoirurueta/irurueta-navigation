@@ -2,6 +2,7 @@
 name: iru-typescript-bump-version
 description: "/iru-typescript-bump-version <new-version> - sets an npm/TypeScript project's version to the exact value given in package.json and syncs the lockfile (npm, pnpm or yarn). Optional args: package (workspace member), sync-files. Hands React Native apps to iru-react-native-bump-version. Reports old/new values and files touched."
 model: haiku
+effort: low
 ---
 
 # TypeScript Bump Version

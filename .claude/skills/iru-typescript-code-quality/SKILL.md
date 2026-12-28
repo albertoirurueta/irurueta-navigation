@@ -2,6 +2,7 @@
 name: iru-typescript-code-quality
 description: "/iru-typescript-code-quality [path-or-glob] - runs the project's ESLint (or Oxlint/Biome), tsc --noEmit, Prettier --check and Stylelint on a TypeScript project, optionally scoped to a glob, and reports issues per tool and rule id with an accessibility subtotal; with a baseline, only the new-vs-baseline diff."
 model: haiku
+effort: low
 ---
 
 # TypeScript Code Quality

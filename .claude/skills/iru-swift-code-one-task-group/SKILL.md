@@ -2,6 +2,7 @@
 name: iru-swift-code-one-task-group
 description: "Invoked as /iru-swift-code-one-task-group <bucket text> (group tasks, Parallelizable verdict, code state) via Skill. Implements one Swift (package or Apple app) task bucket: one baseline, iru-swift-code-one-task per task (parallel when allowed), then validates once (license, DocC, tests, 80% coverage, quality, simulator-locked UI stage); finalizes checkboxes."
 model: sonnet
+effort: medium
 allowed-tools: Read Edit Write Bash(swift *) Bash(xcodebuild *) Bash(xcrun *) Bash(xcodegen *) Bash(tuist *) Bash(mkdir *) Bash(rmdir *) Bash(git status *) Bash(git diff *) Bash(git log *) Bash(find *) Bash(grep *) Bash(ls *) Skill Agent
 ---
 
@@ -13,7 +14,7 @@ consolidated pass instead of once per task. It is the Swift Package Manager / Ap
 `iru-java-code-one-task-group`/`iru-typescript-code-one-task-group`/`iru-android-code-one-task-group` — same
 shape, but built on `iru-swift-code-quality`, `iru-swift-test`, `iru-swift-coverage`, and `iru-swift-docc`, and
 aware that an app target's test/coverage/full-suite run needs a Simulator that only one run may drive at a time.
-It uses a medium model on purpose: the plan already carries the hard reasoning; this skill drives execution of it.
+It uses a medium model and `effort: medium` on purpose: the plan already carries the hard reasoning; this skill drives execution of it.
 
 Agent dispatch: call the catalog agents as `subagent_type: "<agent-name>"` (for example `"iru-gate-runner"`) when installed under `.claude/agents/`, or as `"iru-core:<agent-name>"` when installed as a plugin — use whichever name appears in your available agent types. Every `subagent_type` below is written in the first form.
 
@@ -73,6 +74,7 @@ anything — so it never needs Step 3's simulator lock); license headers, DocC, 
   Agent({
     description: "Implement <task N> via swift-code-one-task",
     subagent_type: "iru-isolated-skill-executor",
+    model: "sonnet",
     prompt: "Invoke Skill({skill: \"iru-swift-code-one-task\", args: \"<the task's full text, including its exact
       implementation_plan.md checkbox line(s) for itself and its sub-tasks, its sub-tasks' own text, and any
       relevant Current code state context>\"}). Report back: the project shape/target detected, the files touched,
@@ -104,11 +106,12 @@ Once every task that didn't block has been implemented, run the following once f
    convention existed anywhere in the repo — whether the user chose to skip or generate one."})`. Respect a skip
    choice for the rest of the run. Skip if `iru-check-license` isn't installed.
 2. **DocC**, for every type/file the bucket added or modified, via `iru-gate-runner`: `Agent({description: "Update
-   DocC for task group", subagent_type: "iru-gate-runner", prompt: "Invoke Skill({skill: \"iru-swift-docc\", args:
+   DocC for task group", subagent_type: "iru-gate-runner", model: "sonnet", prompt: "Invoke Skill({skill: \"iru-swift-docc\", args:
    \"<Type1,Type2,...>\"}) scoped to every type this bucket's tasks added or modified. Report back only which
    members were documented/completed and in which files, whether any target's DocC catalog landing page had to be
    created or extended, and whether the symbol-graph audit and doc-build verification passed."})`. If it reports
    the build failed, fix and re-invoke until it reports success. Skip if `iru-swift-docc` isn't installed.
+   The call pins `model: "sonnet"` because the call's model decides, not the audited skill's own `model`.
 3. **Acquire the simulator lock** — app-kind buckets only; a package needs no simulator and skips 3a/3d entirely
    (a command-line tool included: its `<Bin>CLITests` spawn the tool as a plain child process — no simulator, no
    desktop session, nothing shared to serialize).

@@ -2,6 +2,7 @@
 name: iru-setup-nestjs-app
 description: "Invoke as `/iru-setup-nestjs-app`, optionally with `args` (key: value lines such as `app-name`, `orm`, `database`, `module-system`, `http`, `docs-tool`, `on-existing`); normally called by `iru-setup-typescript-repository`. Scaffolds a NestJS service (or upgrades an existing one) with lint, test, coverage, e2e, Dockerfile and optional ORM and Sonar wiring."
 model: sonnet
+effort: low
 allowed-tools: Read Write Edit AskUserQuestion Bash(npx *) Bash(npm *) Bash(pnpm *) Bash(yarn *) Bash(node *) Bash(docker *) Bash(curl *) Bash(git *) Bash(gh repo view *) Bash(mktemp *) Bash(rsync *) Bash(mv *) Bash(cp *) Bash(rm *) Bash(mkdir *) Bash(ls *) Bash(find *) Bash(grep *) Bash(cat *) Bash(test *) Bash(command -v *) Bash(head *) Bash(date *) Bash(sleep *)
 ---
 

@@ -2,6 +2,7 @@
 name: iru-setup-php-gitignore
 description: "Invoked as /iru-setup-php-gitignore, optionally with args on-existing: ask|keep|update|replace. Creates or updates the root .gitignore of a PHP/Composer project (Laravel, WordPress, PrestaShop, plain package), never overwriting an existing one without a diff and approval."
 model: haiku
+effort: low
 ---
 
 # Setup PHP Gitignore

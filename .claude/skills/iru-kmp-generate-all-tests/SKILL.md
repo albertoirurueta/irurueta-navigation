@@ -2,6 +2,7 @@
 name: iru-kmp-generate-all-tests
 description: "/iru-kmp-generate-all-tests [scope] finds classes of a Kotlin Multiplatform module (default shared; or :shared, androidApp, a class list) with no tests or under 80% line coverage per iru-kmp-coverage, and generates or extends tests in the matching source set, plus UI tests where wired. Args: scope:, ios: yes|no. Stops if the project is not KMP Gradle."
 model: sonnet
+effort: medium
 allowed-tools: Read Edit Write Bash(./gradlew *) Bash(gradle *) Bash(uname *) Bash(xcode-select *) Bash(git status *) Bash(git diff *) Bash(find *) Bash(grep *) Bash(ls *) Skill Agent AskUserQuestion
 ---
 
@@ -100,6 +101,7 @@ Dispatch one sub-agent per class **concurrently**, in batches of a handful:
 ```
 Agent({
   description: "Write/extend tests for <ClassName>",
+  model: "sonnet",
   prompt: "Read <source-file-path> in full — the class to cover, in source set <sourceSet> of module <module>.
     <If a test exists at <test-file-path>: read it; these lines are uncovered: <lines> — extend it to exercise them.>
     <If none: create <test path in the matching test source set — commonTest for commonMain, <androidHostTest|androidUnitTest>

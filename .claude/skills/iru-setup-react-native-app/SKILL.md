@@ -2,6 +2,7 @@
 name: iru-setup-react-native-app
 description: "Invoked as /iru-setup-react-native-app with optional key: value args (toolchain: expo|metro), usually by iru-setup-typescript-repository. Scaffolds a React Native app on Expo or the bare CLI/Metro toolchain with Jest, ESLint, Prettier, Maestro UI flows, accessibility checks and optional Sonar and EAS."
 model: sonnet
+effort: low
 ---
 
 # Setup React Native App

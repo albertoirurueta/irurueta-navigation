@@ -2,6 +2,7 @@
 name: iru-setup-windows-gitignore
 description: "/iru-setup-windows-gitignore [args] creates or updates the root .gitignore for a .NET Windows desktop app repository (iru-setup-windows-app layout or any sln/slnx desktop solution): build output, IDE state, test and coverage output, MSIX output, signing material, DocFX, UI screenshots. Args: mode, on-existing. Shows a diff and asks before touching an existing file."
 model: haiku
+effort: low
 ---
 
 # Setup Windows Gitignore

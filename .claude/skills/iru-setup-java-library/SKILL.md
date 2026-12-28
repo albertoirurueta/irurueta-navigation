@@ -2,6 +2,7 @@
 name: iru-setup-java-library
 description: "Invoke as `/iru-setup-java-library`, optionally with `args` (key: value lines). Generates the root `pom.xml` and Maven source folders for a new Java library from the house template; asks Update / Keep / Replace / Stop if a pom exists. Normally called by `iru-setup-java-library-repository`."
 model: sonnet
+effort: low
 ---
 
 # Setup Java Library

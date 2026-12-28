@@ -2,6 +2,7 @@
 name: iru-react-native-bump-version
 description: "/iru-react-native-bump-version <new-version> - sets a React Native app's version (Expo or bare Metro toolchain) to the exact value given, in package.json, the app config and the native projects. Optional args: sync-files, next-version, dry-run, toolchain. Reports old/new values and files touched."
 model: haiku
+effort: low
 ---
 
 # React Native Bump Version

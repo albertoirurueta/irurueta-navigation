@@ -2,6 +2,7 @@
 name: iru-php-code-quality
 description: "/iru-php-code-quality [path-or-glob] runs a PHP project's wired PHPStan, Psalm, Pint, PHP-CS-Fixer, PHP_CodeSniffer and Rector (Laravel, WordPress, PrestaShop or plain library, via host php, Sail, ddev or wp-env) and reports issues per tool and rule id. Unwired tools are reported as such; a supplied baseline reports only the diff. Report-only."
 model: haiku
+effort: low
 allowed-tools: Read Bash(php *) Bash(vendor/bin/*) Bash(./vendor/bin/*) Bash(composer *) Bash(_PS_ROOT_DIR_=* *) Bash(PHP_CS_FIXER_IGNORE_ENV=* *) Bash(./vendor/bin/sail *) Bash(npx wp-env *) Bash(ddev *) Bash(docker info *) Bash(command -v *) Bash(find *) Bash(grep *) Bash(ls *) Bash(cat *) Bash(head *) Bash(test *) Bash(git *) Bash(mkdir -p build*) Bash(rm -f build/iru-php-cq-*)
 ---
 
