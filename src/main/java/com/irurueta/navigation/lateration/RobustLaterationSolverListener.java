@@ -30,14 +30,14 @@ public interface RobustLaterationSolverListener<P extends Point<?>> {
      *
      * @param solver solver raising the event.
      */
-    void onSolveStart(final RobustLaterationSolver<P> solver);
+    void onSolveStart(RobustLaterationSolver<P> solver);
 
     /**
      * Called when solving ends.
      *
      * @param solver solver raising the event.
      */
-    void onSolveEnd(final RobustLaterationSolver<P> solver);
+    void onSolveEnd(RobustLaterationSolver<P> solver);
 
     /**
      * Called when solver iterates to refine a possible solution.
@@ -45,7 +45,7 @@ public interface RobustLaterationSolverListener<P extends Point<?>> {
      * @param solver    solver raising the event.
      * @param iteration current iteration.
      */
-    void onSolveNextIteration(final RobustLaterationSolver<P> solver, final int iteration);
+    void onSolveNextIteration(RobustLaterationSolver<P> solver, int iteration);
 
     /**
      * Called when solving progress changes significantly.
@@ -53,5 +53,5 @@ public interface RobustLaterationSolverListener<P extends Point<?>> {
      * @param solver   solver raising the event.
      * @param progress progress of estimation expressed as a value between 0.0 and 1.0.
      */
-    void onSolveProgressChange(final RobustLaterationSolver<P> solver, final float progress);
+    void onSolveProgressChange(RobustLaterationSolver<P> solver, float progress);
 }

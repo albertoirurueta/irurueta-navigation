@@ -26,7 +26,7 @@ import com.irurueta.algebra.WrongSizeException;
  *     https://github.com/ymjdz/MATLAB-Codes/blob/master/Initialize_GNSS_KF.m
  * </a>
  */
-public class GNSSKalmanInitializer {
+public final class GNSSKalmanInitializer {
 
     /**
      * Constructor.

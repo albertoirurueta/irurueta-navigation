@@ -103,12 +103,7 @@ public class InhomogeneousLinearLeastSquaresLateration3DSolver extends
             return null;
         }
 
-        final var result = new Sphere[positions.length];
-
-        for (var i = 0; i < positions.length; i++) {
-            result[i] = new Sphere(positions[i], distances[i]);
-        }
-        return result;
+        return LaterationConversions.toSpheres(positions, distances);
     }
 
     /**
@@ -154,13 +149,7 @@ public class InhomogeneousLinearLeastSquaresLateration3DSolver extends
      */
     @Override
     public Point3D getEstimatedPosition() {
-        if (estimatedPositionCoordinates == null) {
-            return null;
-        }
-
-        final var position = new InhomogeneousPoint3D();
-        getEstimatedPosition(position);
-        return position;
+        return buildEstimatedPosition(InhomogeneousPoint3D::new);
     }
 
     /**
@@ -171,17 +160,10 @@ public class InhomogeneousLinearLeastSquaresLateration3DSolver extends
      *                                  is less than 4.
      */
     private void internalSetSpheres(final Sphere[] spheres) {
-        if (spheres == null || spheres.length < getMinRequiredPositionsAndDistances()) {
-            throw new IllegalArgumentException();
-        }
+        LaterationConversions.checkShapes(spheres, getMinRequiredPositionsAndDistances());
 
-        final var positions = new Point3D[spheres.length];
-        final var distances = new double[spheres.length];
-        for (var i = 0; i < spheres.length; i++) {
-            final var sphere = spheres[i];
-            positions[i] = sphere.getCenter();
-            distances[i] = sphere.getRadius();
-        }
+        final var positions = LaterationConversions.centers(spheres);
+        final var distances = LaterationConversions.radii(spheres);
 
         internalSetPositionsAndDistances(positions, distances);
     }

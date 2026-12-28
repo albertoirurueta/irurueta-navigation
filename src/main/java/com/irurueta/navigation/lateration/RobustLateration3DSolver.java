@@ -18,7 +18,6 @@ package com.irurueta.navigation.lateration;
 import com.irurueta.geometry.Point3D;
 import com.irurueta.geometry.Sphere;
 import com.irurueta.navigation.LockedException;
-import com.irurueta.navigation.NavigationException;
 import com.irurueta.numerical.robust.RobustEstimatorMethod;
 
 import java.util.List;
@@ -251,12 +250,7 @@ public abstract class RobustLateration3DSolver extends RobustLaterationSolver<Po
             return null;
         }
 
-        final var result = new Sphere[positions.length];
-
-        for (var i = 0; i < positions.length; i++) {
-            result[i] = new Sphere(positions[i], distances[i]);
-        }
-        return result;
+        return LaterationConversions.toSpheres(positions, distances);
     }
 
     /**
@@ -1107,58 +1101,7 @@ public abstract class RobustLateration3DSolver extends RobustLaterationSolver<Po
      * estimated position if not requested or refinement failed.
      */
     protected Point3D attemptRefine(final Point3D position) {
-        if (refineResult && inliersData != null) {
-            final var inliers = inliersData.getInliers();
-            final var nSamples = distances.length;
-            final var nInliers = inliersData.getNumInliers();
-            final var inlierPositions = new Point3D[nInliers];
-            final var inlierDistances = new double[nInliers];
-            double[] inlierStandardDeviations = null;
-            if (distanceStandardDeviations != null) {
-                inlierStandardDeviations = new double[nInliers];
-            }
-            var pos = 0;
-            for (var i = 0; i < nSamples; i++) {
-                if (inliers.get(i)) {
-                    // sample is inlier
-                    inlierPositions[pos] = positions[i];
-                    inlierDistances[pos] = distances[i];
-                    if (inlierStandardDeviations != null) {
-                        inlierStandardDeviations[pos] = distanceStandardDeviations[i];
-                    }
-                    pos++;
-                }
-            }
-
-            try {
-                nonLinearSolver.setInitialPosition(position);
-                if (inlierStandardDeviations != null) {
-                    nonLinearSolver.setPositionsDistancesAndStandardDeviations(
-                            inlierPositions, inlierDistances, inlierStandardDeviations);
-                } else {
-                    nonLinearSolver.setPositionsAndDistances(inlierPositions, inlierDistances);
-                }
-                nonLinearSolver.solve();
-
-                if (keepCovariance) {
-                    // keep covariance
-                    covariance = nonLinearSolver.getCovariance();
-                } else {
-                    covariance = null;
-                }
-
-                estimatedPosition = nonLinearSolver.getEstimatedPosition();
-            } catch (Exception e) {
-                // refinement failed, so we return input value
-                covariance = null;
-                estimatedPosition = position;
-            }
-        } else {
-            covariance = null;
-            estimatedPosition = position;
-        }
-
-        return estimatedPosition;
+        return refine(position, nonLinearSolver, Point3D[]::new);
     }
 
     /**
@@ -1168,47 +1111,9 @@ public abstract class RobustLateration3DSolver extends RobustLaterationSolver<Po
      * @param solutions      list where estimated preliminary solution will be stored.
      */
     protected void solvePreliminarySolutions(final int[] samplesIndices, final List<Point3D> solutions) {
-        try {
-            final var length = samplesIndices.length;
-            int index;
-            for (var i = 0; i < length; i++) {
-                index = samplesIndices[i];
-                innerPositions[i] = positions[index];
-                innerDistances[i] = distances[index];
-                innerDistanceStandardDeviations[i] = distanceStandardDeviations != null
-                        ? distanceStandardDeviations[index]
-                        : NonLinearLeastSquaresLaterationSolver.DEFAULT_DISTANCE_STANDARD_DEVIATION;
-            }
-
-            Point3D estimatedPosition = initialPosition;
-            if (useLinearSolver) {
-                if (useHomogeneousLinearSolver) {
-                    homogeneousLinearSolver.setPositionsAndDistances(innerPositions, innerDistances);
-                    homogeneousLinearSolver.solve();
-                    estimatedPosition = homogeneousLinearSolver.getEstimatedPosition();
-                } else {
-                    inhomogeneousLinearSolver.setPositionsAndDistances(innerPositions, innerDistances);
-                    inhomogeneousLinearSolver.solve();
-                    estimatedPosition = inhomogeneousLinearSolver.getEstimatedPosition();
-                }
-            }
-
-            if (refinePreliminarySolutions || estimatedPosition == null) {
-                nonLinearSolver.setInitialPosition(estimatedPosition);
-                if (distanceStandardDeviations != null) {
-                    nonLinearSolver.setPositionsDistancesAndStandardDeviations(innerPositions, innerDistances,
-                            innerDistanceStandardDeviations);
-                } else {
-                    nonLinearSolver.setPositionsAndDistances(innerPositions, innerDistances);
-                }
-                nonLinearSolver.solve();
-                estimatedPosition = nonLinearSolver.getEstimatedPosition();
-            }
-
-            solutions.add(estimatedPosition);
-        } catch (final NavigationException ignore) {
-            // if anything fails, no solution is added
-        }
+        solvePreliminarySolutions(samplesIndices, solutions,
+                useHomogeneousLinearSolver ? homogeneousLinearSolver : inhomogeneousLinearSolver, nonLinearSolver,
+                innerPositions, innerDistances, innerDistanceStandardDeviations);
     }
 
     /**
@@ -1219,17 +1124,10 @@ public abstract class RobustLateration3DSolver extends RobustLaterationSolver<Po
      *                                  is less than {@link #getMinRequiredPositionsAndDistances()}
      */
     private void internalSetSpheres(final Sphere[] spheres) {
-        if (spheres == null || spheres.length < getMinRequiredPositionsAndDistances()) {
-            throw new IllegalArgumentException();
-        }
+        LaterationConversions.checkShapes(spheres, getMinRequiredPositionsAndDistances());
 
-        final var positions = new Point3D[spheres.length];
-        final var distances = new double[spheres.length];
-        for (var i = 0; i < spheres.length; i++) {
-            final var sphere = spheres[i];
-            positions[i] = sphere.getCenter();
-            distances[i] = sphere.getRadius();
-        }
+        final var positions = LaterationConversions.centers(spheres);
+        final var distances = LaterationConversions.radii(spheres);
 
         internalSetPositionsAndDistances(positions, distances);
     }
@@ -1245,25 +1143,11 @@ public abstract class RobustLateration3DSolver extends RobustLaterationSolver<Po
      */
     private void internalSetSpheresAndStandardDeviations(
             final Sphere[] spheres, final double[] radiusStandardDeviations) {
-        if (spheres == null || spheres.length < getMinRequiredPositionsAndDistances()) {
-            throw new IllegalArgumentException();
-        }
+        LaterationConversions.checkShapesAndStandardDeviations(
+                spheres, radiusStandardDeviations, getMinRequiredPositionsAndDistances());
 
-        if (radiusStandardDeviations == null) {
-            throw new IllegalArgumentException();
-        }
-
-        if (radiusStandardDeviations.length != spheres.length) {
-            throw new IllegalArgumentException();
-        }
-
-        final var positions = new Point3D[spheres.length];
-        final var distances = new double[spheres.length];
-        for (var i = 0; i < spheres.length; i++) {
-            final var sphere = spheres[i];
-            positions[i] = sphere.getCenter();
-            distances[i] = sphere.getRadius();
-        }
+        final var positions = LaterationConversions.centers(spheres);
+        final var distances = LaterationConversions.radii(spheres);
 
         internalSetPositionsDistancesAndStandardDeviations(positions, distances, radiusStandardDeviations);
     }
@@ -1281,5 +1165,32 @@ public abstract class RobustLateration3DSolver extends RobustLaterationSolver<Po
         inhomogeneousLinearSolver = new InhomogeneousLinearLeastSquaresLateration3DSolver();
         homogeneousLinearSolver = new HomogeneousLinearLeastSquaresLateration3DSolver();
         nonLinearSolver = new NonLinearLeastSquaresLateration3DSolver();
+    }
+
+    /**
+     * Listener shared by the 3D robust estimators, adding the computation of preliminary solutions and residuals.
+     */
+    abstract class RobustListener3D extends RobustListener {
+
+        /**
+         * Computes preliminary solutions for a subset of samples.
+         *
+         * @param samplesIndices indices of the samples in the subset.
+         * @param solutions      list where solutions are added.
+         */
+        public void estimatePreliminarSolutions(final int[] samplesIndices, final List<Point3D> solutions) {
+            solvePreliminarySolutions(samplesIndices, solutions);
+        }
+
+        /**
+         * Computes the residual of a sample for an estimated position.
+         *
+         * @param currentEstimation estimated position.
+         * @param i                 index of the sample.
+         * @return residual.
+         */
+        public double computeResidual(final Point3D currentEstimation, final int i) {
+            return Math.abs(currentEstimation.distanceTo(positions[i]) - distances[i]);
+        }
     }
 }

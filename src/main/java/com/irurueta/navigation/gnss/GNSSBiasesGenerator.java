@@ -35,7 +35,7 @@ import java.util.Random;
  *     https://github.com/ymjdz/MATLAB-Codes/blob/master/Initialize_GNSS_biases.m
  * </a>
  */
-public class GNSSBiasesGenerator {
+public final class GNSSBiasesGenerator {
 
     /**
      * Ionosphere factor.

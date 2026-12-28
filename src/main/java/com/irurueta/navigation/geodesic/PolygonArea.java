@@ -62,24 +62,64 @@ package com.irurueta.navigation.geodesic;
 @SuppressWarnings("DuplicatedCode")
 public class PolygonArea {
 
+    /**
+     * Geodesic used for geodesic calculations.
+     */
     private final Geodesic earth;
 
-    // full ellipsoid area
+    /**
+     * Full ellipsoid area.
+     */
     private final double area0;
 
-    // assume polyline (don't close and skip area)
+    /**
+     * Whether points define a polyline (do not close it and skip the area).
+     */
     private final boolean polyline;
 
+    /**
+     * Mask of the results requested to geodesic calculations.
+     */
     private final int mask;
+
+    /**
+     * Number of points added so far.
+     */
     private int num;
+
+    /**
+     * Number of prime meridian crossings.
+     */
     private int crossings;
 
+    /**
+     * Accumulated area.
+     */
     private Accumulator areasum;
+
+    /**
+     * Accumulated perimeter.
+     */
     private final Accumulator perimetersum;
 
+    /**
+     * Latitude of the first point (degrees).
+     */
     private double lat0;
+
+    /**
+     * Longitude of the first point (degrees).
+     */
     private double lon0;
+
+    /**
+     * Latitude of the last point (degrees).
+     */
     private double lat1;
+
+    /**
+     * Longitude of the last point (degrees).
+     */
     private double lon1;
 
     /**
@@ -121,20 +161,20 @@ public class PolygonArea {
      * @param lat the latitude of the point (degrees).
      * @param lon the latitude of the point (degrees).
      */
-    public void addPoint(final double lat, double lon) {
-        lon = GeoMath.angNormalize(lon);
+    public void addPoint(final double lat, final double lon) {
+        final var normalizedLon = GeoMath.angNormalize(lon);
         if (num == 0) {
             lat0 = lat1 = lat;
-            lon0 = lon1 = lon;
+            lon0 = lon1 = normalizedLon;
         } else {
-            final var g = earth.inverse(lat1, lon1, lat, lon, mask);
+            final var g = earth.inverse(lat1, lon1, lat, normalizedLon, mask);
             perimetersum.add(g.getS12());
             if (!polyline) {
                 areasum.add(g.getAreaS12());
-                crossings += transit(lon1, lon);
+                crossings += transit(lon1, normalizedLon);
             }
             lat1 = lat;
-            lon1 = lon;
+            lon1 = normalizedLon;
         }
         ++num;
     }
@@ -271,30 +311,7 @@ public class PolygonArea {
             return new PolygonResult(tnum, perimeter, Double.NaN);
         }
 
-        if ((tcrossings & 1) != 0) {
-            tempsum += (tempsum < 0 ? 1 : -1) * area0 / 2;
-        }
-
-        // area is with the clockwise sense. If !reverse convert to counter-clockwise convention
-        if (!reverse) {
-            tempsum *= -1;
-        }
-
-        // if sign put area in (-area0/2, area0/2], else put area in [0, area0)
-        if (sign) {
-            if (tempsum > area0 / 2) {
-                tempsum -= area0;
-            } else if (tempsum <= -area0 / 2) {
-                tempsum += area0;
-            }
-        } else {
-            if (tempsum >= area0) {
-                tempsum -= area0;
-            } else if (tempsum < 0) {
-                tempsum += area0;
-            }
-        }
-        return new PolygonResult(tnum, perimeter, 0 + tempsum);
+        return new PolygonResult(tnum, perimeter, adjustArea(tempsum, tcrossings, reverse, sign));
     }
 
     /**
@@ -339,31 +356,7 @@ public class PolygonArea {
         tempsum += g.getAreaS12();
         tcrossings += transit(g.getLon2(), lon0);
 
-        if ((tcrossings & 1) != 0) {
-            tempsum += (tempsum < 0 ? 1 : -1) * area0 / 2;
-        }
-
-        // area is with the clockwise sense. If !reverse convert to counter-clockwise convention.
-        if (!reverse) {
-            tempsum *= -1;
-        }
-
-        // if sign put area in (-area0/2, area0/2], else put area in [0, area0)
-        if (sign) {
-            if (tempsum > area0 / 2) {
-                tempsum -= area0;
-            } else if (tempsum <= -area0 / 2) {
-                tempsum += area0;
-            }
-        } else {
-            if (tempsum >= area0) {
-                tempsum -= area0;
-            } else if (tempsum < 0) {
-                tempsum += area0;
-            }
-        }
-
-        return new PolygonResult(tnum, perimeter, 0 + tempsum);
+        return new PolygonResult(tnum, perimeter, adjustArea(tempsum, tcrossings, reverse, sign));
     }
 
     /**
@@ -397,12 +390,50 @@ public class PolygonArea {
         return new Pair(lat1, lon1);
     }
 
-    private static int transit(double lon1, double lon2) {
+    /**
+     * Adjusts the area accumulated for a tentative polygon according to the number of prime meridian crossings and
+     * the requested orientation and range.
+     *
+     * @param area      accumulated area (meters<sup>2</sup>), in the clockwise sense.
+     * @param crossings number of times the polygon crosses the prime meridian.
+     * @param reverse   if true then clockwise (instead of counter-clockwise) traversal counts as a positive area.
+     * @param sign      if true then return a signed result, otherwise an area in [0, area of the ellipsoid).
+     * @return the adjusted area (meters<sup>2</sup>).
+     */
+    private double adjustArea(final double area, final int crossings, final boolean reverse, final boolean sign) {
+        var tempsum = area;
+        if ((crossings & 1) != 0) {
+            tempsum += (tempsum < 0 ? 1 : -1) * area0 / 2;
+        }
+
+        // area is with the clockwise sense. If !reverse convert to counter-clockwise convention
+        if (!reverse) {
+            tempsum *= -1;
+        }
+
+        // if sign put area in (-area0/2, area0/2], else put area in [0, area0)
+        if (sign) {
+            if (tempsum > area0 / 2) {
+                tempsum -= area0;
+            } else if (tempsum <= -area0 / 2) {
+                tempsum += area0;
+            }
+        } else {
+            if (tempsum >= area0) {
+                tempsum -= area0;
+            } else if (tempsum < 0) {
+                tempsum += area0;
+            }
+        }
+        return 0 + tempsum;
+    }
+
+    private static int transit(final double inputLon1, final double inputLon2) {
         // return 1 or -1 if crossing prime meridian in east or west direction.
         // Otherwise, return zero.
         // Compute lon12 the same way as Geodesic.inverse.
-        lon1 = GeoMath.angNormalize(lon1);
-        lon2 = GeoMath.angNormalize(lon2);
+        final var lon1 = GeoMath.angNormalize(inputLon1);
+        final var lon2 = GeoMath.angNormalize(inputLon2);
 
         final var lon12 = GeoMath.angDiff(lon1, lon2).getFirst();
         if (lon1 <= 0 && lon2 > 0 && lon12 > 0) {
@@ -413,12 +444,12 @@ public class PolygonArea {
     }
 
     // an alternate version of transit to deal with longitudes in the direct problem.
-    private static int transitDirect(double lon1, double lon2) {
+    private static int transitDirect(final double inputLon1, final double inputLon2) {
         // we want to compute exactly
         // int(floor(lon2 / 360)) - int(floor(lon1 / 360))
-        lon1 = lon1 % 720.0;
-        lon2 = lon2 % 720.0;
-        return (((lon2 >= 0 && lon2 < 360) || lon2 < -360 ? 0 : 1) -
-                ((lon1 >= 0 && lon1 < 360) || lon1 < -360 ? 0 : 1));
+        final var lon1 = inputLon1 % 720.0;
+        final var lon2 = inputLon2 % 720.0;
+        return ((lon2 >= 0 && lon2 < 360) || lon2 < -360 ? 0 : 1) -
+                ((lon1 >= 0 && lon1 < 360) || lon1 < -360 ? 0 : 1);
     }
 }

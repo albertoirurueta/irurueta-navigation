@@ -33,7 +33,7 @@ public interface TimeIntervalFrameConverter<S extends Frame, D extends Frame> {
      * @param source       source frame to convert from.
      * @return a new destination frame instance.
      */
-    D convertAndReturnNew(final double timeInterval, final S source);
+    D convertAndReturnNew(double timeInterval, S source);
 
     /**
      * Converts source frame to a new destination frame instance.
@@ -42,7 +42,7 @@ public interface TimeIntervalFrameConverter<S extends Frame, D extends Frame> {
      * @param source       source frame to convert from.
      * @return a new destination frame instance.
      */
-    D convertAndReturnNew(final Time timeInterval, final S source);
+    D convertAndReturnNew(Time timeInterval, S source);
 
     /**
      * Converts source frame to destination frame.
@@ -51,7 +51,7 @@ public interface TimeIntervalFrameConverter<S extends Frame, D extends Frame> {
      * @param source       source frame to convert from.
      * @param destination  destination frame instance to convert to.
      */
-    void convert(final double timeInterval, final S source, final D destination);
+    void convert(double timeInterval, S source, D destination);
 
     /**
      * Converts source frame to destination frame.
@@ -60,7 +60,7 @@ public interface TimeIntervalFrameConverter<S extends Frame, D extends Frame> {
      * @param source       source frame to convert from.
      * @param destination  destination frame instance to covert to.
      */
-    void convert(final Time timeInterval, final S source, final D destination);
+    void convert(Time timeInterval, S source, D destination);
 
     /**
      * Gets source frame type.

@@ -28,10 +28,10 @@ import java.util.Collection;
  *     https://github.com/ymjdz/MATLAB-Codes/blob/master/Satellite_positions_and_velocities.m
  * </a>
  */
-public class SatelliteECEFPositionAndVelocityGenerator {
+public final class SatelliteECEFPositionAndVelocityGenerator {
 
     /**
-     * WGS84 Earth gravitational constant expressed in m^3 * s^-2
+     * WGS84 Earth gravitational constant expressed in m^3 * s^-2.
      */
     public static final double EARTH_GRAVITATIONAL_CONSTANT = Constants.EARTH_GRAVITATIONAL_CONSTANT;
 
@@ -39,6 +39,11 @@ public class SatelliteECEFPositionAndVelocityGenerator {
      * Earth rotation rate expressed in radians per second (rad/s).
      */
     public static final double EARTH_ROTATION_RATE = Constants.EARTH_ROTATION_RATE;
+
+    /**
+     * Number of orbital planes among which the satellites of the constellation are distributed.
+     */
+    private static final int ORBITAL_PLANES = 6;
 
     /**
      * Constructor.
@@ -129,7 +134,8 @@ public class SatelliteECEFPositionAndVelocityGenerator {
 
         // longitude of the ascending node from (8.16)
         final var constDeltaLambdaRadians = Math.toRadians(config.getConstellationLongitudeOffsetDegrees());
-        final var omega = (Math.PI * ((j + 1) % 6) / 3.0 + constDeltaLambdaRadians) - EARTH_ROTATION_RATE * constTime;
+        final var omega = Math.PI * ((j + 1) % ORBITAL_PLANES) / 3.0 + constDeltaLambdaRadians
+                - EARTH_ROTATION_RATE * constTime;
 
         // ECEF satellite position from (8.19)
         final var cosOmega = Math.cos(omega);

@@ -94,6 +94,16 @@ class LocationUtilsTest {
         assertThrows(IllegalArgumentException.class, () -> LocationUtils.convert("45:30:60"));
     }
 
+    /**
+     * A token that is not a number results in an IllegalArgumentException keeping the parsing failure as its cause.
+     */
+    @Test
+    void convert_whenTokenIsNotANumber_preservesCause() {
+        final var e = assertThrows(IllegalArgumentException.class, () -> LocationUtils.convert("m"));
+
+        assertInstanceOf(NumberFormatException.class, e.getCause());
+    }
+
     @Test
     void testDistanceAndBearing() {
         // define polygon around Plaça Sant Jaume, Barcelona using the following coordinates:

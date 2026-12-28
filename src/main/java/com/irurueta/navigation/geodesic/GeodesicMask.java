@@ -26,23 +26,10 @@ package com.irurueta.navigation.geodesic;
  * and to {@link Geodesic#line(double, double, double, int)} what capabilities
  * should be included in the {@link GeodesicLine} object.
  */
-public class GeodesicMask {
-    protected static final int CAP_C1 = 1;
-
-    protected static final int CAP_C1P = 1 << 1;
-
-    protected static final int CAP_C2 = 1 << 2;
-
-    protected static final int CAP_C3 = 1 << 3;
-
-    protected static final int CAP_C4 = 1 << 4;
-
-    protected static final int OUT_ALL = 0x7F80;
-
-    // include LONG_UNROLL
-    protected static final int OUT_MASK = 0xFF80;
-
-    private static final int CAP_ALL = 0x1F;
+// AvoidProtectedFieldInFinalClass: the protected constants are kept to preserve the signature of this class, which
+// became final because all of its constructors are private
+@SuppressWarnings("PMD.AvoidProtectedFieldInFinalClass")
+public final class GeodesicMask {
 
     /**
      * No capabilities, no output.
@@ -58,7 +45,7 @@ public class GeodesicMask {
     /**
      * Calculate longitude <i>lon2</i>.
      */
-    public static final int LONGITUDE = 1 << 8 | CAP_C3;
+    public static final int LONGITUDE = 1 << 8 | GeodesicMask.CAP_C3;
 
     /**
      * Calculate azimuths <i>azi1</i> and <i>azi2</i>. (It's not necessary to include this
@@ -69,7 +56,7 @@ public class GeodesicMask {
     /**
      * Calculate distance <i>s12</i>.
      */
-    public static final int DISTANCE = 1 << 10 | CAP_C1;
+    public static final int DISTANCE = 1 << 10 | GeodesicMask.CAP_C1;
 
     /**
      * All of the above, the "standard" output and capabilities.
@@ -79,32 +66,72 @@ public class GeodesicMask {
     /**
      * Allow distance <i>s12</i> to be used as <i>input</i> in the direct geodesic problem.
      */
-    public static final int DISTANCE_IN = 1 << 11 | CAP_C1 | CAP_C1P;
+    public static final int DISTANCE_IN = 1 << 11 | GeodesicMask.CAP_C1 | GeodesicMask.CAP_C1P;
 
     /**
      * Calculate reduced length <i>m12</i>.
      */
-    public static final int REDUCED_LENGTH = 1 << 12 | CAP_C1 | CAP_C2;
+    public static final int REDUCED_LENGTH = 1 << 12 | GeodesicMask.CAP_C1 | GeodesicMask.CAP_C2;
 
     /**
      * Calculate geodesic scales <i>M12</i> and <i>M21</i>.
      */
-    public static final int GEODESIC_SCALE = 1 << 13 | CAP_C1 | CAP_C2;
+    public static final int GEODESIC_SCALE = 1 << 13 | GeodesicMask.CAP_C1 | GeodesicMask.CAP_C2;
 
     /**
      * Calculate area <i>S12</i>.
      */
-    public static final int AREA = 1 << 14 | CAP_C4;
+    public static final int AREA = 1 << 14 | GeodesicMask.CAP_C4;
 
     /**
      * All capabilities, calculate everything. (LONG_UNROLL is not included in this mask.)
      */
-    public static final int ALL = OUT_ALL | CAP_ALL;
+    public static final int ALL = GeodesicMask.OUT_ALL | GeodesicMask.CAP_ALL;
 
     /**
      * Unroll <i>lon2</i>.
      */
     public static final int LONG_UNROLL = 1 << 15;
+
+    /**
+     * Capability to use the coefficients C1.
+     */
+    protected static final int CAP_C1 = 1;
+
+    /**
+     * Capability to use the coefficients C1'.
+     */
+    protected static final int CAP_C1P = 1 << 1;
+
+    /**
+     * Capability to use the coefficients C2.
+     */
+    protected static final int CAP_C2 = 1 << 2;
+
+    /**
+     * Capability to use the coefficients C3.
+     */
+    protected static final int CAP_C3 = 1 << 3;
+
+    /**
+     * Capability to use the coefficients C4.
+     */
+    protected static final int CAP_C4 = 1 << 4;
+
+    /**
+     * All output bits.
+     */
+    protected static final int OUT_ALL = 0x7F80;
+
+    /**
+     * All output bits, including LONG_UNROLL.
+     */
+    protected static final int OUT_MASK = 0xFF80;
+
+    /**
+     * All capability bits.
+     */
+    private static final int CAP_ALL = 0x1F;
 
     /**
      * Constructor.

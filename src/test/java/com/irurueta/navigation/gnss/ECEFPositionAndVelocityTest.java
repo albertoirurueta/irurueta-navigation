@@ -28,10 +28,26 @@ import com.irurueta.units.SpeedUnit;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
+import java.io.ObjectStreamClass;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 class ECEFPositionAndVelocityTest {
+
+    /**
+     * Value set on the original instance in clone tests.
+     */
+    private static final double ORIGINAL_VALUE = 1.0;
+
+    /**
+     * Value set on the cloned instance in clone tests.
+     */
+    private static final double MODIFIED_VALUE = 2.0;
+
+    /**
+     * Pinned serial version UID of {@link ECEFPositionAndVelocity}.
+     */
+    private static final long SERIAL_VERSION_UID = -6281561415044773561L;
 
     private static final double THRESHOLD = 1e-6;
 
@@ -870,5 +886,32 @@ class ECEFPositionAndVelocityTest {
         // check
         assertEquals(positionAndVelocity1, positionAndVelocity2);
         assertNotSame(positionAndVelocity1, positionAndVelocity2);
+    }
+
+    /**
+     * Checks that the serial version UID of {@link ECEFPositionAndVelocity} keeps its pinned value.
+     */
+    @Test
+    void serialVersionUID_whenLookedUp_returnsPinnedValue() {
+        assertEquals(SERIAL_VERSION_UID, ObjectStreamClass.lookup(ECEFPositionAndVelocity.class).getSerialVersionUID());
+    }
+
+    /**
+     * Checks that a clone equals the original instance and that modifying it does not modify the original.
+     *
+     * @throws CloneNotSupportedException if the test cannot be set up.
+     */
+    @Test
+    void clone_whenCloneIsModified_leavesOriginalUnchanged() throws CloneNotSupportedException {
+        final var original = new ECEFPositionAndVelocity();
+        original.setX(ORIGINAL_VALUE);
+
+        final var clone = (ECEFPositionAndVelocity) original.clone();
+        assertNotSame(original, clone);
+        assertEquals(original, clone);
+
+        clone.setX(MODIFIED_VALUE);
+
+        assertEquals(ORIGINAL_VALUE, original.getX(), 0.0);
     }
 }

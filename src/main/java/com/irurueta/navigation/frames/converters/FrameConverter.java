@@ -31,7 +31,7 @@ public interface FrameConverter<S extends Frame, D extends Frame> {
      * @param source source frame to convert from.
      * @return a new destination frame instance.
      */
-    D convertAndReturnNew(final S source);
+    D convertAndReturnNew(S source);
 
     /**
      * Converts source frame to destination frame.
@@ -39,7 +39,7 @@ public interface FrameConverter<S extends Frame, D extends Frame> {
      * @param source      source frame to convert from.
      * @param destination destination frame instance to convert to.
      */
-    void convert(final S source, final D destination);
+    void convert(S source, D destination);
 
     /**
      * Gets source frame type.

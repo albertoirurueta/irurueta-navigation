@@ -306,12 +306,7 @@ public class NonLinearLeastSquaresLateration3DSolver extends NonLinearLeastSquar
             return null;
         }
 
-        final var result = new Sphere[positions.length];
-
-        for (var i = 0; i < positions.length; i++) {
-            result[i] = new Sphere(positions[i], distances[i]);
-        }
-        return result;
+        return LaterationConversions.toSpheres(positions, distances);
     }
 
     /**
@@ -375,13 +370,7 @@ public class NonLinearLeastSquaresLateration3DSolver extends NonLinearLeastSquar
      */
     @Override
     public Point3D getEstimatedPosition() {
-        if (estimatedPositionCoordinates == null) {
-            return null;
-        }
-
-        final var position = new InhomogeneousPoint3D();
-        getEstimatedPosition(position);
-        return position;
+        return buildEstimatedPosition(InhomogeneousPoint3D::new);
     }
 
     /**
@@ -392,17 +381,10 @@ public class NonLinearLeastSquaresLateration3DSolver extends NonLinearLeastSquar
      *                                  is less than 2.
      */
     public void internalSetSpheres(final Sphere[] spheres) {
-        if (spheres == null || spheres.length < getMinRequiredPositionsAndDistances()) {
-            throw new IllegalArgumentException();
-        }
+        LaterationConversions.checkShapes(spheres, getMinRequiredPositionsAndDistances());
 
-        final var positions = new Point3D[spheres.length];
-        final var distances = new double[spheres.length];
-        for (var i = 0; i < spheres.length; i++) {
-            final var sphere = spheres[i];
-            positions[i] = sphere.getCenter();
-            distances[i] = sphere.getRadius();
-        }
+        final var positions = LaterationConversions.centers(spheres);
+        final var distances = LaterationConversions.radii(spheres);
 
         internalSetPositionsAndDistances(positions, distances);
     }
@@ -418,25 +400,11 @@ public class NonLinearLeastSquaresLateration3DSolver extends NonLinearLeastSquar
      */
     private void internalSetSpheresAndStandardDeviations(
             final Sphere[] spheres, final double[] radiusStandardDeviations) {
-        if (spheres == null || spheres.length < getMinRequiredPositionsAndDistances()) {
-            throw new IllegalArgumentException();
-        }
+        LaterationConversions.checkShapesAndStandardDeviations(
+                spheres, radiusStandardDeviations, getMinRequiredPositionsAndDistances());
 
-        if (radiusStandardDeviations == null) {
-            throw new IllegalArgumentException();
-        }
-
-        if (radiusStandardDeviations.length != spheres.length) {
-            throw new IllegalArgumentException();
-        }
-
-        final var positions = new Point3D[spheres.length];
-        final var distances = new double[spheres.length];
-        for (var i = 0; i < spheres.length; i++) {
-            final var sphere = spheres[i];
-            positions[i] = sphere.getCenter();
-            distances[i] = sphere.getRadius();
-        }
+        final var positions = LaterationConversions.centers(spheres);
+        final var distances = LaterationConversions.radii(spheres);
 
         internalSetPositionsDistancesAndStandardDeviations(positions, distances, radiusStandardDeviations);
     }

@@ -1,3 +1,18 @@
+/*
+ * Copyright (C) 2019 Alberto Irurueta Carro (alberto@irurueta.com)
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 package com.irurueta.navigation.gnss;
 
 import com.irurueta.geometry.InhomogeneousPoint3D;
@@ -16,10 +31,26 @@ import com.irurueta.units.TimeUnit;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
+import java.io.ObjectStreamClass;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 class GNSSConfigTest {
+
+    /**
+     * Value set on the original instance in clone tests.
+     */
+    private static final double ORIGINAL_VALUE = 1.0;
+
+    /**
+     * Value set on the cloned instance in clone tests.
+     */
+    private static final double MODIFIED_VALUE = 2.0;
+
+    /**
+     * Pinned serial version UID of {@link GNSSConfig}.
+     */
+    private static final long SERIAL_VERSION_UID = -8603907271877371130L;
 
     private static final double ABSOLUTE_ERROR = 1e-8;
 
@@ -2375,5 +2406,32 @@ class GNSSConfigTest {
         // check
         assertEquals(config1, config2);
         assertNotSame(config1, config2);
+    }
+
+    /**
+     * Checks that the serial version UID of {@link GNSSConfig} keeps its pinned value.
+     */
+    @Test
+    void serialVersionUID_whenLookedUp_returnsPinnedValue() {
+        assertEquals(SERIAL_VERSION_UID, ObjectStreamClass.lookup(GNSSConfig.class).getSerialVersionUID());
+    }
+
+    /**
+     * Checks that a clone equals the original instance and that modifying it does not modify the original.
+     *
+     * @throws CloneNotSupportedException if the test cannot be set up.
+     */
+    @Test
+    void clone_whenCloneIsModified_leavesOriginalUnchanged() throws CloneNotSupportedException {
+        final var original = new GNSSConfig();
+        original.setEpochInterval(ORIGINAL_VALUE);
+
+        final var clone = (GNSSConfig) original.clone();
+        assertNotSame(original, clone);
+        assertEquals(original, clone);
+
+        clone.setEpochInterval(MODIFIED_VALUE);
+
+        assertEquals(ORIGINAL_VALUE, original.getEpochInterval(), 0.0);
     }
 }

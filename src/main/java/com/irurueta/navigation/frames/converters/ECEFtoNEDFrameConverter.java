@@ -183,7 +183,8 @@ public class ECEFtoNEDFrameConverter implements FrameConverter<ECEFFrame, NEDFra
 
             // Transform attitude using (2.15)
             final var cbe = source.getCoordinateTransformation().getMatrix();
-            cen.multiply(cbe); // cen is now cbn
+            // cen is now cbn
+            cen.multiply(cbe);
 
             final var c = new CoordinateTransformation(cen, FrameType.BODY_FRAME, FrameType.LOCAL_NAVIGATION_FRAME);
 

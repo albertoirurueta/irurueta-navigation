@@ -43,7 +43,7 @@ import java.util.Random;
  * </a>
  */
 @SuppressWarnings("DuplicatedCode")
-public class GNSSMeasurementsGenerator {
+public final class GNSSMeasurementsGenerator {
 
     /**
      * Speed of light in the vacuum expressed in meters per second (m/s).

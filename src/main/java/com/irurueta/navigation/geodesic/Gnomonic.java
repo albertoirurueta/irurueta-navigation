@@ -108,7 +108,14 @@ package com.irurueta.navigation.geodesic;
  * </pre>
  */
 public class Gnomonic {
+    /**
+     * Convergence tolerance of the reverse projection.
+     */
     private static final double EPS = 0.01 * Math.sqrt(GeoMath.EPSILON);
+
+    /**
+     * Maximum number of iterations of the reverse projection.
+     */
     private static final int NUMIT = 10;
 
     /**

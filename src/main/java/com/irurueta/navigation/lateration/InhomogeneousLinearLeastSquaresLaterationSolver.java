@@ -15,7 +15,6 @@
  */
 package com.irurueta.navigation.lateration;
 
-import com.irurueta.algebra.AlgebraException;
 import com.irurueta.algebra.Matrix;
 import com.irurueta.algebra.Utils;
 import com.irurueta.geometry.Point;
@@ -122,20 +121,7 @@ public abstract class InhomogeneousLinearLeastSquaresLaterationSolver<P extends 
         // Hence, the linear system of equations solves (x - x1, y - y1, z - z1), we need a final step to
         // add the reference point (x1, y1, z1) in order to solve (x, y, z).
 
-        if (!isReady()) {
-            throw new NotReadyException();
-        }
-        if (isLocked()) {
-            throw new LockedException();
-        }
-
-        try {
-            locked = true;
-
-            if (listener != null) {
-                listener.onSolveStart(this);
-            }
-
+        solveLinear(() -> {
             final var numberOfPositions = positions.length;
             final var numberOfPositionsMinus1 = numberOfPositions - 1;
             final var dims = getNumberOfDimensions();
@@ -167,15 +153,7 @@ public abstract class InhomogeneousLinearLeastSquaresLaterationSolver<P extends 
             for (var i = 0; i < dims; i++) {
                 estimatedPositionCoordinates[i] += positions[0].getInhomogeneousCoordinate(i);
             }
-
-            if (listener != null) {
-                listener.onSolveEnd(this);
-            }
-        } catch (final AlgebraException e) {
-            throw new LaterationException(e);
-        } finally {
-            locked = false;
-        }
+        });
     }
 
     /**

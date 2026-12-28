@@ -18,7 +18,7 @@ package com.irurueta.navigation.geodesic;
 /**
  * Constants used for GNSS/INS navigation.
  */
-public class Constants {
+public final class Constants {
 
     /**
      * The equatorial radius of WGS84 ellipsoid (6378137 m) defining Earth's shape.
@@ -41,7 +41,7 @@ public class Constants {
     public static final double EARTH_ECCENTRICITY = 0.0818191908425;
 
     /**
-     * WGS84 Earth gravitational constant expressed in m^3 * s^-2
+     * WGS84 Earth gravitational constant expressed in m^3 * s^-2.
      */
     public static final double EARTH_GRAVITATIONAL_CONSTANT = 3.986004418E14;
 
