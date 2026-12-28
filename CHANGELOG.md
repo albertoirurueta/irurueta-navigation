@@ -7,6 +7,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- Release builds now fail if any dependency is a SNAPSHOT version.
+
 ## [1.8.3] - 2026-11-25
 
 ### Changed
