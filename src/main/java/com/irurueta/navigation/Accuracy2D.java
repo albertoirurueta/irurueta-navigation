@@ -51,7 +51,7 @@ public class Accuracy2D extends Accuracy<com.irurueta.geometry.Accuracy2D> {
      * Constructor.
      *
      * @param confidence confidence of provided accuracy of an estimated position.
-     * @throws IllegalArgumentException if provided value is not within 0 and 1.
+     * @throws IllegalArgumentException if value is NaN or not within (0, 1].
      */
     public Accuracy2D(final double confidence) {
         internalAccuracy = new com.irurueta.geometry.Accuracy2D(confidence);
@@ -65,7 +65,7 @@ public class Accuracy2D extends Accuracy<com.irurueta.geometry.Accuracy2D> {
      * @param confidence       confidence of provided accuracy of an estimated position.
      * @throws IllegalArgumentException                    if provided matrix is not square (it must also be
      *                                                     positive definite to be properly converted to an ellipse),
-     *                                                     or if provided confidence value is not within 0 and 1.
+     *                                                     or if provided confidence value is NaN or not within (0, 1].
      * @throws NonSymmetricPositiveDefiniteMatrixException if provided matrix is not
      *                                                     symmetric and positive definite.
      */

@@ -11,6 +11,23 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - Release builds now fail if any dependency is a SNAPSHOT version.
 
+### Changed
+
+- Updated dependencies `irurueta-units` from 1.4.1 to 1.4.2, `irurueta-algebra` from 1.4.1 to 1.8.0-SNAPSHOT,
+  `irurueta-geometry` from 1.6.2 to 1.7.0-SNAPSHOT and `irurueta-numerical` from 1.7.1 to 1.9.0-SNAPSHOT. The Central
+  Portal snapshots repository is now declared in `pom.xml` to resolve the SNAPSHOT versions.
+- `Accuracy2D` and `Accuracy3D` behaviour changed with `irurueta-geometry` 1.7.0:
+  - Confidence is now the chi-square cumulative distribution `F(k^2; n)`, where `k` is the standard deviation factor
+    and `n` the number of dimensions. A factor of 2 now gives 86.47% in 2D and 73.85% in 3D (formerly 95.44%), and 95%
+    confidence needs a factor of about 2.448 in 2D and 2.795 in 3D.
+  - A confidence of 0 or NaN, passed to `setConfidence` or to a constructor, now throws `IllegalArgumentException`.
+  - `Accuracy3D.flattenTo2D()` now returns the marginal x/y covariance (the top-left 2x2 block) with the same
+    confidence, and is no longer equivalent to `intersectWithPlane()`.
+- `NonLinearLeastSquaresLaterationSolver.getChiSq()` (2D and 3D) changed with `irurueta-numerical` 1.9.0: it now returns
+  the chi square value as is, where it used to return it divided by the degrees of freedom (number of positions minus
+  number of dimensions). Divide the new value by that amount to obtain the previous one. Estimated positions and
+  covariances do not change.
+
 ## [1.8.3] - 2026-11-25
 
 ### Changed

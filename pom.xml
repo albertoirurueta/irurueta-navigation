@@ -31,6 +31,24 @@
         <url>git@github.com:albertoirurueta/irurueta-navigation.git</url>
     </scm>
     
+    <repositories>
+        <!--
+        Maven Central snapshots, needed while irurueta dependencies are consumed as SNAPSHOTs (#40).
+        Remove this repository when those dependencies are set to final versions, before releasing.
+        -->
+        <repository>
+            <id>central-portal-snapshots</id>
+            <name>Central Portal Snapshots</name>
+            <url>https://central.sonatype.com/repository/maven-snapshots/</url>
+            <releases>
+                <enabled>false</enabled>
+            </releases>
+            <snapshots>
+                <enabled>true</enabled>
+            </snapshots>
+        </repository>
+    </repositories>
+
     <dependencies>
         <dependency>
             <groupId>org.junit.jupiter</groupId>
@@ -53,25 +71,25 @@
         <dependency>
             <groupId>com.irurueta</groupId>
             <artifactId>irurueta-numerical</artifactId>
-            <version>1.7.1</version>
+            <version>1.9.0-SNAPSHOT</version>
             <scope>compile</scope>
         </dependency>
         <dependency>
             <groupId>com.irurueta</groupId>
             <artifactId>irurueta-geometry</artifactId>
-            <version>1.6.2</version>
+            <version>1.7.0-SNAPSHOT</version>
             <scope>compile</scope>
         </dependency>
         <dependency>
             <groupId>com.irurueta</groupId>
             <artifactId>irurueta-units</artifactId>
-            <version>1.4.1</version>
+            <version>1.4.2</version>
             <scope>compile</scope>
         </dependency>
         <dependency>
             <groupId>com.irurueta</groupId>
             <artifactId>irurueta-algebra</artifactId>
-            <version>1.4.1</version>
+            <version>1.8.0-SNAPSHOT</version>
             <scope>compile</scope>
         </dependency>
     </dependencies>

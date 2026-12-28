@@ -303,6 +303,9 @@ public abstract class NonLinearLeastSquaresLaterationSolver<P extends Point<?>> 
 
     /**
      * Gets estimated chi square value.
+     * This is the sum of the squared residuals of the squared distances, each divided by its distance standard
+     * deviation, evaluated at the estimated position. It is not divided by the degrees of freedom (number of
+     * positions minus number of dimensions); divide it by that amount to obtain the reduced chi square.
      *
      * @return estimated chi square value.
      */
