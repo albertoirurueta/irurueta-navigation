@@ -2,6 +2,7 @@
 name: iru-setup-python-fastapi
 description: "Invoked as /iru-setup-python-fastapi with optional key: value args, usually by iru-setup-python-repository. Scaffolds a FastAPI service with uv (or upgrades one): layered app package, sample CRUD resource, SQLModel or SQLAlchemy with Alembic, optional JWT auth, pytest tiers, Ruff, mypy, Sphinx, Dockerfile and optional Sonar."
 model: sonnet
+effort: low
 allowed-tools: Read Write Edit AskUserQuestion Bash(uv *) Bash(uvx *) Bash(docker *) Bash(curl *) Bash(python3 *) Bash(openssl *) Bash(git *) Bash(gh repo view *) Bash(mktemp *) Bash(mv *) Bash(cp *) Bash(rm *) Bash(mkdir *) Bash(touch *) Bash(ls *) Bash(find *) Bash(grep *) Bash(cat *) Bash(test *) Bash(command -v *) Bash(head *) Bash(date *) Bash(sleep *)
 ---
 

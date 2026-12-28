@@ -2,6 +2,7 @@
 name: iru-typescript-code-one-task
 description: "Invoked as /iru-typescript-code-one-task <task description> (the task's text with its implementation_plan.md checkbox lines) via Skill. Implements one TypeScript (library, React, Angular, Ionic, Hilla) plan task and its tests, ticks its checkbox (validation pending); React Native goes to iru-react-native-code-one-task; no baseline or full gates, which iru-typescript-code-one-task-group runs."
 model: sonnet
+effort: medium
 allowed-tools: Read Edit Write Skill Bash(npm *) Bash(npx *) Bash(pnpm *) Bash(yarn *) Bash(git status *) Bash(git diff *) Bash(git log *) Bash(find *) Bash(grep *) Bash(ls *)
 ---
 
@@ -11,7 +12,7 @@ Carry out a single task's implementation, tests, and checkbox update against the
 This is the narrowest execution unit in the `iru-code` pipeline: `iru-typescript-code-one-task-group` calls it
 once per task in a bucket (potentially many at once, in parallel agents), then handles license headers, TSDoc,
 and all test/coverage/quality validation itself, once for the whole bucket, instead of repeating that validation
-here for every single task. It uses a medium model on purpose — the plan already carries the hard reasoning;
+here for every single task. It uses a medium model and `effort: medium` on purpose — the plan already carries the hard reasoning;
 this skill just executes one task's implementation, against code agreements that live in `reference/` rather
 than being re-derived per task.
 

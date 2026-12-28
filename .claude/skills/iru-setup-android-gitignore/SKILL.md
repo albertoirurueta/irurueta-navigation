@@ -2,6 +2,7 @@
 name: iru-setup-android-gitignore
 description: "Invoked as /iru-setup-android-gitignore with optional key: value args, usually by iru-setup-android-repository. Creates or updates the root and per-module .gitignore files of an Android/Gradle project, never overwriting an existing one without a diff and approval."
 model: haiku
+effort: low
 ---
 
 # Setup Android Gitignore

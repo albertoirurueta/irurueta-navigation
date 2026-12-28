@@ -2,6 +2,7 @@
 name: iru-php-phpdoc
 description: "/iru-php-phpdoc [path-or-glob] audits PHP code for complete PHPDoc (types, methods, properties, constants, generics, array shapes, @throws), generates the missing docblocks without repeating native types, and verifies with the project's PHPStan/Psalm, PHPCS and phpDocumentor. Flavor-aware (Laravel, WordPress, PrestaShop). No argument means uncommitted and branch-only changes."
 model: sonnet
+effort: low
 allowed-tools: Read Edit Glob Grep Bash(git *) Bash(php *) Bash(vendor/bin/*) Bash(./vendor/bin/*) Bash(composer *) Bash(_PS_ROOT_DIR_=* *) Bash(./vendor/bin/sail *) Bash(npx wp-env *) Bash(ddev *) Bash(docker info *) Bash(command -v *) Bash(find *) Bash(grep *) Bash(ls *) Bash(cat *) Bash(head *) Bash(test *) Bash(mkdir -p build*) Bash(rm -f build/iru-php-phpdoc-*) Bash(rm -rf build/iru-php-phpdoc-*)
 ---
 

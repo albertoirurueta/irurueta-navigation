@@ -13,6 +13,7 @@ front of it actually needs, instead of carrying every rule in context on every t
 | `code-style.md` | **Always.** Records, Lombok, MapStruct-versus-manual, `final`, type inference, public-to-private member ordering, Javadoc. |
 | `ddd-tactical-patterns.md` | The task touches `domain` — an entity, value object, aggregate, domain service, or domain event. |
 | `solid.md` | The task introduces or changes an interface, adds a branch on type, or grows an existing class's responsibilities. Also read it when a task asks for something that smells like a god-service. |
+| `persistence.md` | The task adds or changes an entity mapping, a repository method, a `@Query`, or a schema change/index (Liquibase, Flyway, Flamingock). Also read `query-and-index-review.md`. |
 | `distributed-patterns.md` | The task involves Kafka, a second datastore, cross-service consistency, or anything the plan describes as "eventually consistent", "projection", "outbox", "saga", or "compensating". |
 
 If a task is a one-line change inside an existing adapter, `hexagonal-architecture.md`, `mandatory-rules.md`, and

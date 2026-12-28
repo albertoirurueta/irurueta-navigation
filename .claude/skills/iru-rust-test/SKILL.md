@@ -2,6 +2,7 @@
 name: iru-rust-test
 description: "/iru-rust-test [filter ...] - runs a Rust crate or workspace's tests with cargo-nextest (or cargo test) plus doctests, always --locked, and reports a compact pass/fail/skip summary. Optional key: value lines: package, target, features, ignored, lock, ui. Report-only; #[ignore] tests run only on request."
 model: haiku
+effort: low
 allowed-tools: Read Write Bash(cargo *) Bash(CARGO_TERM_COLOR=* *) Bash(UI_SCREENSHOTS_DIR=* *) Bash(python3 *) Bash(rustup *) Bash(docker info *) Bash(command -v *) Bash(git rev-parse *) Bash(find *) Bash(grep *) Bash(ls *) Bash(cat *) Bash(test *) Bash(date *) Bash(mkdir -p *) Bash(mkdir .integration-test.lock*) Bash(rmdir .integration-test.lock*) Bash(rm -f .integration-test.lock/owner) Bash(rm -f target/nextest/*) Bash(rm -f target/iru-rust-test/*)
 ---
 

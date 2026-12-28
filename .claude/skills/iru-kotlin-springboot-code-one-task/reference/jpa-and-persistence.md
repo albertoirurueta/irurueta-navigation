@@ -82,6 +82,14 @@ in `build-plugins.md`); a `final` entity silently loads eagerly.
   adds or changes an entity's mapping **adds a migration** in the same task — a new, never-edited-after-merge
   file with the next version number. Never edit an already-applied migration. Tests may use `create-drop` only
   if the project's test profile already does.
+- **A task that adds or changes a query reads `query-and-index-review.md`.** Explain the SQL Hibernate really emits
+  (statistics logger / `show-sql` in the test profile) and decide whether the filtered, joined or sorted columns need an
+  index. The index is a **new change unit** in the project's tool, never only an `@Table(indexes = ...)` annotation
+  (that documents it; it creates nothing under `validate`): Liquibase `createIndex` with an `indexExists` precondition
+  (`onFail="MARK_RAN"`) and a `<rollback>`, or a Flyway `V<n>__add_idx_<table>_<cols>.sql` with `IF NOT EXISTS`; a
+  `CREATE INDEX CONCURRENTLY` on a large PostgreSQL table lives in its own non-transactional change unit
+  (`runInTransaction="false"` / `executeInTransaction=false`). With no migration tool, the review reports the
+  `CREATE INDEX` as "to be applied manually".
 
 ## Repositories
 

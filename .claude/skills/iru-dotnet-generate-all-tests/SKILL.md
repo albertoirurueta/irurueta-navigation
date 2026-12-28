@@ -2,6 +2,7 @@
 name: iru-dotnet-generate-all-tests
 description: "/iru-dotnet-generate-all-tests finds every class in a .NET/C# solution with no unit test class or under 80% line coverage per iru-dotnet-coverage, and generates or extends tests in the project's own framework and style. Stops if there is no .sln/.csproj. Windows apps cover only the Core project; existing UI-test projects get UI tests via iru-dotnet-test ui."
 model: sonnet
+effort: medium
 allowed-tools: Read Edit Write Bash(dotnet *) Bash(git status *) Bash(git diff *) Bash(find *) Bash(grep *) Bash(ls *) Skill Agent AskUserQuestion
 ---
 
@@ -102,6 +103,7 @@ batches of a manageable size — a handful at a time rather than dozens at once 
 ```
 Agent({
   description: "Write/extend tests for <ClassName>",
+  model: "sonnet",
   prompt: "Read <source-file-path> in full — this is the class to cover. <If a test file already exists at
     <test-file-path>: read it too; these lines are currently uncovered: <line numbers from Step 3> — extend this
     file with tests that exercise them.> <If no test file exists: create one at <path implied by this project's

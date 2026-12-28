@@ -2,6 +2,7 @@
 name: iru-setup-java-springboot-github-workflows
 description: "Invoked as `/iru-setup-java-springboot-github-workflows` (args: `stack-file`, branches, `security-*`, `ci-tests`, `pages`, `sonar`, `on-existing`), normally by `iru-setup-java-springboot`. Creates build, deploy, undeploy (optionally staged-rollout and promote) and security workflows plus Dependabot for a Spring Boot service, from the manifest."
 model: sonnet
+effort: low
 ---
 
 # Setup Java Spring Boot GitHub Workflows
@@ -420,6 +421,12 @@ Template: `templates/maven/.github/workflows/deploy.yml` — read it in full bef
 
 Points to resolve from the survey rather than copy blindly:
 
+- **Schema migrations run as a separate step before the rollout**, never at application startup of every replica
+  (`reference/query-and-index-review.md` of `iru-database-query-review`, section 5). When the manifest's `migrations:`
+  is not `none`, keep the migration job (Flyway/Liquibase/Flamingock run, or `tofu`-managed one-shot task) ahead of the
+  deploy step in `deploy.yml` and, for staged rollouts, ahead of the 0 % deploy; do not fold it into the application
+  container's startup. Expand changes (new tables, columns, indices) run before the new version receives traffic;
+  contract changes (drops) run only after the rollout is promoted.
 - **Registry authentication.** For ECR, prefer `aws-actions/amazon-ecr-login` (which yields a short-lived token
   from the OIDC session) over `REGISTRY_USERNAME`/`REGISTRY_PASSWORD` secrets; for Artifact Registry, prefer
   `gcloud auth configure-docker`. Use the OIDC-derived credential where the registry supports it and drop the
@@ -789,6 +796,9 @@ Also required, and easy to miss:
   entry is absent from the file, not present-but-disabled.
 
 ## Step 6 — Report
+
+Say which `migrations:` tool the manifest names and whether `deploy.yml` runs the migrations as a separate step ahead
+of the rollout (flag a workflow that does not, and any pending change units the survey saw).
 
 Summarize: whether this run created the workflows from scratch or updated existing ones, and per file the action
 actually taken (**created / updated / replaced / kept as is**) — for every file kept as is, each mismatch with

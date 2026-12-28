@@ -2,6 +2,7 @@
 name: iru-release
 description: "/iru-release - turns the current development version into a final release; must run from the develop branch (gitflow), else warns and stops. Detects the ecosystem from an iru-explore report or the manifests and delegates the bump to the matching iru-<key>-bump-version skill. Asks the release version (strip pre-release, patch or major bump) and the next pre-release version, creates release_x.y.z off develop, updates README/Antora version mentions, whats-new.adoc and CHANGELOG.md, opens a labelled release PR on the detected host with a description from iru-pr-description. A sync.yml workflow is optional; the report notes if absent. Use to cut a new release."
 model: sonnet
+effort: medium
 ---
 
 # Release
@@ -150,7 +151,7 @@ Note for the final report (Step 12): this skill only bumps the version file(s) t
 — it does not itself bump them again to the upcoming pre-release version afterward. That second bump can happen
 automatically once the release is published, **if** this repository has a `Sync` GitHub workflow
 (`.github/workflows/sync.yml` — every `iru-setup-<stack>-github-workflows` skill in this catalog generates one,
-whatever the ecosystem): it opens a `sync_x.y.z` pull request into `develop` that merges the released branch back
+whatever the ecosystem): it opens a `sync_<released version>` pull request (e.g. `sync_1.0.1`) into `develop` that merges the released branch back
 in and bumps the version file(s)/`README.md`/the Antora docs to the next pre-release value via the version script
 it ships with (e.g. `.github/scripts/sync_versions.py`). This is purely file-driven — check whether
 `.github/workflows/sync.yml` actually exists before relying on it, regardless of the ecosystem detected in Step 2:
@@ -218,7 +219,17 @@ each file in its own house style. Don't let them drift: same set of changes, sam
   applicable."})`. Use the returned bullet list as the basis for both files below. If there is no previous tag,
   this is the first release — write a short section describing the library's initial capabilities instead of a
   diff-based changelog (no agent call needed, there's no range to summarize).
-- **`docs/modules/ROOT/pages/whats-new.adoc`**: check whether it already exists. Compose a new, brief section for
+- **Database changes** (this runs even when the ecosystem has no other database tooling): list schema-evolution
+  changes between the previous tag (or the first commit when there is none) and `develop` with `git diff --name-only
+  <previous-tag>..develop`, filtered by the change-unit locations `iru-explore` reported on its `Schema migrations:`
+  line (`db/changelog/`, `db/migration/`, `alembic/versions/`, `*/migrations/`, `prisma/migrations/`, `Migrations/`,
+  `database/migrations/`, Mongock/Flamingock change-unit classes). Keep the list (path and one-line purpose, read from
+  the files) for Steps 9, 11 and 12. A master/aggregator changelog that only `include`s other files (e.g.
+  `db.changelog-master.yaml`) is not a change unit: mention it as "registers <file>" next to the unit it includes. When
+  the list is empty, record "no schema changes" and skip every database
+  mention below: no warning, no question.
+- **`docs/modules/ROOT/pages/whats-new.adoc`** (only when the repository has an Antora site, i.e. `docs/antora.yml`
+  exists; otherwise skip this bullet): check whether it already exists. Compose a new, brief section for
   the release version being cut (heading + short bullet list, one line per change, emojis optional per this
   repo's existing README style — e.g. ✨ for new features, 🐛 for fixes, ♻️ for behavioral changes). Insert it at
   the top of the page (newest first) above any existing sections — don't rewrite or drop prior sections. If the
@@ -248,7 +259,10 @@ branches for the exact style).
 
 Pushing a branch and opening a pull request are visible, shared-state actions — confirm with the user before
 proceeding, summarizing: the branch name, the release version, the upcoming pre-release version (if Step 4 applied
-to this ecosystem), the target base branch, and the files changed. Only continue once they say to go ahead.
+to this ecosystem), the target base branch, and the files changed. If Step 7 found schema changes, include the
+change-unit list and the warning **update the database model before deploying this release** in this summary. Only
+continue once they say to go ahead. If they decline, still ask Step 11's reminder-ticket question and include the
+warning in the Step 12 report before stopping.
 
 ## Step 10 — Push and open the pull request
 
@@ -282,7 +296,9 @@ to this ecosystem), the target base branch, and the files changed. Only continue
     --labels release` if the installed CLI/extension version supports PR labels; otherwise note it the same way
     as the Bitbucket case.
   - If no tool for the detected host is available at all (no CLI installed/authenticated and no matching MCP
-    connection), tell the user and stop here — Step 11 needs an actual pull request to attach its description to.
+    connection), tell the user and stop here — Step 11 needs an actual pull request to attach its description to. If
+    Step 7 found schema changes, still show the database warning, ask the reminder-ticket question of Step 11 and
+    include both in the Step 12 report before stopping.
 - Open the PR against the `main`/`master` branch determined in Step 2 — never `develop` or any other branch.
 
 ## Step 11 — Fill in the PR description
@@ -293,7 +309,22 @@ whatever the repository's default branch happens to be. It will find the PR just
 detect the same repository host itself, draft a description from the actual diff, show it, and — once confirmed —
 update the PR body using that host's own tooling.
 
+### Database warning and reminder ticket (only when Step 7 found schema changes)
+
+After the PR body is filled in, append a `## Database changes` section to it (host tooling as in Step 10) listing the
+change units from Step 7 and this warning: **update the database model before deploying this release** (expand
+changes: new tables, columns and indices), **and contract changes (drops, renames) only after it is fully rolled
+out**. Show the same warning to the user. Then ask (`AskUserQuestion`) whether to file a reminder ticket titled `Apply database changes for
+release <version>`, whose body lists the change units and the warning, by invoking `iru-create-github-issue` on GitHub
+(`iru-create-jira-ticket` when the project tracks work in Jira) with that title and body. File it only on an explicit
+yes; never automatically. This question does not depend on the PR: ask it even when the user declined the push in
+Step 9 or Step 10 stopped for lack of host tooling. Declined means no ticket and the
+warning stays in the PR body and the report.
+
 ## Step 12 — Report
+
+If Step 7 found schema changes, include the change-unit list, the "update the database model before (contract
+changes: after) deploying" warning and whether a reminder ticket was filed (with its link) or declined.
 
 Summarize: the ecosystem detected in Step 2 and which `iru-<key>-bump-version` skill was used (or, if none was
 installed, that the bump was done by hand); the release version and upcoming pre-release version chosen (or "not
@@ -304,6 +335,8 @@ written to `whats-new.adoc` and `CHANGELOG.md`.
 Remind the user, per Step 4's finding: if `.github/workflows/sync.yml` exists, that once this PR is merged and a
 release is published from it, the `Sync` workflow will automatically open a follow-up PR into `develop` bumping
 the development version (no manual sync step is needed unless that workflow's minor-bump default doesn't match
-the upcoming version chosen in Step 4); if it doesn't exist, state plainly that no such automation ran and the
+the upcoming version chosen in Step 4, a check that applies only to releases whose merge is clean). For a patch
+release the merge usually conflicts on the version line: the Sync PR then opens from the release commit without a
+bump, and the reviewer resolves it keeping `develop`'s development version. If it doesn't exist, state plainly that no such automation ran and the
 next-development-version bump — if wanted now — is a manual follow-up call to the same `iru-<key>-bump-version`
 skill used in Step 6, against `develop`.

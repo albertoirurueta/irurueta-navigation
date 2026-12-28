@@ -2,6 +2,7 @@
 name: iru-dotnet-coverage
 description: "/iru-dotnet-coverage [selector] [TargetClass1,...] reports .NET line coverage and uncovered lines per class from Coverlet (or Microsoft.Testing.Platform) Cobertura output, using the iru-dotnet-test selector syntax; none means the full solution. Optional `project:` and `bar:` lines. Windows-desktop aware: UI tests excluded, UI assemblies reported not measured."
 model: haiku
+effort: low
 ---
 
 # .NET Coverage

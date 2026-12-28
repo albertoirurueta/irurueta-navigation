@@ -2,6 +2,7 @@
 name: iru-windows-code-one-task-group
 description: "Invoked as /iru-windows-code-one-task-group <bucket text> (group tasks, Parallelizable verdict, code state) via Skill. Implements one Windows desktop (.NET 10) task bucket: one baseline, iru-windows-code-one-task per task (parallel when allowed), then validates once (license, XML docs, Core tests, 80% Core coverage, analyzers, locked FlaUI UI (Windows only)); finalizes checkboxes."
 model: sonnet
+effort: medium
 allowed-tools: Read Edit Write Bash(dotnet *) Bash(uname *) Bash(git status *) Bash(git diff *) Bash(git log *) Bash(git rev-parse *) Bash(find *) Bash(grep *) Bash(ls *) Bash(cat *) Bash(date *) Bash(mkdir .integration-test.lock*) Bash(rmdir .integration-test.lock*) Bash(rm -f .integration-test.lock/owner) Skill Agent
 ---
 
@@ -25,7 +26,7 @@ Three things shape the validation order:
    repository-wide `.integration-test.lock` once around the whole UI stage (Step 3.7) and passes `lock: held` to the
    gate; cheaper gates run first so a bucket that's red on Core never holds the lock.
 
-It uses a medium model on purpose: the plan carries the hard reasoning; this skill drives execution of it.
+It uses a medium model and `effort: medium` on purpose: the plan carries the hard reasoning; this skill drives execution of it.
 
 Agent dispatch: call the catalog agents as `subagent_type: "<agent-name>"` (for example `"iru-gate-runner"`) when installed under `.claude/agents/`, or as `"iru-core:<agent-name>"` when installed as a plugin — use whichever name appears in your available agent types. Every `subagent_type` below is written in the first form.
 
@@ -99,6 +100,7 @@ Record it as the bucket's baseline — empty if every file is new. Step 3.6 diff
   Agent({
     description: "Implement <task N> via iru-windows-code-one-task",
     subagent_type: "iru-isolated-skill-executor",
+    model: "sonnet",
     prompt: "Invoke Skill({skill: \"iru-windows-code-one-task\", args: \"<the task's full text, including its exact
       implementation_plan.md checkbox line(s) for itself and its sub-tasks, its sub-tasks' own text, and any relevant
       Current code state context>\"}). Report back: the shape detected (ui, architecture, host), the projects and
@@ -137,11 +139,12 @@ Derive the file scope first: the union of the files each agent reported, cross-c
    a skip choice for the rest of the run. Skip if `iru-check-license` isn't installed.
 
 2. **XML doc comments**, via `iru-gate-runner`: `Agent({description: "Update XML doc comments for task group",
-   subagent_type: "iru-gate-runner", prompt: "Invoke Skill({skill: \"iru-dotnet-docfx\", args: \"<TypeName1,TypeName2,...
+   subagent_type: "iru-gate-runner", model: "sonnet", prompt: "Invoke Skill({skill: \"iru-dotnet-docfx\", args: \"<TypeName1,TypeName2,...
    — Core and app-project types this bucket added or modified, no test classes>\"}). Report back only which members
    were documented/completed and in which files, and whether the DocFX build (root docfx.json, metadata from the Core
    project) passed, was skipped, or was unverified for a WinUI project off Windows."})`. Fix and re-invoke until the
    build passes. Skip if `iru-dotnet-docfx` isn't installed.
+   The call pins `model: "sonnet"` because the call's model decides, not the audited skill's own `model`.
 
 3. **Scoped Core tests**, via `iru-gate-runner`: `Agent({description: "Run Core tests for task group", subagent_type:
    "iru-gate-runner", prompt: "Invoke Skill({skill: \"iru-dotnet-test\", args: \"<FullyQualifiedName~ selector covering

@@ -2,6 +2,7 @@
 name: iru-setup-kmp-repository
 description: "Invoke as `/iru-setup-kmp-repository`, optionally with `args` (key: value lines such as `ui`, `branching`, `mode`, `ci`, `ios-ci`, `distribution`, `sonar`, `on-existing`, identity fields) to skip matching questions. End-to-end bootstrap of a Kotlin Multiplatform Android + iOS app repository: collects identity and pipeline choices once, then runs `iru-setup-kmp-app`, `iru-setup-antora`, `iru-setup-kmp-gitignore`, `iru-setup-kmp-github-workflows`, `iru-setup-changelog` and `iru-setup-readme` in order. Use when bootstrapping or catching up a KMP mobile app repository in one pass."
 model: sonnet
+effort: low
 ---
 
 # Setup KMP Repository
@@ -239,7 +240,7 @@ answers as `key: value` lines using exactly the keys it accepts:
 ```
 Agent({
   description: "Run iru-setup-kmp-app",
-  subagent_type: "iru-isolated-skill-executor",
+  subagent_type: "iru-isolated-skill-executor", model: "sonnet",
   prompt: "Invoke Skill({skill: \"iru-setup-kmp-app\", args: \"ui: <ui>\\napp-name: <app-name>\\n
     application-id: <application-id>\\nbundle-id: <bundle-id>\\nnamespace: <namespace>\\n
     project-name: <..., only if supplied>\\nmin-sdk: <min-sdk>\\ncompile-sdk: <..., only if supplied>\\n
@@ -266,7 +267,7 @@ platform, the Kotlin/Native toolchain (~1 GB) and every dependency — this is t
 
 ## Step 5 — Run `iru-setup-antora`
 
-`Agent({description: "Run iru-setup-antora", subagent_type: "iru-isolated-skill-executor", prompt: "Invoke
+`Agent({description: "Run iru-setup-antora", subagent_type: "iru-isolated-skill-executor", model: "sonnet", prompt: "Invoke
 Skill({skill: \"iru-setup-antora\"}) with no args (or, only if `on-existing` arrived via this orchestrator's own args,
 args: \"on-existing: <on-existing>\" — the only key it accepts) — it derives the component name, title, and version
 itself (rootProject.name in settings.gradle.kts; VERSION_NAME in gradle.properties with -SNAPSHOT stripped), and
@@ -279,7 +280,7 @@ its Antora + Dokka docs job. If it asks for a starting version, answer with `VER
 
 ## Step 6 — Run `iru-setup-kmp-gitignore`
 
-`Agent({description: "Run iru-setup-kmp-gitignore", subagent_type: "iru-isolated-skill-executor", prompt: "Invoke
+`Agent({description: "Run iru-setup-kmp-gitignore", subagent_type: "iru-isolated-skill-executor", model: "haiku", prompt: "Invoke
 Skill({skill: \"iru-setup-kmp-gitignore\"}) with no args (or, only if `on-existing` arrived via this orchestrator's
 own args, args: \"on-existing: <on-existing>\") — it derives the module list from settings.gradle.kts and detects
 iosApp/project.yml (XcodeGen) itself. Report back only, per root and per-module .gitignore, the action taken
@@ -302,7 +303,7 @@ Otherwise:
 ```
 Agent({
   description: "Run iru-setup-kmp-github-workflows",
-  subagent_type: "iru-isolated-skill-executor",
+  subagent_type: "iru-isolated-skill-executor", model: "sonnet",
   prompt: "Invoke Skill({skill: \"iru-setup-kmp-github-workflows\", args: \"branching: <branching>\\n
     integration-branch: <integration-branch, gitflow only>\\nstable-branch: <stable-branch>\\n
     java-version: <java-version>\\nios-ci: <ios-ci>\\nci-tests: <ci-tests, if resolved>\\n
@@ -326,7 +327,7 @@ passed — the workflows skill's own defaults apply (note this once in Step 10).
 
 ## Step 8 — Run `iru-setup-changelog`
 
-`Agent({description: "Run iru-setup-changelog", subagent_type: "iru-isolated-skill-executor", prompt: "Invoke
+`Agent({description: "Run iru-setup-changelog", subagent_type: "iru-isolated-skill-executor", model: "sonnet", prompt: "Invoke
 Skill({skill: \"iru-setup-changelog\"}) with no args (or args: \"on-existing: <on-existing>\" only if it arrived via
 this orchestrator's own args), working from the repository's own tag/release history. Report back only the action
 taken on CHANGELOG.md (created — with the version range reconstructed — / updated / replaced / kept as is).",
@@ -335,7 +336,7 @@ sees it.
 
 ## Step 9 — Run `iru-setup-readme`
 
-`Agent({description: "Run iru-setup-readme", subagent_type: "iru-isolated-skill-executor", prompt: "Invoke
+`Agent({description: "Run iru-setup-readme", subagent_type: "iru-isolated-skill-executor", model: "sonnet", prompt: "Invoke
 Skill({skill: \"iru-setup-readme\", args: \"sonar: <sonar>\\nci: <ci>\\npages: <pages; no when ci is no>\\n
 on-existing: <..., only if supplied via args>\"}) — those are the only keys it accepts — deriving everything else
 from the repository (settings.gradle.kts, gradle.properties, shared/androidApp build files, iosApp/project.yml and

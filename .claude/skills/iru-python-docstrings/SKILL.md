@@ -2,6 +2,7 @@
 name: iru-python-docstrings
 description: "/iru-python-docstrings [path-or-glob] audits Python code (FastAPI, Django, library) for complete PEP 257 docstrings in the project's convention (Google by default), generates the missing ones, and verifies with Ruff D rules, interrogate and a strict Sphinx/MkDocs/pdoc build. No argument means uncommitted and branch-only changes."
 model: sonnet
+effort: low
 allowed-tools: Read Edit Write Glob Grep Bash(git *) Bash(uv run *) Bash(uvx *) Bash(uv tree *) Bash(poetry run *) Bash(pdm run *) Bash(pipenv run *) Bash(.venv/bin/*) Bash(python -m *) Bash(python3 -m *) Bash(python3 -c *) Bash(command -v *) Bash(find *) Bash(grep *) Bash(ls *) Bash(cat *) Bash(head *) Bash(test *) Bash(mkdir -p build*) Bash(rm -rf build/iru-python-docstrings-*)
 ---
 

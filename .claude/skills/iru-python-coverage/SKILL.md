@@ -2,6 +2,7 @@
 name: iru-python-coverage
 description: "/iru-python-coverage [selector] [targets] reports a Python project's line and branch coverage from the container-free pytest suite (coverage.py/pytest-cov, Cobertura) with uncovered lines; selector uses iru-python-test syntax, targets are files, directories or modules. A `bar: <N>` line sets the threshold (default 80). Reports 'coverage not wired' rather than a false 0%."
 model: haiku
+effort: low
 allowed-tools: Read Bash(uv *) Bash(poetry *) Bash(pdm *) Bash(pipenv *) Bash(.venv/bin/*) Bash(python *) Bash(python3 *) Bash(DJANGO_SETTINGS_MODULE=* *) Bash(command -v *) Bash(find *) Bash(grep *) Bash(ls *) Bash(cat *) Bash(test *) Bash(mkdir -p build*) Bash(rm -f build/coverage/*) Bash(rm -f .coverage*)
 ---
 

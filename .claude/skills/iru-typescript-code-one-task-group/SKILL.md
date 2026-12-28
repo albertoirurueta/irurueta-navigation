@@ -2,6 +2,7 @@
 name: iru-typescript-code-one-task-group
 description: "Invoked as /iru-typescript-code-one-task-group <bucket text> (group tasks, Parallelizable verdict, code state) via Skill. Implements one TypeScript task bucket: one baseline, iru-typescript-code-one-task per task (parallel when allowed), then validates once (license, TSDoc, tests, 80% coverage, quality, locked Playwright UI); finalizes checkboxes."
 model: sonnet
+effort: medium
 allowed-tools: Read Edit Write Bash(npm *) Bash(npx *) Bash(pnpm *) Bash(yarn *) Bash(git status *) Bash(git diff *) Bash(git log *) Bash(find *) Bash(grep *) Bash(ls *) Bash(cat *) Bash(date *) Bash(lsof *) Bash(mkdir .integration-test.lock*) Bash(rmdir .integration-test.lock*) Bash(rm -f .integration-test.lock/owner) Skill Agent
 ---
 
@@ -12,7 +13,7 @@ bucket up front, implement each task (in parallel where safe), then validate eve
 single consolidated pass instead of once per task — this is what cuts the token cost and wall-clock time this
 catalog's per-task validation used to spend redundantly. It is the npm/TypeScript counterpart to
 `iru-java-code-one-task-group` — same shape, but built on `iru-typescript-code-quality`, `iru-typescript-test`,
-`iru-typescript-coverage`, and `iru-typescript-tsdoc`. It uses a medium model on purpose: the plan already carries
+`iru-typescript-coverage`, and `iru-typescript-tsdoc`. It uses a medium model and `effort: medium` on purpose: the plan already carries
 the hard reasoning; this skill drives execution of it.
 
 Agent dispatch: call the catalog agents as `subagent_type: "<agent-name>"` (for example `"iru-gate-runner"`) when installed under `.claude/agents/`, or as `"iru-core:<agent-name>"` when installed as a plugin — use whichever name appears in your available agent types. Every `subagent_type` below is written in the first form.
@@ -63,6 +64,7 @@ instead).
   Agent({
     description: "Implement <task N> via typescript-code-one-task",
     subagent_type: "iru-isolated-skill-executor",
+    model: "sonnet",
     prompt: "Invoke Skill({skill: \"iru-typescript-code-one-task\", args: \"<the task's full text, including its exact
       implementation_plan.md checkbox line(s) for itself and its sub-tasks, its sub-tasks' own text, and any
       relevant Current code state context>\"}). Report back: the files touched, the tests added/updated, and
@@ -104,12 +106,13 @@ run the following once for the entire bucket — not once per task:
    chose to skip header generation, respect that choice for the rest of this run. Skip this item if
    `iru-check-license` is unavailable in this repository.
 2. **TSDoc**, for the same file scope, by delegating to `iru-gate-runner`: `Agent({description: "Update TSDoc for
-   task group", subagent_type: "iru-gate-runner", prompt: "Invoke Skill({skill: \"iru-typescript-tsdoc\", args:
+   task group", subagent_type: "iru-gate-runner", model: "sonnet", prompt: "Invoke Skill({skill: \"iru-typescript-tsdoc\", args:
    \"<file1,file2,...>\"}) scoped to every file this bucket's tasks added or modified. Report back only which
    exported symbols were documented/completed and in which files, and whether the doc-build verification (TypeDoc
    or Compodoc, per the project's flavor) passed."})`. If it reports the doc build failed, fix the reported issues
    and re-invoke until it reports success. Skip this item if `iru-typescript-tsdoc` is unavailable in this
    repository.
+   The call pins `model: "sonnet"` because the call's model decides, not the audited skill's own `model`.
 3. **Scoped tests**, for every test file affected across the bucket, by delegating to `iru-gate-runner`: `Agent({description:
    "Run tests for task group", subagent_type: "iru-gate-runner", prompt: "Invoke Skill({skill: \"iru-typescript-test\",
    args: \"<file/directory/name-pattern selector covering every test affected by this bucket>\"}) (fall back to

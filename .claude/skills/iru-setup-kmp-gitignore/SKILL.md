@@ -2,6 +2,7 @@
 name: iru-setup-kmp-gitignore
 description: "Invoke as `/iru-setup-kmp-gitignore`, optionally with `args` (`mode`, `modules`, `on-existing`); normally called by `iru-setup-kmp-repository`. Creates or updates the root `.gitignore` and per-module `.gitignore` files for a Kotlin Multiplatform Android + iOS app, never overwriting silently."
 model: haiku
+effort: low
 ---
 
 # Setup KMP Gitignore

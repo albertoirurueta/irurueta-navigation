@@ -2,6 +2,7 @@
 name: iru-kotlin-springboot-code-one-task
 description: "Invoked as /iru-kotlin-springboot-code-one-task <task description> (the task's text with its implementation_plan.md checkbox lines) via Skill. Implements one Kotlin Spring Boot (Maven or Gradle) plan task and its tests, compile-checks, ticks the checkbox with a group-validation-pending note; no baseline or full gates, which iru-kotlin-springboot-code-one-task-group runs."
 model: sonnet
+effort: medium
 allowed-tools: Read Edit Write Bash(mvn *) Bash(./mvnw *) Bash(./gradlew *) Bash(gradle *) Bash(javap *) Bash(git status *) Bash(git diff *) Bash(git log *) Bash(find *) Bash(grep *) Bash(ls *) Bash(cat *)
 ---
 
@@ -22,7 +23,7 @@ Three things make it different from a generic "write some Kotlin" pass, and all 
 3. **It runs unit tests itself, and only unit tests.** Integration tests are categorically out of scope — see
    Step 7. The calling group skill owns them, behind a repository-wide lock.
 
-It uses a medium model on purpose: the plan carries the hard reasoning, and this skill's guidance lives in
+It uses a medium model and `effort: medium` on purpose: the plan carries the hard reasoning, and this skill's guidance lives in
 `reference/` rather than being re-derived per task.
 
 ## Step 0 — Detect the project shape

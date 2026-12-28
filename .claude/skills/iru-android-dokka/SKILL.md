@@ -2,6 +2,7 @@
 name: iru-android-dokka
 description: "/iru-android-dokka [scope] audits Kotlin classes/files/packages for complete KDoc (params, properties, returns, throws, enum entries, companion members), generates the missing KDoc, wires Dokka module.md/package.md includes, and runs dokkaGenerate. Scope: comma-separated classes, paths or a package glob; none means uncommitted and branch-only changes."
 model: sonnet
+effort: low
 ---
 
 # Android Dokka

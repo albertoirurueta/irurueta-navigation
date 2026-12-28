@@ -2,6 +2,7 @@
 name: iru-django-code-one-task-group
 description: "Invoked as /iru-django-code-one-task-group <bucket text> (the group's tasks, Parallelizable verdict, code-state context) via Skill. Implements one Django task bucket: one quality baseline, iru-django-code-one-task per task (parallel when allowed), then validates the bucket once (license, docstrings, Django checks, 80% coverage, Ruff/mypy, locked integration and UI stages) and finalizes checkboxes."
 model: sonnet
+effort: medium
 allowed-tools: Read Edit Write Bash(uv run *) Bash(poetry run *) Bash(pdm run *) Bash(pipenv run *) Bash(.venv/bin/*) Bash(python *) Bash(python3 *) Bash(DJANGO_SETTINGS_MODULE=* *) Bash(DJANGO_SECRET_KEY=* *) Bash(docker info *) Bash(docker ps *) Bash(command -v *) Bash(git status *) Bash(git diff *) Bash(git log *) Bash(git rev-parse *) Bash(find *) Bash(grep *) Bash(ls *) Bash(cat *) Bash(date *) Bash(mkdir -p build*) Bash(mkdir .integration-test.lock*) Bash(rmdir .integration-test.lock*) Bash(rm -f .integration-test.lock/owner) Skill Agent
 ---
 
@@ -29,7 +30,7 @@ Four things shape the validation order:
 4. **Containers last, and one at a time.** Everything cheaper has passed before anything starts a container or touches
    a shared database, and only one such run may be in flight repository-wide (Step 3.9a).
 
-It uses a medium model on purpose: the plan carries the hard reasoning; this skill drives execution of it.
+It uses a medium model and `effort: medium` on purpose: the plan carries the hard reasoning; this skill drives execution of it.
 
 Agent dispatch: call the catalog agents as `subagent_type: "<agent-name>"` (for example `"iru-gate-runner"`) when installed under `.claude/agents/`, or as `"iru-core:<agent-name>"` when installed as a plugin — use whichever name appears in your available agent types. Every `subagent_type` below is written in the first form.
 
@@ -123,6 +124,7 @@ the whole bucket. It's acquired in Step 3.9a, immediately before the run that ne
   Agent({
     description: "Implement <task N> via iru-django-code-one-task",
     subagent_type: "iru-isolated-skill-executor",
+    model: "sonnet",
     prompt: "Invoke Skill({skill: \"iru-django-code-one-task\", args: \"<the task's full text, including its exact
       implementation_plan.md checkbox line(s) for itself and its sub-tasks, its sub-tasks' own text, and any relevant
       Current code state context>\"}). Report back: the detected shape, the files touched (including settings,
@@ -169,12 +171,13 @@ pass**:
    the run. Skip if `iru-check-license` isn't installed.
 
 2. **Docstrings**, via `iru-gate-runner`: `Agent({description: "Update docstrings for task group", subagent_type:
-   "iru-gate-runner", prompt: "Invoke Skill({skill: \"iru-python-docstrings\", args: \"<production files,
+   "iru-gate-runner", model: "sonnet", prompt: "Invoke Skill({skill: \"iru-python-docstrings\", args: \"<production files,
    comma-separated — no tests, no migrations>\"}) in this Django project. Report back only which public modules,
    classes, functions, and methods were documented or completed, in which files, and whether the verification (Ruff
    D rules, interrogate if configured, the project's Sphinx/MkDocs/pdoc build) passed."})`. Fix and re-invoke until it
    passes. Skip if `iru-python-docstrings` isn't installed. The per-task skill already writes docstrings; a lot of
    backfilling here means it was bypassed.
+   The call pins `model: "sonnet"` because the call's model decides, not the audited skill's own `model`.
 
 3. **Django framework checks** — one agent, all through the runner prefix and from the project root, each command's
    outcome reported separately. Via `iru-gate-runner`:
@@ -384,6 +387,23 @@ pass**:
 
 Integration-test and UI-test coverage are never measured or reported as gate figures here; the only coverage number
 this skill quotes is 3.5's fast-test figure.
+
+### Query and index review — an extra Step 3 gate
+
+Run this once for the bucket, after the code-quality item and before any container/integration stage, **only when the
+bucket's diff touches queries (ORM querysets, raw SQL) or change units (`*/migrations/`, `Meta.indexes`)**; otherwise skip it with a one-line note. Dispatch it to a general-purpose sub-agent on the
+coding tier, not `iru-gate-runner` (the review writes change units and `database-report.md`, and that runner has no
+Write/Edit tools): `Agent({description: "Review queries and indices for task group", model: "sonnet", prompt: "Invoke
+Skill({skill: \"iru-database-query-review\", args: \"<files the bucket changed> stack: <the Database: and Schema
+migrations: lines of the iru-explore report or the plan's Current code state>\"}) (add `env: <names>` only if the user
+named further environments). Do not ask the user anything. Report back only the compact summary: queries reviewed,
+verdict counts, change units created, environments checked, anything not verifiable and why, and the gate
+outcome."})`. It follows `reference/query-and-index-review.md` of this stack's task skill and never runs DDL outside the
+local database. The gate outcome is the one reference section 6 defines: a needed index without a change unit, an
+index without a change unit, or a change unit that creates a redundant index fails the bucket like any other gate
+(trace it to the owning task, fix it, re-run the affected gates and re-check); an index "to be applied manually" (no
+migration tool) and "not verifiable" (no local database could start) are warnings to record for Step 4 and the report.
+Skip this item if `iru-database-query-review` is unavailable in this repository.
 
 ## Step 4 — Finalize progress notes and notify the user
 

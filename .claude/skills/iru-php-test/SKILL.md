@@ -2,6 +2,7 @@
 name: iru-php-test
 description: "/iru-php-test [selector] runs a PHP project's tests via Pest, PHPUnit or artisan test (host php, Sail, ddev or wp-env); selector is a file, directory, --filter, --testsuite or --group, or `ui [<specs>]` for Playwright/Dusk browser UI tests. Missing environments are reported plainly, UI runs without a browser are unverified. Report-only."
 model: haiku
+effort: low
 allowed-tools: Read Bash(php *) Bash(vendor/bin/*) Bash(./vendor/bin/*) Bash(composer *) Bash(./vendor/bin/sail *) Bash(npx wp-env *) Bash(ddev *) Bash(docker info *) Bash(docker ps *) Bash(command -v *) Bash(find *) Bash(grep *) Bash(ls *) Bash(cat *) Bash(test *) Bash(mkdir -p build*) Bash(rm -f build/iru-php-test-*) Bash(npx playwright *) Bash(npm run test:e2e*) Bash(npx wp-scripts test-playwright*) Bash(UI_SCREENSHOTS_DIR=*) Bash(node -e *) Bash(curl -sf*) Bash(date *) Bash(mkdir -p .ui-screenshots*) Bash(rm -rf .ui-screenshots) Bash(cp *) Bash(mkdir .integration-test.lock*) Bash(rmdir .integration-test.lock*) Bash(rm -f .integration-test.lock/owner) Write
 ---
 

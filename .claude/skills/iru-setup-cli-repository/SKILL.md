@@ -2,6 +2,7 @@
 name: iru-setup-cli-repository
 description: "Invoke as /iru-setup-cli-repository [key: value args]. End-to-end bootstrap of an agent-friendly command-line tool repository in Rust, Go, Swift or C#/.NET (optional terminal UI): asks language, ui, branching, identity and shared pipeline inputs once, then chains the language scaffold, Antora docs, gitignore, GitHub workflows, changelog and README via iru-isolated-skill-executor. Use to create or catch up a full CLI repository in one pass."
 model: sonnet
+effort: low
 ---
 
 # Setup CLI Repository
@@ -297,7 +298,7 @@ Format Steps 1–3's answers as `key: value` lines using **only** the keys the c
 ```
 Agent({
   description: "Run <scaffold skill>",
-  subagent_type: "iru-isolated-skill-executor",
+  subagent_type: "iru-isolated-skill-executor", model: "sonnet",
   prompt: "Invoke Skill({skill: \"<scaffold skill>\", args: \"<one key: value line per applicable key above>\"}).
     Report back: whether it scaffolded from scratch or updated an existing project, the action taken per file group
     (created / updated / replaced / kept as is, or that the user chose Stop), which versions came from a live lookup
@@ -316,7 +317,7 @@ version key): say in Step 10 that the first release needs `/iru-swift-bump-versi
 
 ## Step 5 — Run `iru-setup-antora`
 
-`Agent({description: "Run iru-setup-antora", subagent_type: "iru-isolated-skill-executor", prompt: "Invoke
+`Agent({description: "Run iru-setup-antora", subagent_type: "iru-isolated-skill-executor", model: "sonnet", prompt: "Invoke
 Skill({skill: \"iru-setup-antora\"}) with no args (or, only if `on-existing` arrived via this orchestrator's own args,
 args: \"on-existing: <on-existing>\" — the only key it accepts) — it derives the component name, title, and version
 itself from the project manifest, and asks Update / Keep / Replace itself if docs exist. Report back: created vs
@@ -347,7 +348,7 @@ Step 10; a generator failure here is reported, not fixed — the scaffold's own 
 
 ## Step 6 — Run the gitignore skill
 
-`Agent({description: "Run <gitignore skill>", subagent_type: "iru-isolated-skill-executor", prompt: "Invoke
+`Agent({description: "Run <gitignore skill>", subagent_type: "iru-isolated-skill-executor", model: "haiku", prompt: "Invoke
 Skill({skill: \"<gitignore skill>\", args: \"<flavor: cli — iru-setup-swift-gitignore only; bin-name: <bin-name> —
 iru-setup-go-gitignore only>\\nmode: <mode>\\non-existing: <..., only if supplied via args>\"}) — it detects the build outputs, coverage files, release archives and docs output
 itself; a command-line tool commits its lockfile (Cargo.lock / go.sum / Package.resolved / packages.lock.json when
@@ -369,7 +370,7 @@ Otherwise:
 ```
 Agent({
   description: "Run iru-setup-cli-github-workflows",
-  subagent_type: "iru-isolated-skill-executor",
+  subagent_type: "iru-isolated-skill-executor", model: "sonnet",
   prompt: "Invoke Skill({skill: \"iru-setup-cli-github-workflows\", args: \"language: <language>\\n
     bin-name: <bin-name>\\nui: <ui>\\nbranching: <branching>\\nintegration-branch: <integration-branch, gitflow only>\\n
     stable-branch: <stable-branch>\\ncross-os-ci: <cross-os-ci>\\nci-tests: <ci-tests>\\n
@@ -393,7 +394,7 @@ passed. A **Stop** there is reported, not treated as a failure.
 
 ## Step 8 — Run `iru-setup-changelog`
 
-`Agent({description: "Run iru-setup-changelog", subagent_type: "iru-isolated-skill-executor", prompt: "Invoke
+`Agent({description: "Run iru-setup-changelog", subagent_type: "iru-isolated-skill-executor", model: "sonnet", prompt: "Invoke
 Skill({skill: \"iru-setup-changelog\"}) with no args (or args: \"on-existing: <on-existing>\" only if it arrived via
 this orchestrator's own args), working from the repository's own tag/release history. Report back only the action
 taken on CHANGELOG.md (created — with the version range reconstructed — / updated / replaced / kept as is).",
@@ -401,7 +402,7 @@ run_in_background: false})`. Independent of Steps 4–7; run it before Step 9.
 
 ## Step 9 — Run `iru-setup-readme`
 
-`Agent({description: "Run iru-setup-readme", subagent_type: "iru-isolated-skill-executor", prompt: "Invoke
+`Agent({description: "Run iru-setup-readme", subagent_type: "iru-isolated-skill-executor", model: "sonnet", prompt: "Invoke
 Skill({skill: \"iru-setup-readme\", args: \"sonar: <sonar>\\nci: <ci>\\npages: <pages; no when ci is no>\\n
 on-existing: <..., only if supplied via args>\"}) — those are the only keys it accepts — deriving everything else
 from the repository (the manifest, the release workflow and its channels, the Antora docs, sonar-project.properties,

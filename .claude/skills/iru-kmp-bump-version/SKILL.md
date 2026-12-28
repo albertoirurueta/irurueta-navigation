@@ -2,6 +2,7 @@
 name: iru-kmp-bump-version
 description: "/iru-kmp-bump-version <new-version> sets a Kotlin Multiplatform app's version to the literal value given: gradle.properties VERSION_NAME and, for a release only, VERSION_CODE plus the iOS MARKETING_VERSION and CURRENT_PROJECT_VERSION (never a SNAPSHOT in iOS files). Args: sync-files, next-version, dry-run. Reports old/new values and files touched."
 model: haiku
+effort: low
 allowed-tools: Read Bash(python3 *) Bash(./gradlew *) Bash(grep *) Bash(find *) Bash(ls *) Bash(cat *) Bash(git ls-files *) Bash(git diff *) Bash(xcodebuild *) Bash(xcodegen *) Bash(/usr/libexec/java_home *)
 ---
 

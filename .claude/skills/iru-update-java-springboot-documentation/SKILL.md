@@ -2,6 +2,7 @@
 name: iru-update-java-springboot-documentation
 description: "/iru-update-java-springboot-documentation [<page-or-area>] [mode:, on-existing: lines] - creates or refreshes the Antora docs site of a DDD/hexagonal Spring Boot service (Java or Kotlin, per springboot-stack.yml) from the code: overview, architecture, use cases, database model, REST/gRPC/GraphQL/messaging API pages with generated-reference links, configuration and metrics tables, and a User interface section with a Hilla frontend. Bootstraps via iru-setup-antora, adds Kroki, marks underivable facts as TODO, asks Update/Keep as is/Replace on existing pages. Idempotent. Use to create or re-sync a service's docs with its code."
 model: sonnet
+effort: medium
 ---
 
 # Update Java Spring Boot Documentation

@@ -2,6 +2,7 @@
 name: iru-php-coverage
 description: "/iru-php-coverage [selector] [TargetClass1,...] runs a PHP project's tests (Pest, PHPUnit or artisan test) with PCOV or Xdebug and reports per-class/file line coverage and uncovered lines from the Clover XML report; selector uses iru-php-test syntax, none means the whole suite. Reports 'no coverage driver' rather than a false 0%. Report-only."
 model: haiku
+effort: low
 allowed-tools: Read Bash(php *) Bash(vendor/bin/*) Bash(./vendor/bin/*) Bash(composer *) Bash(./vendor/bin/sail *) Bash(npx wp-env *) Bash(ddev *) Bash(docker info *) Bash(docker ps *) Bash(XDEBUG_MODE=* *) Bash(PHP_INI_SCAN_DIR=* *) Bash(command -v *) Bash(find *) Bash(grep *) Bash(ls *) Bash(cat *) Bash(awk *) Bash(sort *) Bash(test *) Bash(mkdir -p build*) Bash(rm -f build/iru-php-coverage-*)
 ---
 

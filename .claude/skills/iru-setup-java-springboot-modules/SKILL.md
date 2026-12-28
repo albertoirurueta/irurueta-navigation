@@ -2,6 +2,7 @@
 name: iru-setup-java-springboot-modules
 description: "Invoked as `/iru-setup-java-springboot-modules` (args: `stack-file`, `mode`, `on-existing`), normally by `iru-setup-java-springboot` after the pom skill. Scaffolds a hexagonal Spring Boot service's source tree: module packages, ports, adapter skeletons, boot class, `application.yml`, migrations and an ArchUnit test, for Java or Kotlin."
 model: sonnet
+effort: low
 ---
 
 # Setup Java Spring Boot Modules

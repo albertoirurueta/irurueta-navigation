@@ -2,6 +2,7 @@
 name: iru-go-godoc
 description: "/iru-go-godoc [packages-files-or-identifiers] audits Go code for complete doc comments per go.dev/doc/comment (package comment, every exported identifier), generates the missing ones, and verifies with golangci-lint (revive, godot), go vet and go doc. Comma-separated scope; none means uncommitted and branch-only changes. Never edits code, generated files or tests."
 model: sonnet
+effort: low
 allowed-tools: Read Edit Write Glob Grep Bash(git *) Bash(go list *) Bash(go doc *) Bash(go vet *) Bash(go build *) Bash(go env *) Bash(golangci-lint *) Bash(gofmt -l *) Bash(python3 -c *) Bash(command -v *) Bash(find *) Bash(grep *) Bash(ls *) Bash(cat *) Bash(head *) Bash(test *) Bash(mkdir -p build*) Bash(rm -rf build/iru-go-godoc*)
 ---
 

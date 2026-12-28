@@ -85,6 +85,10 @@ function upgrade_module_1_3_0(Module $module): bool
   for HTML you meant to store. `DbQuery` (`->select()->from('acmeloans_loan', 'l')->where('l.id_customer = ' .
   (int) $id)`) builds structure but **does not escape** — the same casting rules apply inside `where()`/joins.
   Doctrine (Symfony side, PS 8+/9) with parameters where the module already uses it.
+- **Indices**: a task that adds or changes a query reads `query-and-index-review.md`. A module creates its tables and
+  indices in `install()` and in versioned upgrade scripts (`upgrade/upgrade-<version>.php`) using `CREATE INDEX` guarded
+  by an existence check (`SHOW INDEX FROM ...`), and drops them in `uninstall()`; Doctrine migrations on the Symfony
+  side use `addSql()` with `down()`. Never edit an upgrade script that has shipped; add a new one.
 - **Output**: **front-office** Smarty templates auto-escape HTML (since 1.7) — don't add a second
   `|escape:'html'`, and use `{$html nofilter}` only for HTML your module built and validated
   (`Validate::isCleanHtml()`), never for request data. **Back-office** Smarty templates (`HelperForm`, legacy admin

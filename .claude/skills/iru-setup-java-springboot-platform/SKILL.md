@@ -2,6 +2,7 @@
 name: iru-setup-java-springboot-platform
 description: "Invoked as `/iru-setup-java-springboot-platform` (args: `stack-file`, `mode`, `on-existing`), normally by `iru-setup-java-springboot`. Generates OpenTofu infrastructure-as-code in `infra/` to deploy a Spring Boot service to AWS or Google Cloud with managed backing services, plus rollout infrastructure when rolling deployments are enabled."
 model: sonnet
+effort: low
 ---
 
 # Setup Java Spring Boot Platform

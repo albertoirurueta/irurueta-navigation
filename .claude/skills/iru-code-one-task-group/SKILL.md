@@ -2,6 +2,7 @@
 name: iru-code-one-task-group
 description: "Invoked as `/iru-code-one-task-group <group text>` by `iru-code`, once per plan group, with the group's full text. Implements every task by dispatching to the matching `<key>-code-one-task-group` skill (best-effort direct implementation if none), checking off each box in `implementation_plan.md` as it happens. Does no session task tracking or project baselines."
 model: sonnet
+effort: medium
 allowed-tools: Read Edit Write Bash(mvn *) Bash(./mvnw *) Bash(./gradlew *) Bash(gradle *) Bash(dotnet *) Bash(npm *) Bash(npx *) Bash(composer *) Bash(php *) Bash(vendor/bin/*) Bash(uv run *) Bash(poetry run *) Bash(python *) Bash(python3 *) Bash(git status *) Bash(git diff *) Bash(git log *) Bash(find *) Bash(grep *) Bash(ls *) Skill Agent
 ---
 
@@ -12,8 +13,7 @@ language/framework, dispatch to the right execution skill (or implement it direc
 `implementation_plan.md` current as each task/sub-task lands, and report the group's outcome — with as little
 back-and-forth with the user as possible. This is the execution unit the `iru-code` skill calls once per group; it
 carries the dispatch and progress-tracking logic that used to live in `iru-code`'s own Step 4/Step 5, now scoped to
-one group at a time so validation happens once per group instead of once per task. It uses a medium model on
-purpose — the plan already did the hard reasoning (task breakdown, grouping, language resolution); this skill's
+one group at a time so validation happens once per group instead of once per task. It uses a medium model and `effort: medium` on purpose — the plan already did the hard reasoning (task breakdown, grouping, language resolution); this skill's
 job is to execute it.
 
 Agent dispatch: call the catalog agents as `subagent_type: "<agent-name>"` (for example `"iru-gate-runner"`) when installed under `.claude/agents/`, or as `"iru-core:<agent-name>"` when installed as a plugin — use whichever name appears in your available agent types. Every `subagent_type` below is written in the first form.

@@ -59,6 +59,12 @@ adapter module, behind a domain port (see `hexagonal-architecture.md`).
 - Where Flyway/Liquibase owns it, every entity change ships **with a new migration** in the next version slot —
   never edit an applied migration, never rely on Hibernate's `update`. Production stays
   `validate`/`none`; `drop-and-create` is acceptable only in `%dev`/`%test`, matching what's already configured.
+- A task that adds or changes a query (Panache `find`/`list`, HQL, native SQL) reads `query-and-index-review.md`:
+  explain the SQL Hibernate emits and decide on an index. The index is a **new migration** (Flyway
+  `V<n>__add_idx_<table>_<cols>.sql` with `IF NOT EXISTS`, or a Liquibase `createIndex` with an `indexExists`
+  precondition and `<rollback>`), never only `@Table(indexes = ...)`. A concurrent PostgreSQL build is its own
+  non-transactional migration. Set `quarkus.hibernate-orm.database.generation=validate` (or `none`) outside
+  `%dev`/`%test`. Dev Services gives the review a local database to run it against.
 - A migration must work on the real database kind (`quarkus.datasource.db-kind`), not just H2.
 - `import.sql` seeds data only under `drop-and-create`; don't add production data there.
 

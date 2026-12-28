@@ -2,6 +2,7 @@
 name: iru-setup-windows-app
 description: "/iru-setup-windows-app [args] scaffolds a Windows desktop app on .NET 10 / C# 14 at the repository root: slnx solution, UI-free Core project, WPF, WinUI 3 or Windows Forms UI (MVVM or MVC), MSTest, optional FlaUI tests, analyzers, DocFX, optional MSIX. key: value args (ui, architecture...) let iru-setup-windows-repository drive it; asks Update/Keep/Replace/Stop on existing files."
 model: sonnet
+effort: low
 allowed-tools: Read Write Edit AskUserQuestion Bash(dotnet *) Bash(pwsh *) Bash(docfx *) Bash(curl *) Bash(git *) Bash(gh *) Bash(python3 *) Bash(mkdir *) Bash(find *) Agent
 ---
 

@@ -2,6 +2,7 @@
 name: iru-setup-macos-app
 description: "Invoke as `/iru-setup-macos-app`, optionally with `args` (key: value lines such as `ui`, `architecture`, `app-name`, `bundle-id`, `distribution`, `on-existing`); normally called by `iru-setup-macos-repository`. Scaffolds a native macOS app (Swift 6, XcodeGen, SwiftUI or AppKit, UI-free `Packages/Core`) with tests, quality tooling and DMG packaging. Multi-platform Apple apps: `iru-setup-apple-app`."
 model: sonnet
+effort: low
 allowed-tools: Read Write Edit AskUserQuestion Bash(git *) Bash(gh *) Bash(curl *) Bash(xcodegen *) Bash(xcodebuild *) Bash(xcrun *) Bash(swift *) Bash(swiftlint *) Bash(python3 *) Bash(plutil *) Bash(chmod *) Bash(mkdir *) Bash(sw_vers *) Agent
 ---
 

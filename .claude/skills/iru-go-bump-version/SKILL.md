@@ -2,6 +2,7 @@
 name: iru-go-bump-version
 description: "/iru-go-bump-version <new-version> sets a Go module's in-tree Version string literal (e.g. internal/version/version.go) to the value given, without a v prefix, and checks -ldflags -X references. Args: sync-files, next-version, files, dry-run. Library versions come from git tags (nothing changed). Reports locations, old/new values and files touched."
 model: haiku
+effort: low
 allowed-tools: Read Bash(python3 *) Bash(go build *) Bash(go list *) Bash(go version *) Bash(go vet *) Bash(git ls-files *) Bash(git describe *) Bash(git tag *) Bash(git diff *) Bash(grep *) Bash(find *) Bash(ls *) Bash(cat *) Bash(mkdir *) Bash(rm -f build/iru-go-bump-version*)
 ---
 

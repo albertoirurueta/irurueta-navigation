@@ -2,6 +2,7 @@
 name: iru-setup-antora
 description: "Invoked as /iru-setup-antora, optionally with an args line on-existing: ask|keep|update|replace. Sets up an Antora documentation site (antora.yml, playbook, ROOT module pages, User interface skeleton for UI projects) on the pinned toolchain with Pagefind search; on an existing site it asks Update, Keep or Replace."
 model: sonnet
+effort: low
 ---
 
 # Antora Setup

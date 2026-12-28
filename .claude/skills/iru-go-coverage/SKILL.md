@@ -2,6 +2,7 @@
 name: iru-go-coverage
 description: "/iru-go-coverage [targets] reports a Go module's statement coverage from container-free tests (go test -coverpkg=./... profile): total and per file with uncovered ranges; targets are files, package dirs or import paths, none means whole module. Optional lines: bar:, coverpkg:, tags:, run:, profile:, lock: held. Branch coverage not available; report-only."
 model: haiku
+effort: low
 allowed-tools: Read Write Bash(go *) Bash(GOFLAGS=* go *) Bash(GOCOVERDIR=* *) Bash(python3 *) Bash(docker info *) Bash(command -v *) Bash(git rev-parse *) Bash(find *) Bash(grep *) Bash(ls *) Bash(cat *) Bash(test *) Bash(date *) Bash(mkdir -p build*) Bash(mkdir .integration-test.lock*) Bash(rmdir .integration-test.lock*) Bash(rm -f .integration-test.lock/owner) Bash(rm -f build/coverage/*) Bash(rm -rf build/coverage/covdata*)
 ---
 

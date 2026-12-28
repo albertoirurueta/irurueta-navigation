@@ -2,6 +2,7 @@
 name: iru-setup-java-springboot
 description: "Invoke as `/iru-setup-java-springboot`, optionally with `args` (key: value lines such as `language`, `build-tool`, `mode`, `ci`, `sonar`, `frontend`, `on-existing`) to skip interview questions. End-to-end bootstrap of a Spring Boot service repository (DDD + hexagonal, multi-module Java on Maven or Kotlin on Maven/Gradle KTS): interviews once, records a `springboot-stack.yml` manifest, then runs the pom, modules, apis, hilla, testcontainers, platform, github-workflows and documentation sub-skills. Use when starting a new Spring Boot microservice from nothing or bringing an older one up to this layout."
 model: sonnet
+effort: low
 ---
 
 # Setup Java Spring Boot Service
@@ -600,7 +601,7 @@ documentation (both survey what's actually on disk).
 ```
 Agent({
   description: "Run springboot pom setup",
-  subagent_type: "iru-isolated-skill-executor",
+  subagent_type: "iru-isolated-skill-executor", model: "sonnet",
   prompt: "Invoke Skill({skill: \"iru-setup-java-springboot-pom\", args: \"stack-file: springboot-stack.yml\\n
     initializr-pom: <scratchpad-path-to-reference-build>\\nmode: <mode>[\\non-existing: <value>]\"}).
     Report back: whether it created or updated each file and what the user chose per pre-existing file, the

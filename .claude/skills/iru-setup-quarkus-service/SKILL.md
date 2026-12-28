@@ -2,6 +2,7 @@
 name: iru-setup-quarkus-service
 description: "Invoked as /iru-setup-quarkus-service with optional key: value args, usually by iru-setup-quarkus-repository. Interviews for identity, language, build tool, layout and extensions, writes quarkus-stack.yml, scaffolds a Quarkus service (single or hexagonal multi-module) and wires coverage, quality tooling and a tested sample feature."
 model: sonnet
+effort: low
 ---
 
 # Setup Quarkus Service

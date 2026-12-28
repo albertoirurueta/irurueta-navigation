@@ -2,6 +2,7 @@
 name: iru-setup-android-library
 description: "Invoked as /iru-setup-android-library with optional key: value args, usually by iru-setup-android-repository. Scaffolds a new Android library: Gradle wrapper and Kotlin DSL build files, a lib/ module and a Compose app/ sample, with optional Maven Central publishing, Sonar, Detekt/Spotless and UI tests."
 model: sonnet
+effort: low
 ---
 
 # Setup Android Library

@@ -2,6 +2,7 @@
 name: iru-setup-typescript-repository
 description: "/iru-setup-typescript-repository [args] bootstraps an npm/TypeScript repository end to end for flavor library, react, nextjs, angular, nestjs, react-native or ionic: collects flavor, identity and the shared pipeline parameters once, then runs the flavor scaffold skill, iru-setup-antora, iru-setup-typescript-gitignore, iru-setup-typescript-github-workflows (skipped when ci is no), iru-setup-changelog and iru-setup-readme via iru-isolated-skill-executor. Announces from-scratch vs update with a component inventory; key: value args pre-resolve answers. Use to bootstrap or catch up a TypeScript repository in one pass."
 model: sonnet
+effort: low
 ---
 
 # Setup TypeScript Repository
@@ -371,7 +372,7 @@ the existing files. One example per flavor:
 # flavor: library
 Agent({
   description: "Run setup-typescript-library",
-  subagent_type: "iru-isolated-skill-executor",
+  subagent_type: "iru-isolated-skill-executor", model: "sonnet",
   prompt: "Invoke Skill({skill: \"iru-setup-typescript-library\", args: \"package-name: <name>\\nscope: <scope, if set>\\n
     description: <description>\\nlicense: <license>\\ndeveloper-name: <developer-name>\\n
     developer-email: <developer-email>\\norganization-url: <organization-url>\\nopen-source: <open-source>\\n
@@ -434,7 +435,7 @@ pipeline to build against.
 ## Step 6 — Run `iru-setup-antora`
 
 Invoke via `iru-isolated-skill-executor`: `Agent({description: "Run setup-antora", subagent_type:
-"iru-isolated-skill-executor", prompt: "Invoke Skill({skill: \"iru-setup-antora\"}) with no args (or, only if
+"iru-isolated-skill-executor", model: "sonnet", prompt: "Invoke Skill({skill: \"iru-setup-antora\"}) with no args (or, only if
 `on-existing` arrived via Step 0's args, with args \"on-existing: <on-existing>\") — it derives the Antora
 component name, title, and version straight from the repository's package.json. Report back: whether it ran from
 scratch or as an update, the action taken (created / updated / replaced / kept as is), which files/pages were
@@ -449,7 +450,7 @@ first means that check finds everything in place instead of flagging a gap.
 ## Step 7 — Run `iru-setup-typescript-gitignore`
 
 Invoke via `iru-isolated-skill-executor`: `Agent({description: "Run setup-typescript-gitignore", subagent_type:
-"iru-isolated-skill-executor", prompt: "Invoke Skill({skill: \"iru-setup-typescript-gitignore\"}) with no args (or, only if
+"iru-isolated-skill-executor", model: "haiku", prompt: "Invoke Skill({skill: \"iru-setup-typescript-gitignore\"}) with no args (or, only if
 `on-existing` arrived via Step 0's args, with args \"on-existing: <on-existing>\") — it derives everything else it
 needs (package manager, framework, Playwright, docs tooling) by exploring the repository directly. Report back
 only the action taken: created, updated (merged diff accepted), replaced, or kept as is.", run_in_background:
@@ -483,7 +484,7 @@ Format Steps 1–4's answers as `key: value` lines and invoke via `iru-isolated-
 ```
 Agent({
   description: "Run setup-typescript-github-workflows",
-  subagent_type: "iru-isolated-skill-executor",
+  subagent_type: "iru-isolated-skill-executor", model: "sonnet",
   prompt: "Invoke Skill({skill: \"iru-setup-typescript-github-workflows\", args: \"flavor: <flavor>\\n
     integration-branch: <integration-branch>\\nstable-branch: <stable-branch>\\nnode-version: <node-version>\\n
     package-manager: <package-manager>\\nopen-source: <open-source>\\npublish: <publish, library only>\\n
@@ -520,7 +521,7 @@ scaffold, the Antora docs, and the `.gitignore` from Steps 5–7 are still valid
 ## Step 9 — Run `iru-setup-changelog`
 
 Invoke via `iru-isolated-skill-executor`: `Agent({description: "Run setup-changelog", subagent_type:
-"iru-isolated-skill-executor", prompt: "Invoke Skill({skill: \"iru-setup-changelog\"}) with no args (or, only if
+"iru-isolated-skill-executor", model: "sonnet", prompt: "Invoke Skill({skill: \"iru-setup-changelog\"}) with no args (or, only if
 `on-existing` arrived via Step 0's args, with args \"on-existing: <on-existing>\") — it works entirely from the
 repository's own git tag/GitHub Release history. Report back only the action taken (created, updated with
 missing releases, replaced, or kept as is) and the version range reconstructed.", run_in_background: false})`.
@@ -532,7 +533,7 @@ section sees it already in place.
 ## Step 10 — Run `iru-setup-readme`
 
 Invoke via `iru-isolated-skill-executor`: `Agent({description: "Run setup-readme", subagent_type:
-"iru-isolated-skill-executor", prompt: "Invoke Skill({skill: \"iru-setup-readme\", args: \"sonar: <sonar>\\nci: <ci>\\n
+"iru-isolated-skill-executor", model: "sonnet", prompt: "Invoke Skill({skill: \"iru-setup-readme\", args: \"sonar: <sonar>\\nci: <ci>\\n
 pages: <pages, if resolved>\\non-existing: <on-existing, only if supplied via args>\"}) — with `sonar: none` it suppresses Sonar
 badges/links even if Sonar config exists on disk, with `ci: no` it omits CI badges, and with `pages: no` it
 doesn't link a github.io documentation site; it derives everything else by exploring the repository directly

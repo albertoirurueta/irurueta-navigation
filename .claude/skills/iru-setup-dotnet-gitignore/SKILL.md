@@ -2,6 +2,7 @@
 name: iru-setup-dotnet-gitignore
 description: "Invoked as /iru-setup-dotnet-gitignore, optionally with args mode: new|existing and on-existing: ask|keep|update|replace. Creates or updates the root .gitignore of a plain .NET library, service or CLI repository, never overwriting an existing one without a diff and approval. Windows desktop apps use iru-setup-windows-gitignore."
 model: haiku
+effort: low
 ---
 
 # Setup .NET Gitignore

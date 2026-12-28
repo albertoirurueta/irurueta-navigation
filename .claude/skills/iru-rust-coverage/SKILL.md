@@ -2,6 +2,7 @@
 name: iru-rust-coverage
 description: "/iru-rust-coverage [targets] - measures Rust test coverage with cargo-llvm-cov for a crate or workspace; targets are comma-separated files, directories or module paths. Optional key: value lines: bar (default 80), package, features, filter. Reports line and region % and uncovered ranges; \"coverage not wired\" when the tool is missing."
 model: haiku
+effort: low
 allowed-tools: Read Bash(cargo *) Bash(python3 *) Bash(rustup *) Bash(command -v *) Bash(find *) Bash(grep *) Bash(ls *) Bash(cat *) Bash(test *) Bash(mkdir -p target*) Bash(rm -f target/coverage/*)
 ---
 

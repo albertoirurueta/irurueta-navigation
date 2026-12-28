@@ -2,6 +2,7 @@
 name: iru-swift-code-one-task
 description: "Invoked as /iru-swift-code-one-task <task description> (the task's text with its implementation_plan.md checkbox lines) via Skill. Implements one Swift (Swift Package, swift-argument-parser CLI, or Apple app: iOS, iPadOS, macOS, watchOS, visionOS) plan task and its tests, ticks the checkbox with a group-validation-pending note; no baseline or full gates, which iru-swift-code-one-task-group runs."
 model: sonnet
+effort: medium
 allowed-tools: Read Edit Write Bash(swift *) Bash(xcodebuild *) Bash(xcrun *) Bash(xcodegen *) Bash(tuist *) Bash(git status *) Bash(git diff *) Bash(git log *) Bash(find *) Bash(grep *) Bash(ls *)
 ---
 
@@ -11,7 +12,7 @@ Carry out a single task's implementation, tests, and checkbox update against the
 This is the narrowest execution unit in the `iru-code` pipeline: `iru-swift-code-one-task-group` calls it once per
 task in a bucket (potentially many at once, in parallel agents via `iru-isolated-skill-executor`), then handles
 license headers, DocC, and all test/coverage/quality validation itself, once for the whole bucket, instead of
-repeating that validation here for every single task. It uses a medium model on purpose — the plan already carries
+repeating that validation here for every single task. It uses a medium model and `effort: medium` on purpose — the plan already carries
 the hard reasoning; this skill just executes one task's implementation, against code agreements that live in
 `reference/` rather than being re-derived per task.
 

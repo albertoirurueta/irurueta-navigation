@@ -2,6 +2,7 @@
 name: iru-react-native-code-one-task-group
 description: "Invoked as /iru-react-native-code-one-task-group <bucket text> (group tasks, Parallelizable verdict, code state) via Skill. Implements one React Native (Expo or Metro) task bucket: one baseline, iru-react-native-code-one-task per task (parallel when allowed), then validates once (license, TSDoc, Jest, 80% coverage, lint/tsc, native builds, locked device e2e); finalizes checkboxes."
 model: sonnet
+effort: medium
 allowed-tools: Read Edit Write Bash(npm *) Bash(npx *) Bash(pnpm *) Bash(yarn *) Bash(node -p *) Bash(git status *) Bash(git diff *) Bash(git log *) Bash(git ls-files *) Bash(git rev-parse *) Bash(find *) Bash(grep *) Bash(ls *) Bash(cat *) Bash(date *) Bash(uname *) Bash(lsof *) Bash(xcode-select *) Bash(xcrun *) Bash(adb *) Bash(maestro *) Bash(rsync *) Bash(ln -s *) Bash(mktemp *) Bash(mkdir .integration-test.lock*) Bash(rmdir .integration-test.lock*) Bash(rm -f .integration-test.lock/owner) Skill Agent
 ---
 
@@ -34,7 +35,7 @@ Four things differ from the plain TypeScript group skill, and they shape the val
 4. **The e2e stage needs a device, a build, and Metro — and only one run may hold them.** It always runs last,
    serialized behind the repository-wide lock (Step 0, Step 3.10a).
 
-It uses a medium model on purpose: the plan carries the hard reasoning; this skill drives execution of it.
+It uses a medium model and `effort: medium` on purpose: the plan carries the hard reasoning; this skill drives execution of it.
 
 Agent dispatch: call the catalog agents as `subagent_type: "<agent-name>"` (for example `"iru-gate-runner"`) when installed under `.claude/agents/`, or as `"iru-core:<agent-name>"` when installed as a plugin — use whichever name appears in your available agent types. Every `subagent_type` below is written in the first form.
 
@@ -118,6 +119,7 @@ Don't touch the lock here — it is acquired in Step 3.10a, immediately before t
   Agent({
     description: "Implement <task N> via iru-react-native-code-one-task",
     subagent_type: "iru-isolated-skill-executor",
+    model: "sonnet",
     prompt: "Invoke Skill({skill: \"iru-react-native-code-one-task\", args: \"<the task's full text, including its
       exact implementation_plan.md checkbox line(s) for itself and its sub-tasks, its sub-tasks' own text, and any
       relevant Current code state context>\"}). Report back: the detected toolchain, the files touched grouped as
@@ -165,11 +167,12 @@ Then run, in this order — cheapest first; **3.1–3.9 gate the bucket, 3.10 ru
    one."})`. Respect a skip choice for the rest of the run. Skip if `iru-check-license` isn't installed.
 
 2. **TSDoc**, via `iru-gate-runner`: `Agent({description: "Update TSDoc for task group", subagent_type:
-   "iru-gate-runner", prompt: "Invoke Skill({skill: \"iru-typescript-tsdoc\", args: \"<TS/TSX source files only — no
+   "iru-gate-runner", model: "sonnet", prompt: "Invoke Skill({skill: \"iru-typescript-tsdoc\", args: \"<TS/TSX source files only — no
    tests, no Maestro/Detox flows>\"}) in this React Native app (<expo|metro>). Report back only which exported symbols
    (components and their props interfaces, hooks, native-module facades and specs, utilities, types) were documented
    or completed, and whether the doc-build verification (TypeDoc, if configured) passed or the run was audit-only."})`.
    Fix and re-invoke until any configured doc build passes. Skip if `iru-typescript-tsdoc` isn't installed.
+   The call pins `model: "sonnet"` because the call's model decides, not the audited skill's own `model`.
 
 3. **Scoped unit tests**, via `iru-gate-runner`: `Agent({description: "Run unit tests for task group",
    subagent_type: "iru-gate-runner", prompt: "Invoke Skill({skill: \"iru-typescript-test\", args: \"<the Jest test

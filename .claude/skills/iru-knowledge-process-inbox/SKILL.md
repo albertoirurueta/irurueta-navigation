@@ -2,6 +2,7 @@
 name: iru-knowledge-process-inbox
 description: "/iru-knowledge-process-inbox - files every meeting transcription (timestamped or not, diarized or not) and attachment in knowledge/inbox into knowledge/: a meeting.md per meeting, people files per speaker, an agreement file of numbered checkboxes and one pending file per item, then runs iru-knowledge-compact to dedupe pending tasks and check off agreements whose linked issue/ticket is closed (it asks before deleting or editing). Requires iru-knowledge-setup first. Use when new meeting transcriptions or documents land in knowledge/inbox."
 model: sonnet
+effort: medium
 ---
 
 # Knowledge Process Inbox

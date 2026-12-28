@@ -2,6 +2,7 @@
 name: iru-go-code-quality
 description: "/iru-go-code-quality [file-or-dir,...] runs a Go module's golangci-lint v2, go vet, gofmt -l and govulncheck, and reports issues per tool and rule id; scope only filters the report. Unwired tools are reported as not configured; optional `baseline:` reports only the diff. Report-only: never fixes, formats or edits config."
 model: haiku
+effort: low
 allowed-tools: Read Bash(go *) Bash(golangci-lint *) Bash(govulncheck *) Bash(gofmt *) Bash(goimports *) Bash(python3 *) Bash(command -v *) Bash(git rev-parse *) Bash(git ls-files *) Bash(find *) Bash(grep *) Bash(ls *) Bash(cat *) Bash(head *) Bash(test *) Bash(mkdir -p build*) Bash(rm -f build/iru-go-cq-*)
 ---
 

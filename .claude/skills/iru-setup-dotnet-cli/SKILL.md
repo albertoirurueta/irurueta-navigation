@@ -2,6 +2,7 @@
 name: iru-setup-dotnet-cli
 description: "Invoked as /iru-setup-dotnet-cli with optional key: value args, usually by iru-setup-cli-repository. Scaffolds an agent-friendly .NET 10 / C# command-line tool: slnx solution, framework-free Core, thin System.CommandLine executable with Native AOT, optional Terminal.Gui UI, MSTest tests and DocFX."
 model: sonnet
+effort: low
 allowed-tools: Read Write Edit AskUserQuestion Bash(dotnet *) Bash(docfx *) Bash(curl *) Bash(git *) Bash(gh *) Bash(python3 *) Bash(mkdir *) Bash(find *) Bash(uname *) Agent
 ---
 

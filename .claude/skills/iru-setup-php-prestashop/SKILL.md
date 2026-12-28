@@ -2,6 +2,7 @@
 name: iru-setup-php-prestashop
 description: "Invoked as /iru-setup-php-prestashop with optional key: value args, usually by iru-setup-php-repository. Scaffolds a PrestaShop 8.x/9.x module (or upgrades one): module class, Composer toolchain, PHPUnit, PHPStan, PHP-CS-Fixer, Playwright UI tests, package script and optional Sonar."
 model: sonnet
+effort: low
 allowed-tools: Read Write Edit Glob Grep AskUserQuestion Bash(composer *) Bash(php *) Bash(npm *) Bash(npx *) Bash(vendor/bin/*) Bash(docker *) Bash(git *) Bash(gh *) Bash(bash bin/package.sh*) Bash(chmod +x bin/package.sh) Bash(mkdir *) Bash(ls *) Bash(cat *) Bash(find *) Bash(grep *) Bash(head *) Bash(test *) Bash(command -v *) Bash(date *) Bash(unzip -l *)
 ---
 

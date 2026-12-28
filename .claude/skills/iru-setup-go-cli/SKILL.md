@@ -2,6 +2,7 @@
 name: iru-setup-go-cli
 description: "Invoked as /iru-setup-go-cli with optional key: value args, usually by iru-setup-cli-repository. Scaffolds an agent-friendly Go command-line tool: Cobra CLI, optional Bubble Tea UI, testscript end-to-end tests, golangci-lint, GoReleaser and generated docs, ending with build, test, lint and smoke verification."
 model: sonnet
+effort: low
 allowed-tools: Read Write Edit AskUserQuestion Bash(go *) Bash(gofmt *) Bash(golangci-lint *) Bash(govulncheck *) Bash(gotestsum *) Bash(goreleaser *) Bash(curl *) Bash(git *) Bash(gh repo view *) Bash(python3 *) Bash(jq *) Bash(bash *) Bash(mkdir *) Bash(ls *) Bash(find *) Bash(grep *) Bash(cat *) Bash(test *) Bash(command -v *) Agent
 ---
 

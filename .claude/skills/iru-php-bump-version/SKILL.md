@@ -2,6 +2,7 @@
 name: iru-php-bump-version
 description: "/iru-php-bump-version <new-version> sets a PHP project's version (Laravel, WordPress plugin or theme, PrestaShop module; a plain library uses the git tag so nothing changes) to the literal value given, following the x.y.z-dev convention. Args: sync-files, next-version, dry-run. Reports flavor, old/new version and files touched."
 model: haiku
+effort: low
 allowed-tools: Read Bash(python3 *) Bash(npm version *) Bash(npm install --package-lock-only*) Bash(php -l *) Bash(git ls-files *) Bash(git describe *) Bash(git tag *) Bash(grep *) Bash(find *) Bash(ls *) Bash(cat *) Bash(mkdir *)
 ---
 

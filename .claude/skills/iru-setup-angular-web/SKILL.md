@@ -2,6 +2,7 @@
 name: iru-setup-angular-web
 description: "Invoked as /iru-setup-angular-web with optional key: value args, usually by iru-setup-typescript-repository. Scaffolds an Angular web app with ng new, then wires Vitest with an 80% coverage gate, ESLint, Prettier, Stylelint, Playwright UI tests with accessibility checks, Compodoc, optional Storybook and Sonar."
 model: sonnet
+effort: low
 ---
 
 # Setup Angular Web

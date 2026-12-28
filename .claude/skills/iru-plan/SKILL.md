@@ -2,13 +2,14 @@
 name: iru-plan
 description: "/iru-plan <ticket-id> (GitHub issue id or Jira key, auto-detected) or /iru-plan plus a description of the work. Writes implementation_plan.md at the repository root: runs iru-explore first (unless already done this conversation), records the Source ticket and a Base branch line when known, and groups tasks into dependency-aware groups marked parallelizable or not, each task tagged with the language/framework key of an installed iru-<key>-code-one-task skill. Adds an acceptance-criteria coverage table and persists unanswerable questions as [NEEDS CLARIFICATION] markers that iru-code gates on. If a plan already exists, asks whether to resume, regenerate, or update preserving completed tasks. Use when the user wants a reviewable step-by-step plan before code changes begin."
 model: opus
+effort: high
 ---
 
 # Plan
 
 Produce a concrete, step-by-step implementation plan for a task — grounded in the real state of the codebase —
 and write it to `implementation_plan.md` at the repository root. This skill does not modify source code; its
-only output artifact is the plan file itself. It uses a complex model on purpose: every downstream skill in the
+only output artifact is the plan file itself. It uses a complex model (`opus`) and `effort: high` on purpose: every downstream skill in the
 `iru-code` pipeline assumes the hard reasoning already happened here, so planning mistakes are the most expensive ones
 to make in the whole pipeline.
 
@@ -250,6 +251,10 @@ all if the user chose to skip planning). Structure it as:
    `Base branch: develop`. A later `/iru-pr-description` run in a separate session reads this line to describe
    and target the pull request against the same base the work was branched from, instead of falling back to the
    repository's default branch. Omit the line when the base isn't known — don't guess one.
+   Record the evidence answer as its own line too: `Evidence: none` (the user declined), `Evidence: <types>; target:
+   <pr|ticket|both>` (e.g. `Evidence: screenshot,curl; target: both`), or `Evidence: not asked`. Write the first two only
+   when `iru-issue` or the user supplied the answer (see `iru-evidence`); otherwise write `Evidence: not asked`, which is
+   also how an absent line is read.
    End the Task summary with an `Open clarifications:` entry: one line per unresolved marker from Step 4 (the
    marker repeated verbatim, followed by the task it blocks), or the single line `Open clarifications: none`. The
    entry is mandatory even when nothing is open, so a reader can tell "none" from "forgotten".
@@ -259,17 +264,38 @@ all if the user chose to skip planning). Structure it as:
    ```
    ## Acceptance criteria coverage
 
-   | # | Criterion | Covered by tasks |
-   |---|---|---|
-   | 1 | "<criterion quoted from the ticket>" | Task 2, Task 3.1 |
-   | 2 | derived: <verifiable statement> | Task 4 |
+   | # | Criterion | Verification method | Covered by tasks | Evidence |
+   |---|---|---|---|---|
+   | 1 | "<criterion quoted from the ticket>" | unit test `FooTest` | Task 2, Task 3.1 | text |
+   | 2 | derived: <verifiable statement> | Playwright UI test | Task 4 | screenshot |
+   | 3 | "AC-DOC. Functional documentation: ..." | `/iru-update-docs` | Task 9 | none |
    ```
+
+   The **Evidence** column (last, after the four columns above) is the default evidence type for the row, from its
+   verification method: `ui-browser`, `ui-simulator` and `form-input` screenshot; `api` curl; `cli` cli; `automated-test`,
+   `data` and `performance` text; `manual` and `AC-DOC` none (the user may change it when `iru-issue` asks). Evidence is
+   only captured when the `Evidence:` line of the Task summary opts in.
 
    List every acceptance criterion the ticket states, quoted, one row each. When the ticket states none (or the
    task came from a free-form description), derive 2–6 verifiable statements from the request and label each one
    `derived:`. Every row must name at least one task; a criterion that no task covers is a planning error — fix it
    by adding a task, or, when the gap is an open question, by placing a `[NEEDS CLARIFICATION: …]` marker on the
    row's closest task and naming that task. Keep the section up to date if the plan is edited later.
+
+   The **Verification method** column names how each criterion is proved and the **Covered by tasks** column names the
+   task that implements it or runs that verification: unit or integration tests; Playwright (web) or simulator (mobile)
+   UI tests; `curl` checks written either as integration tests or as documented commands the task runs and records;
+   form-validation tests for input rules. A criterion that only a person can judge says `manual: <what to check>`.
+   `AC-DOC` (the functional-documentation criterion of a functional definition, see `reference/functional-definition-template.md`)
+   maps to the plan's final documentation task: its text carries the documentation target, the pages and the content
+   kinds from the `AC-DOC` block, and it runs `/iru-update-docs`. When the `AC-DOC` block is declined, the row's method
+   reads `not required` (with the stated reason) and the final documentation task still runs `/iru-update-docs`. A
+   ticket without `AC-DOC` is planned as before: no extra row, and the method column is filled the same way.
+   If any task creates or changes a query, an index or a schema, add a `## Database changes` note right after the
+   Acceptance criteria coverage section listing: the change units to be created (tool and location), the indices and
+   columns, the expand/contract phase of each (expand: before the deploy; contract: after), and the deploy order,
+   written as "apply before deploy: update the database model before deploying the new code". Omit the note when nothing in the plan touches the
+   database.
 3. **Current code state** — a brief summary of the relevant existing architecture/classes/files as found during
    exploration: what exists today, how it is structured, and where the change needs to land. Reference concrete
    file paths and class/method names from the actual repository, not vague descriptions.
@@ -292,6 +318,12 @@ all if the user chose to skip planning). Structure it as:
      ```
      The `iru-code-one-task-group` skill (and its language-specific delegates) check these boxes off as it completes
      each one — every task/sub-task line needs its own `[ ]`, never a shared checkbox.
+   - **Database work** (read `reference/query-and-index-review.md` of `iru-database-query-review`, or the copy shipped
+     in the skill that implements the task, for what counts): a task that adds or changes a query gets a sub-task
+     "Review query plan and indices (`iru-database-query-review`)"; an index the review may need gets its own
+     sub-task "Add the index as a change unit of <migration tool from `iru-explore`'s `Schema migrations:` line>" (or
+     "write the `CREATE INDEX` to `database-report.md` as manual" when the tool is `none`). Keep those sub-tasks in
+     the same group, after the task that writes the query.
    - Order tasks within a group so each is buildable/testable on top of the previous one where a real ordering
      dependency exists within the group; across groups, ordering already comes from Step 5.
    - Call out verification steps explicitly where this repository's conventions require them (e.g. "update

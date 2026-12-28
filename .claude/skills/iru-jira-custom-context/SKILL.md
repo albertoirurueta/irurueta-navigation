@@ -2,6 +2,7 @@
 name: iru-jira-custom-context
 description: "Invoked as `Skill({skill: \"iru-jira-custom-context\", args: \"<task purpose>\"})` by `iru-create-jira-ticket` (also runnable as `/iru-jira-custom-context`). Customization point for organization-specific Jira context (custom fields, team, customer, environment, classification); ships with one open-ended question and is meant to be edited in place."
 model: sonnet
+effort: low
 ---
 
 # Jira Custom Context

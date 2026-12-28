@@ -2,6 +2,7 @@
 name: iru-setup-kmp-app
 description: "Invoke as `/iru-setup-kmp-app`, optionally with `args` (key: value lines such as `ui`, `app-name`, `application-id`, `bundle-id`, `distribution`, `on-existing`); normally called by `iru-setup-kmp-repository`. Scaffolds a Kotlin Multiplatform Android + iOS app (Gradle KTS, `shared/`, `androidApp/`, XcodeGen `iosApp/`) with quality tooling, UI test wiring and sample tests."
 model: sonnet
+effort: low
 allowed-tools: Read Write Edit AskUserQuestion Bash(./gradlew *) Bash(curl *) Bash(git *) Bash(gh *) Bash(xcodegen *) Bash(xcodebuild *) Bash(xcrun *) Bash(swiftlint *) Bash(python3 *) Bash(chmod *) Bash(mkdir *) Bash(/usr/libexec/java_home *) Agent
 ---
 

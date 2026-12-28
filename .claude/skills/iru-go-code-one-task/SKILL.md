@@ -2,6 +2,7 @@
 name: iru-go-code-one-task
 description: "Invoked as /iru-go-code-one-task <task description> (the task's text with its implementation_plan.md checkbox lines) via Skill. Implements one Go module (Cobra CLI, optional Bubble Tea UI, library or service) plan task and its tests, compile-checks, ticks the checkbox with a group-validation-pending note; no baseline or full gates, which iru-go-code-one-task-group runs."
 model: sonnet
+effort: medium
 allowed-tools: Read Edit Write Bash(go build *) Bash(go vet *) Bash(go version) Bash(go env *) Bash(go list *) Bash(go doc *) Bash(go mod tidy*) Bash(go get *) Bash(go generate *) Bash(gofmt *) Bash(goimports *) Bash(golangci-lint fmt *) Bash(command -v *) Bash(git status *) Bash(git diff *) Bash(git log *) Bash(find *) Bash(grep *) Bash(ls *) Bash(cat *)
 ---
 
@@ -10,8 +11,7 @@ allowed-tools: Read Edit Write Bash(go build *) Bash(go vet *) Bash(go version) 
 Carry out a single task's implementation, tests, and checkbox update in a Go module — nothing else. This is the
 narrowest execution unit for a `go` task in the `iru-code` pipeline: `iru-go-code-one-task-group` calls it once per
 task in a bucket (potentially many at once, in parallel agents), then handles license headers, doc-comment auditing,
-tests, coverage, the race detector, golangci-lint and govulncheck itself, once for the whole bucket. It uses a medium
-model on purpose — the plan carries the hard reasoning; this skill executes one task against code agreements that live
+tests, coverage, the race detector, golangci-lint and govulncheck itself, once for the whole bucket. It uses a medium model and `effort: medium` on purpose — the plan carries the hard reasoning; this skill executes one task against code agreements that live
 in `reference/`.
 
 Two things shape how a Go task is done here:

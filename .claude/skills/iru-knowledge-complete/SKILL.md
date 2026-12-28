@@ -2,6 +2,7 @@
 name: iru-knowledge-complete
 description: "/iru-knowledge-complete <task-id> (or no argument to be asked for the id). Marks one pending task done: deletes knowledge/pending/pending-<task-id>.md and checks off the matching numbered item in its knowledge/agreements/agreement-<timestamp>.md. Use when a task or agreement produced by iru-knowledge-process-inbox is actually completed, instead of hand-editing those files."
 model: haiku
+effort: low
 ---
 
 # Knowledge Complete

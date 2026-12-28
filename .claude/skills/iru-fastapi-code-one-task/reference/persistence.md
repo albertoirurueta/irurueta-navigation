@@ -128,3 +128,9 @@ class Book(Base):
   line. If a merge is unavoidable, `alembic merge` — a plan-level decision to report.
 - Migrations run once per release as a separate step (Compose one-shot `migrate` service, Kubernetes Job), never
   in the app's lifespan, CMD, or on every replica.
+- **A task that adds or changes a query reads `query-and-index-review.md`** (log the emitted SQL with `echo=True`
+  in a test engine, explain it, decide on an index). An index is a new revision: `op.create_index("ix_<table>_<cols>",
+  "<table>", [...])` in `upgrade()` and `op.drop_index(...)` in `downgrade()`, guarded with `if_not_exists=True` /
+  `if_exists=True`; on a large PostgreSQL table use `postgresql_concurrently=True` inside
+  `with op.get_context().autocommit_block():`. An `Index(...)` in `__table_args__` documents the index only; never
+  `create_all()` or `SQLModel.metadata.create_all` outside throwaway tests.

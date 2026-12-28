@@ -2,6 +2,7 @@
 name: iru-rust-code-one-task-group
 description: "Invoked as /iru-rust-code-one-task-group <bucket text> (group tasks, Parallelizable verdict, code state) via Skill. Implements one Rust task bucket: one baseline, iru-rust-code-one-task per task (parallel when allowed), then validates once (license, rustdoc, tests, 80% coverage, clippy/deny, locked container tests); finalizes checkboxes."
 model: sonnet
+effort: medium
 allowed-tools: Read Edit Write Bash(cargo *) Bash(rustup show *) Bash(rustup target list *) Bash(uname *) Bash(docker info *) Bash(command -v *) Bash(git status *) Bash(git diff *) Bash(git log *) Bash(git rev-parse *) Bash(find *) Bash(grep *) Bash(ls *) Bash(cat *) Bash(date *) Bash(mkdir .integration-test.lock*) Bash(rmdir .integration-test.lock*) Bash(rm -f .integration-test.lock/owner) Skill Agent
 ---
 
@@ -27,7 +28,7 @@ Three things shape the validation order:
    fixed ports — they run in the normal test stages, in parallel. Tests marked `#[ignore = "…"]` that start Docker
    (testcontainers-rs) or touch a shared service run last, once, behind the repository-wide lock.
 
-It uses a medium model on purpose: the plan carries the hard reasoning; this skill drives execution of it.
+It uses a medium model and `effort: medium` on purpose: the plan carries the hard reasoning; this skill drives execution of it.
 
 Agent dispatch: call the catalog agents as `subagent_type: "<agent-name>"` (for example `"iru-gate-runner"`) when installed under `.claude/agents/`, or as `"iru-core:<agent-name>"` when installed as a plugin — use whichever name appears in your available agent types. Every `subagent_type` below is written in the first form.
 
@@ -99,6 +100,7 @@ Record it as the bucket's baseline — empty if every file is new. Step 3.6 diff
   Agent({
     description: "Implement <task N> via iru-rust-code-one-task",
     subagent_type: "iru-isolated-skill-executor",
+    model: "sonnet",
     prompt: "Invoke Skill({skill: \"iru-rust-code-one-task\", args: \"<the task's full text, including its exact
       implementation_plan.md checkbox line(s) for itself and its sub-tasks, its sub-tasks' own text, and any relevant
       Current code state context>\"}). Report back: the shape detected, the packages and files touched, the tests
@@ -144,7 +146,7 @@ files, and manifests separately. Then run, in this order — **3.1–3.6 gate th
    `iru-check-license` isn't installed.
 
 2. **Rustdoc**, via `iru-gate-runner`: `Agent({description: "Update rustdoc for task group", subagent_type:
-   "iru-gate-runner", prompt: "Invoke Skill({skill: \"iru-rust-rustdoc\", args: \"<production .rs files (or item
+   "iru-gate-runner", model: "sonnet", prompt: "Invoke Skill({skill: \"iru-rust-rustdoc\", args: \"<production .rs files (or item
    paths) this bucket added or modified, comma-separated — no tests/, no xtask unless the bucket changed it>\"}).
    Report back only which items were documented/completed and in which files, and whether `cargo doc --no-deps`
    with RUSTDOCFLAGS=\"-D warnings\" and `cargo test --doc` passed."})`. Fix and re-invoke until both pass. Skip if
@@ -153,6 +155,7 @@ files, and manifests separately. Then run, in this order — **3.1–3.6 gate th
    commits generated CLI docs** (Step 1), regenerate them once via `iru-gate-runner` (`cargo xtask <docs command>`,
    reporting only which generated files changed) and include those files in the bucket's diff — never hand-edit
    them. A lot of backfilling here means the per-task skill was bypassed.
+   The call pins `model: "sonnet"` because the call's model decides, not the audited skill's own `model`.
 
 3. **Scoped tests**, via `iru-gate-runner`: `Agent({description: "Run scoped tests for task group", subagent_type:
    "iru-gate-runner", prompt: "Invoke Skill({skill: \"iru-rust-test\", args: \"<test-name filters covering every

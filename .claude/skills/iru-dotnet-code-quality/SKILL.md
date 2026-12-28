@@ -2,6 +2,7 @@
 name: iru-dotnet-code-quality
 description: "/iru-dotnet-code-quality [path-or-class] runs a .NET solution's Roslyn analyzers (StyleCop, NetAnalyzers CA rules, MSTest) via a clean dotnet build with per-project SARIF logs and reports issues by tool, file, line and rule; the argument only filters the report. Windows-desktop aware; optional `baseline:` line reports only new issues."
 model: haiku
+effort: low
 ---
 
 # .NET Quality

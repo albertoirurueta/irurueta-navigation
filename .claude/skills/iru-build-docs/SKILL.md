@@ -2,6 +2,7 @@
 name: iru-build-docs
 description: "Invoke as `/iru-build-docs`. Builds a repository's existing Antora documentation site, setting it up first via `iru-setup-antora` if missing. No code exploration and no page edits (that is `iru-update-docs`). Use when the user just wants the docs built or verified, or the built HTML."
 model: haiku
+effort: low
 ---
 
 # Build Docs

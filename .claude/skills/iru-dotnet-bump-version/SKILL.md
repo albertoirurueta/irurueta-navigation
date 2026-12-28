@@ -2,6 +2,7 @@
 name: iru-dotnet-bump-version
 description: "/iru-dotnet-bump-version <new-version> sets a .NET project's version (library, service or Windows desktop app) to the literal value given: Version/VersionPrefix+VersionSuffix in Directory.Build.props or the non-test csproj files, plus the four-part MSIX Identity version. Args: sync-files, next-version, dry-run. Reports old/new values and files touched."
 model: haiku
+effort: low
 allowed-tools: Read Bash(python3 *) Bash(dotnet msbuild *) Bash(git ls-files *) Bash(git describe *) Bash(git tag *) Bash(git diff *) Bash(grep *) Bash(find *) Bash(ls *) Bash(cat *) Bash(mkdir *)
 ---
 

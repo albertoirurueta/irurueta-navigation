@@ -2,6 +2,7 @@
 name: iru-setup-changelog
 description: "Invoked as /iru-setup-changelog, optionally with an args line on-existing: ask|keep|update|replace. Backfills a root CHANGELOG.md in Keep a Changelog format from the repository's git tags and GitHub Releases; if a changelog exists it asks Keep, Update (append missing releases) or Replace."
 model: sonnet
+effort: low
 ---
 
 # Setup Changelog

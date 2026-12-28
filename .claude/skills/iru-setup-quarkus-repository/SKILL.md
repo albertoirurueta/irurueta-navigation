@@ -2,6 +2,7 @@
 name: iru-setup-quarkus-repository
 description: "Invoke as /iru-setup-quarkus-repository, optionally with args (key: value lines: language, build-tool, layout, java-version, mode, open-source, visibility, ci, ci-tests, pages, distribution, sonar, branches, on-existing, identity keys) to skip matching questions. End-to-end bootstrap of a Quarkus service repository (Java or Kotlin, Maven or Gradle, single or hexagonal): asks the shared inputs once, then runs iru-setup-quarkus-service, iru-setup-antora, iru-setup-java-gitignore, iru-setup-quarkus-github-workflows, iru-setup-changelog and iru-setup-readme in order. Use to bootstrap or catch up a Quarkus repository in one pass."
 model: sonnet
+effort: low
 ---
 
 # Setup Quarkus Repository
@@ -170,7 +171,7 @@ sub-skill asks them; omit identity keys in `mode: existing`) and invoke:
 ```
 Agent({
   description: "Run setup-quarkus-service",
-  subagent_type: "iru-isolated-skill-executor",
+  subagent_type: "iru-isolated-skill-executor", model: "sonnet",
   prompt: "Invoke Skill({skill: \"iru-setup-quarkus-service\", args: \"mode: <mode>\\ngroup-id: <group-id>\\n
     artifact-id: <artifact-id>\\npackage: <base-package>\\ndescription: <description>\\n
     developer-name: <developer-name>\\ndeveloper-email: <developer-email>\\norganization-url: <organization-url>\\n
@@ -195,7 +196,7 @@ skill too — there's nothing to build docs or CI around. A **Keep as is** on an
 
 ## Step 4 — Run `iru-setup-antora`
 
-`Agent({description: "Run setup-antora", subagent_type: "iru-isolated-skill-executor", prompt: "Invoke
+`Agent({description: "Run setup-antora", subagent_type: "iru-isolated-skill-executor", model: "sonnet", prompt: "Invoke
 Skill({skill: \"iru-setup-antora\"}) with no args (or, only if Step 0's args carried it, args \"on-existing:
 <on-existing>\") — it derives the component name, title, and version from the repository (pom.xml, or
 gradle.properties/settings.gradle.kts for a Gradle build, and README). Report back: scratch or update, the action
@@ -208,7 +209,7 @@ build instead of a gap to report.
 
 ## Step 5 — Run `iru-setup-java-gitignore`
 
-`Agent({description: "Run setup-java-gitignore", subagent_type: "iru-isolated-skill-executor", prompt: "Invoke
+`Agent({description: "Run setup-java-gitignore", subagent_type: "iru-isolated-skill-executor", model: "haiku", prompt: "Invoke
 Skill({skill: \"iru-setup-java-gitignore\"}) with no args (or, only if Step 0's args carried it, args \"on-existing:
 <on-existing>\" — the only key it accepts), deriving everything from the repository. Report back only whether
 .gitignore was created, updated, replaced, or kept as is, and which categories of entries it added.",
@@ -230,7 +231,7 @@ Otherwise:
 ```
 Agent({
   description: "Run setup-quarkus-github-workflows",
-  subagent_type: "iru-isolated-skill-executor",
+  subagent_type: "iru-isolated-skill-executor", model: "sonnet",
   prompt: "Invoke Skill({skill: \"iru-setup-quarkus-github-workflows\", args: \"integration-branch: <integration-branch>\\n
     stable-branch: <stable-branch>\\njava-version: <java-version>\\nopen-source: <open-source>\\n
     visibility: <visibility>\\nci-tests: <ci-tests>\\npages: <pages>\\ndistribution: <distribution>\\n
@@ -251,7 +252,7 @@ it in Step 9; the build, docs, and `.gitignore` from Steps 3–5 stand on their 
 
 ## Step 7 — Run `iru-setup-changelog`
 
-`Agent({description: "Run setup-changelog", subagent_type: "iru-isolated-skill-executor", prompt: "Invoke
+`Agent({description: "Run setup-changelog", subagent_type: "iru-isolated-skill-executor", model: "sonnet", prompt: "Invoke
 Skill({skill: \"iru-setup-changelog\"}) with no args (or, only if Step 0's args carried it, args \"on-existing:
 <on-existing>\"), working from the repository's own git tag/GitHub Release history. Report back only whether
 CHANGELOG.md was created (and the version range reconstructed), updated (releases appended), replaced, or kept as
@@ -261,7 +262,7 @@ per its own question.
 
 ## Step 8 — Run `iru-setup-readme`
 
-`Agent({description: "Run setup-readme", subagent_type: "iru-isolated-skill-executor", prompt: "Invoke
+`Agent({description: "Run setup-readme", subagent_type: "iru-isolated-skill-executor", model: "sonnet", prompt: "Invoke
 Skill({skill: \"iru-setup-readme\", args: \"sonar: <sonar>\\nci: <ci>\\npages: <pages, or no when ci: no>\\n
 on-existing: <on-existing, only if supplied via args>\"}) — sonar: none suppresses Sonar badges/links, ci: no omits
 CI badges, pages: no avoids a github.io docs link — deriving everything else from the repository (the build files,

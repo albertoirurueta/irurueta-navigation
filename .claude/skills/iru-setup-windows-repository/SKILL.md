@@ -2,6 +2,7 @@
 name: iru-setup-windows-repository
 description: "/iru-setup-windows-repository [args] bootstraps a Windows desktop app repository on .NET 10 end to end, WPF, WinUI 3 or Windows Forms (MVVM or MVC): collects ui, architecture, identity and the shared pipeline parameters once (with Actions-minutes, Windows-multiplier, Sonar and Pages cost notes), then runs iru-setup-windows-app, iru-setup-antora, iru-setup-windows-gitignore, iru-setup-windows-github-workflows (skipped when ci: no), iru-setup-changelog and iru-setup-readme via iru-isolated-skill-executor. Announces from-scratch vs update; key: value args pre-resolve answers. Use to bootstrap or catch up a Windows app repository in one pass."
 model: sonnet
+effort: low
 ---
 
 # Setup Windows Repository
@@ -263,7 +264,7 @@ file group, Update / Keep as is / Replace / Stop itself (unless `on-existing` de
 ```
 Agent({
   description: "Run iru-setup-windows-app",
-  subagent_type: "iru-isolated-skill-executor",
+  subagent_type: "iru-isolated-skill-executor", model: "sonnet",
   prompt: "Invoke Skill({skill: \"iru-setup-windows-app\", args: \"ui: <ui>\\narchitecture: <architecture>\\n
     app-name: <app-name>\\ndisplay-name: <display-name>\\nroot-namespace: <..., only if supplied>\\n
     publisher: <..., if resolved>\\npublisher-display-name: <..., if resolved>\\npackage-name: <..., if resolved>\\n
@@ -292,7 +293,7 @@ Warn the user before launching: the first restore downloads every NuGet package 
 
 ## Step 5 — Run `iru-setup-antora`
 
-`Agent({description: "Run iru-setup-antora", subagent_type: "iru-isolated-skill-executor", prompt: "Invoke
+`Agent({description: "Run iru-setup-antora", subagent_type: "iru-isolated-skill-executor", model: "sonnet", prompt: "Invoke
 Skill({skill: \"iru-setup-antora\"}) with no args (or, only if `on-existing` arrived via this orchestrator's own args,
 args: \"on-existing: <on-existing>\" — the only key it accepts) — it derives the component name, title, and version
 itself (the solution name; <Version> in Directory.Build.props with the -dev suffix stripped), and asks Update / Keep /
@@ -305,7 +306,7 @@ defaults).
 
 ## Step 6 — Run `iru-setup-windows-gitignore`
 
-`Agent({description: "Run iru-setup-windows-gitignore", subagent_type: "iru-isolated-skill-executor", prompt: "Invoke
+`Agent({description: "Run iru-setup-windows-gitignore", subagent_type: "iru-isolated-skill-executor", model: "haiku", prompt: "Invoke
 Skill({skill: \"iru-setup-windows-gitignore\"}) with no args (or, only if `on-existing` arrived via this
 orchestrator's own args, args: \"on-existing: <on-existing>\") — it detects MSIX packaging and docfx.json itself.
 Report back only the action taken on the root .gitignore (created / updated / replaced / kept as is) and the result
@@ -326,7 +327,7 @@ Otherwise:
 ```
 Agent({
   description: "Run iru-setup-windows-github-workflows",
-  subagent_type: "iru-isolated-skill-executor",
+  subagent_type: "iru-isolated-skill-executor", model: "sonnet",
   prompt: "Invoke Skill({skill: \"iru-setup-windows-github-workflows\", args: \"branching: <branching>\\n
     integration-branch: <integration-branch, gitflow only>\\nstable-branch: <stable-branch>\\n
     ci-tests: <ci-tests>\\nopen-source: <open-source>\\nvisibility: <visibility>\\npages: <pages>\\n
@@ -349,7 +350,7 @@ stands on its own.
 
 ## Step 8 — Run `iru-setup-changelog`
 
-`Agent({description: "Run iru-setup-changelog", subagent_type: "iru-isolated-skill-executor", prompt: "Invoke
+`Agent({description: "Run iru-setup-changelog", subagent_type: "iru-isolated-skill-executor", model: "sonnet", prompt: "Invoke
 Skill({skill: \"iru-setup-changelog\"}) with no args (or args: \"on-existing: <on-existing>\" only if it arrived via
 this orchestrator's own args), working from the repository's own tag/release history. Report back only the action
 taken on CHANGELOG.md (created — with the version range reconstructed — / updated / replaced / kept as is).",
@@ -358,7 +359,7 @@ sees it.
 
 ## Step 9 — Run `iru-setup-readme`
 
-`Agent({description: "Run iru-setup-readme", subagent_type: "iru-isolated-skill-executor", prompt: "Invoke
+`Agent({description: "Run iru-setup-readme", subagent_type: "iru-isolated-skill-executor", model: "sonnet", prompt: "Invoke
 Skill({skill: \"iru-setup-readme\", args: \"sonar: <sonar>\\nci: <ci>\\npages: <pages; no when ci is no>\\n
 on-existing: <..., only if supplied via args>\"}) — those are the only keys it accepts — deriving everything else
 from the repository (the .slnx, Directory.Build.props, the app project's UseWPF/UseWinUI/UseWindowsForms flag, the

@@ -2,6 +2,7 @@
 name: iru-swift-bump-version
 description: "/iru-swift-bump-version <new-version> - sets a Swift package, command-line tool or Apple app version to the exact value given: the CLI version literal, a SwiftPM library's tag-mirroring files, or an app's MARKETING_VERSION and build number. Optional args: sync-files, dry-run, kind: library|app|cli. Reports old/new values and files touched."
 model: haiku
+effort: low
 ---
 
 # Swift Bump Version

@@ -2,6 +2,7 @@
 name: iru-setup-ionic-app
 description: "Invoked as /iru-setup-ionic-app with optional key: value args, usually by iru-setup-typescript-repository. Scaffolds an Ionic (Angular or React) hybrid app with the Ionic CLI, then adds Vitest coverage, ESLint, Prettier, Playwright UI tests with accessibility checks, a Maestro flow and optional Sonar."
 model: sonnet
+effort: low
 ---
 
 # Setup Ionic App

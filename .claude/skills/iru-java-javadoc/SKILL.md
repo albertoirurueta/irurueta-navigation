@@ -2,6 +2,7 @@
 name: iru-java-javadoc
 description: "/iru-java-javadoc [ClassName1,ClassName2,... or file paths] audits Java classes for complete Javadoc (types, fields, constructors, methods, nested types, package-info.java), generates the missing Javadoc, and runs the project's Javadoc build. No argument means uncommitted and branch-only changes. Maven projects; follows the project's own conventions."
 model: sonnet
+effort: low
 ---
 
 # Java Javadoc

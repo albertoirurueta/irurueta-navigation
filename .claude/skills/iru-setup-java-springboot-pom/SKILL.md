@@ -2,6 +2,7 @@
 name: iru-setup-java-springboot-pom
 description: "Invoked as `/iru-setup-java-springboot-pom` (args: `stack-file`, `initializr-pom`, `mode`, `on-existing`), normally by `iru-setup-java-springboot`. Generates the multi-module build of a hexagonal Spring Boot service from the manifest: a Maven reactor (Java or Kotlin) or a Gradle Kotlin DSL build with convention plugins (Kotlin)."
 model: sonnet
+effort: low
 ---
 
 # Setup Java Spring Boot Poms

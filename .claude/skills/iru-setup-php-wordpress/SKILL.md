@@ -2,6 +2,7 @@
 name: iru-setup-php-wordpress
 description: "Invoked as /iru-setup-php-wordpress with optional key: value args (flavor: plugin|theme), usually by iru-setup-php-repository. Scaffolds a WordPress plugin or block theme (or upgrades one): Composer toolchain, PHPCS, PHPStan, Brain Monkey and wp-env tests, Playwright UI tests, and optional Sonar."
 model: sonnet
+effort: low
 allowed-tools: Read Write Edit AskUserQuestion Bash(composer *) Bash(php *) Bash(vendor/bin/*) Bash(npm *) Bash(npx *) Bash(docker *) Bash(curl *) Bash(git remote *) Bash(git branch *) Bash(gh repo view *) Bash(command -v *) Bash(find *) Bash(grep *) Bash(ls *) Bash(cat *) Bash(date *) Bash(basename *) Bash(mkdir *) Bash(rmdir .integration-test.lock*) Bash(rm -f .integration-test.lock/owner) Bash(python3 *)
 ---
 

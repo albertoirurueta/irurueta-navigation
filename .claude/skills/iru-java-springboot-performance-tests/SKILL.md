@@ -2,6 +2,7 @@
 name: iru-java-springboot-performance-tests
 description: "Invoke as `/iru-java-springboot-performance-tests`, or with a `stack-file:` arg from another skill. Generates Apache JMeter load tests for a Spring Boot service in a standalone `performance/` project (baseline, saturation and ramp profiles) covering the main happy-path use cases, recording response times plus server CPU and memory per concurrency level. Use when a service has real endpoints and load behavior is the question."
 model: sonnet
+effort: medium
 ---
 
 # Java Spring Boot Performance Tests

@@ -2,6 +2,7 @@
 name: iru-setup-python-django
 description: "Invoked as /iru-setup-python-django with optional key: value args, usually by iru-setup-python-repository. Scaffolds a Django project with uv (or upgrades one): split settings, custom user, sample app with DRF or Ninja, pytest-django, Ruff, mypy, Sphinx, Dockerfile, Playwright-based UI tier and optional Sonar."
 model: sonnet
+effort: low
 allowed-tools: Read Write Edit AskUserQuestion Bash(uv *) Bash(uvx *) Bash(python3 *) Bash(docker *) Bash(curl *) Bash(git *) Bash(gh repo view *) Bash(mktemp *) Bash(mv *) Bash(cp *) Bash(rm *) Bash(mkdir *) Bash(ls *) Bash(find *) Bash(grep *) Bash(cat *) Bash(test *) Bash(command -v *) Bash(head *) Bash(sleep *)
 ---
 

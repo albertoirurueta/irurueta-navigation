@@ -2,6 +2,7 @@
 name: iru-setup-python-repository
 description: "Invoke as /iru-setup-python-repository, optionally with args (key: value lines: flavor fastapi|django, mode, open-source, visibility, ci, ci-tests, pages, distribution, sonar, python-version, database, orm, api, accessibility, branches, on-existing, identity keys) to skip matching questions. End-to-end bootstrap of a FastAPI or Django repository: asks the shared inputs once, then runs the flavor scaffold, iru-setup-antora, iru-setup-python-gitignore, iru-setup-python-github-workflows, iru-setup-changelog and iru-setup-readme in order. Use to bootstrap or catch up a Python web repository in one pass."
 model: sonnet
+effort: low
 ---
 
 # Setup Python Repository
@@ -305,7 +306,7 @@ inventing one. Always include `mode`, `visibility`, and `ci`; add the flavor-onl
 ```
 Agent({
   description: "Run setup-python-fastapi",
-  subagent_type: "iru-isolated-skill-executor",
+  subagent_type: "iru-isolated-skill-executor", model: "sonnet",
   prompt: "Invoke Skill({skill: \"iru-setup-python-fastapi\", args: \"name: <name>\\npackage: <package>\\n
     description: <description>\\nlicense: <license>\\ndeveloper-name: <developer-name>\\n
     developer-email: <developer-email>\\norganization-url: <organization-url>\\npython-version: <python-version>\\n
@@ -339,7 +340,7 @@ pipeline.
 
 ## Step 6 — Run `iru-setup-antora`
 
-`Agent({description: "Run setup-antora", subagent_type: "iru-isolated-skill-executor", prompt: "Invoke Skill({skill:
+`Agent({description: "Run setup-antora", subagent_type: "iru-isolated-skill-executor", model: "sonnet", prompt: "Invoke Skill({skill:
 \"iru-setup-antora\"}) with no args (or, only if Step 0's args carried it, args \"on-existing: <on-existing>\") — it
 derives the component name, title, and version from the repository (pyproject.toml [project], README). The Sphinx
 API docs sources under docs/api/ belong to the scaffold — never move, overwrite, or delete them; the Antora site
@@ -357,7 +358,7 @@ in Step 11 if it doesn't.
 
 ## Step 7 — Run `iru-setup-python-gitignore`
 
-`Agent({description: "Run setup-python-gitignore", subagent_type: "iru-isolated-skill-executor", prompt: "Invoke
+`Agent({description: "Run setup-python-gitignore", subagent_type: "iru-isolated-skill-executor", model: "haiku", prompt: "Invoke
 Skill({skill: \"iru-setup-python-gitignore\"}) with no args (or, only if Step 0's args carried it, args
 \"on-existing: <on-existing>\" — filter against its own Step 0 and drop anything else), deriving the flavor and
 tooling from the repository. Let every AskUserQuestion through. Report back only whether .gitignore was created,
@@ -380,7 +381,7 @@ Otherwise (filtering the keys against that skill's own Step 0 exactly as in Step
 ```
 Agent({
   description: "Run setup-python-github-workflows",
-  subagent_type: "iru-isolated-skill-executor",
+  subagent_type: "iru-isolated-skill-executor", model: "sonnet",
   prompt: "Invoke Skill({skill: \"iru-setup-python-github-workflows\", args: \"flavor: <flavor>\\n
     integration-branch: <integration-branch>\\nstable-branch: <stable-branch>\\npython-version: <python-version>\\n
     database: <database>\\napi: <api, django only>\\nopen-source: <open-source>\\nvisibility: <visibility>\\n
@@ -402,7 +403,7 @@ stand on their own.
 
 ## Step 9 — Run `iru-setup-changelog`
 
-`Agent({description: "Run setup-changelog", subagent_type: "iru-isolated-skill-executor", prompt: "Invoke
+`Agent({description: "Run setup-changelog", subagent_type: "iru-isolated-skill-executor", model: "sonnet", prompt: "Invoke
 Skill({skill: \"iru-setup-changelog\"}) with no args (or, only if Step 0's args carried it, args \"on-existing:
 <on-existing>\"), working from the repository's own git tag/GitHub Release history. Let every AskUserQuestion
 through. Report back only whether CHANGELOG.md was created (and the version range reconstructed), updated (releases
@@ -411,7 +412,7 @@ so the README's Documentation section links an existing `CHANGELOG.md`.
 
 ## Step 10 — Run `iru-setup-readme`
 
-`Agent({description: "Run setup-readme", subagent_type: "iru-isolated-skill-executor", prompt: "Invoke
+`Agent({description: "Run setup-readme", subagent_type: "iru-isolated-skill-executor", model: "sonnet", prompt: "Invoke
 Skill({skill: \"iru-setup-readme\", args: \"sonar: <sonar>\\nci: <ci>\\npages: <pages, or no when ci: no>\\n
 on-existing: <on-existing, only if supplied via args>\"}) — sonar: none suppresses Sonar badges/links, ci: no omits
 CI badges, pages: no avoids a github.io docs link — deriving everything else from the repository (pyproject.toml,

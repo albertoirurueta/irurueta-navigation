@@ -2,6 +2,7 @@
 name: iru-setup-php-repository
 description: "Invoke as /iru-setup-php-repository, optionally with args (key: value lines: flavor, mode, open-source, visibility, ci, ci-tests, pages, distribution, sonar, accessibility, php-version, branches, on-existing, identity keys) to skip matching questions. End-to-end bootstrap of a Laravel, WordPress plugin, WordPress block theme or PrestaShop module repository: asks the shared inputs once, then runs the flavor scaffold, iru-setup-antora, iru-setup-php-gitignore, iru-setup-php-github-workflows, iru-setup-changelog and iru-setup-readme in order. Use to bootstrap or catch up a PHP repository in one pass."
 model: sonnet
+effort: low
 ---
 
 # Setup PHP Repository
@@ -285,7 +286,7 @@ in `mode: existing` with identity skipped (Step 2), and omit any key left unreso
 ```
 Agent({
   description: "Run setup-php-wordpress",
-  subagent_type: "iru-isolated-skill-executor",
+  subagent_type: "iru-isolated-skill-executor", model: "sonnet",
   prompt: "Invoke Skill({skill: \"iru-setup-php-wordpress\", args: \"flavor: plugin\\nname: <name>\\nslug: <slug>\\n
     vendor: <vendor>\\nnamespace: <namespace>\\ndescription: <description>\\nlicense: <license>\\n
     developer-name: <developer-name>\\ndeveloper-email: <developer-email>\\norganization-url: <organization-url>\\n
@@ -318,7 +319,7 @@ pipeline.
 
 ## Step 6 — Run `iru-setup-antora`
 
-`Agent({description: "Run setup-antora", subagent_type: "iru-isolated-skill-executor", prompt: "Invoke Skill({skill:
+`Agent({description: "Run setup-antora", subagent_type: "iru-isolated-skill-executor", model: "sonnet", prompt: "Invoke Skill({skill:
 \"iru-setup-antora\"}) with no args (or, only if Step 0's args carried it, args \"on-existing: <on-existing>\") — it
 derives the component name, title, and version from the repository (composer.json, the plugin/theme header or
 module class, README). Let every AskUserQuestion through. Report back: scratch or update, the action taken for an
@@ -332,7 +333,7 @@ its survey — running Antora first means its docs job has something to build in
 
 ## Step 7 — Run `iru-setup-php-gitignore`
 
-`Agent({description: "Run setup-php-gitignore", subagent_type: "iru-isolated-skill-executor", prompt: "Invoke
+`Agent({description: "Run setup-php-gitignore", subagent_type: "iru-isolated-skill-executor", model: "haiku", prompt: "Invoke
 Skill({skill: \"iru-setup-php-gitignore\"}) with no args (or, only if Step 0's args carried it, args \"on-existing:
 <on-existing>\" — the only key it accepts), deriving the flavor and tooling from the repository. Let every
 AskUserQuestion through. Report back only whether .gitignore was created, updated, replaced, or kept as is, and
@@ -355,7 +356,7 @@ Otherwise (filtering the keys against that skill's own Step 0 exactly as in Step
 ```
 Agent({
   description: "Run setup-php-github-workflows",
-  subagent_type: "iru-isolated-skill-executor",
+  subagent_type: "iru-isolated-skill-executor", model: "sonnet",
   prompt: "Invoke Skill({skill: \"iru-setup-php-github-workflows\", args: \"flavor: <flavor>\\n
     integration-branch: <integration-branch>\\nstable-branch: <stable-branch>\\nphp-version: <php-version>\\n
     open-source: <open-source>\\nvisibility: <visibility>\\nci-tests: <ci-tests>\\npages: <pages>\\n
@@ -377,7 +378,7 @@ note it in Step 11; the scaffold, docs, and `.gitignore` from Steps 5–7 stand 
 
 ## Step 9 — Run `iru-setup-changelog`
 
-`Agent({description: "Run setup-changelog", subagent_type: "iru-isolated-skill-executor", prompt: "Invoke
+`Agent({description: "Run setup-changelog", subagent_type: "iru-isolated-skill-executor", model: "sonnet", prompt: "Invoke
 Skill({skill: \"iru-setup-changelog\"}) with no args (or, only if Step 0's args carried it, args \"on-existing:
 <on-existing>\"), working from the repository's own git tag/GitHub Release history. Let every AskUserQuestion
 through. Report back only whether CHANGELOG.md was created (and the version range reconstructed), updated (releases
@@ -388,7 +389,7 @@ at release time (`iru-release` updates `CHANGELOG.md`).
 
 ## Step 10 — Run `iru-setup-readme`
 
-`Agent({description: "Run setup-readme", subagent_type: "iru-isolated-skill-executor", prompt: "Invoke
+`Agent({description: "Run setup-readme", subagent_type: "iru-isolated-skill-executor", model: "sonnet", prompt: "Invoke
 Skill({skill: \"iru-setup-readme\", args: \"sonar: <sonar>\\nci: <ci>\\npages: <pages, or no when ci: no>\\n
 on-existing: <on-existing, only if supplied via args>\"}) — sonar: none suppresses Sonar badges/links, ci: no omits
 CI badges, pages: no avoids a github.io docs link — deriving everything else from the repository (composer.json, the

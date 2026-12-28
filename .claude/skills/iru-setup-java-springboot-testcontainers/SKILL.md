@@ -2,6 +2,7 @@
 name: iru-setup-java-springboot-testcontainers
 description: "Invoked as `/iru-setup-java-springboot-testcontainers` (args: `stack-file`, `mode`, `on-existing`), normally by `iru-setup-java-springboot`. Sets up `compose.yaml` (stack services, Prometheus/Grafana, API mocks) and a Testcontainers integration-test harness for a Spring Boot service, verified with the build's integration tests."
 model: sonnet
+effort: low
 ---
 
 # Setup Java Spring Boot Testcontainers

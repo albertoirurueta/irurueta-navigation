@@ -2,6 +2,7 @@
 name: iru-setup-macos-repository
 description: "Invoke as `/iru-setup-macos-repository`, optionally with `args` (key: value lines such as `ui`, `architecture`, `branching`, `mode`, `ci`, `macos-ci`, `distribution`, `sonar`, `on-existing`, identity fields) to skip matching questions. End-to-end bootstrap of a native macOS desktop app repository (Swift 6, XcodeGen): collects identity and pipeline choices once, then runs `iru-setup-macos-app`, `iru-setup-antora`, `iru-setup-swift-gitignore`, `iru-setup-macos-github-workflows`, `iru-setup-changelog` and `iru-setup-readme` in order. Use for macOS-only apps; for apps also targeting iOS/watchOS use `iru-setup-swift-repository` (`flavor: app`)."
 model: sonnet
+effort: low
 ---
 
 # Setup macOS Repository
@@ -250,7 +251,7 @@ file group, Update / Keep as is / Replace / Stop itself (unless `on-existing` de
 ```
 Agent({
   description: "Run iru-setup-macos-app",
-  subagent_type: "iru-isolated-skill-executor",
+  subagent_type: "iru-isolated-skill-executor", model: "sonnet",
   prompt: "Invoke Skill({skill: \"iru-setup-macos-app\", args: \"ui: <ui>\\narchitecture: <architecture>\\n
     app-name: <app-name>\\nbundle-id: <bundle-id>\\nteam-id: <..., only if supplied>\\n
     version: <..., only if supplied>\\nbuild-number: <..., only if supplied>\\nmin-macos: <..., only if supplied>\\n
@@ -274,7 +275,7 @@ those are Step 7's alone. If it reports **Stop**, stop here too.
 
 ## Step 5 — Run `iru-setup-antora`
 
-`Agent({description: "Run iru-setup-antora", subagent_type: "iru-isolated-skill-executor", prompt: "Invoke
+`Agent({description: "Run iru-setup-antora", subagent_type: "iru-isolated-skill-executor", model: "sonnet", prompt: "Invoke
 Skill({skill: \"iru-setup-antora\"}) with no args (or, only if `on-existing` arrived via this orchestrator's own args,
 args: \"on-existing: <on-existing>\" — the only key it accepts) — it derives the component name, title, and version
 itself (project.yml's name and MARKETING_VERSION), and asks Update / Keep / Replace itself if docs exist. Report
@@ -286,7 +287,7 @@ defaults).
 
 ## Step 6 — Run `iru-setup-swift-gitignore`
 
-`Agent({description: "Run iru-setup-swift-gitignore", subagent_type: "iru-isolated-skill-executor", prompt: "Invoke
+`Agent({description: "Run iru-setup-swift-gitignore", subagent_type: "iru-isolated-skill-executor", model: "haiku", prompt: "Invoke
 Skill({skill: \"iru-setup-swift-gitignore\", args: \"flavor: app\\non-existing: <..., only if supplied via args>\"})
 — it detects project.yml (XcodeGen, so the .xcodeproj is ignored), Packages/Core and the DMG/export outputs itself;
 when it asks whether to commit Package.resolved, an app commits it. Report back only the action taken on the root
@@ -308,7 +309,7 @@ Otherwise:
 ```
 Agent({
   description: "Run iru-setup-macos-github-workflows",
-  subagent_type: "iru-isolated-skill-executor",
+  subagent_type: "iru-isolated-skill-executor", model: "sonnet",
   prompt: "Invoke Skill({skill: \"iru-setup-macos-github-workflows\", args: \"branching: <branching>\\n
     integration-branch: <integration-branch, gitflow only>\\nstable-branch: <stable-branch>\\n
     runner: <runner>\\nxcode-version: <..., only if supplied>\\nmacos-ci: <macos-ci>\\nci-tests: <ci-tests>\\n
@@ -330,7 +331,7 @@ the DMG script from disk itself. The shared `license`/`developer-*`/`organizatio
 
 ## Step 8 — Run `iru-setup-changelog`
 
-`Agent({description: "Run iru-setup-changelog", subagent_type: "iru-isolated-skill-executor", prompt: "Invoke
+`Agent({description: "Run iru-setup-changelog", subagent_type: "iru-isolated-skill-executor", model: "sonnet", prompt: "Invoke
 Skill({skill: \"iru-setup-changelog\"}) with no args (or args: \"on-existing: <on-existing>\" only if it arrived via
 this orchestrator's own args), working from the repository's own tag/release history. Report back only the action
 taken on CHANGELOG.md (created — with the version range reconstructed — / updated / replaced / kept as is).",
@@ -338,7 +339,7 @@ run_in_background: false})`. Independent of Steps 4–7; run it before Step 9.
 
 ## Step 9 — Run `iru-setup-readme`
 
-`Agent({description: "Run iru-setup-readme", subagent_type: "iru-isolated-skill-executor", prompt: "Invoke
+`Agent({description: "Run iru-setup-readme", subagent_type: "iru-isolated-skill-executor", model: "sonnet", prompt: "Invoke
 Skill({skill: \"iru-setup-readme\", args: \"sonar: <sonar>\\nci: <ci>\\npages: <pages; no when ci is no>\\n
 on-existing: <..., only if supplied via args>\"}) — those are the only keys it accepts — deriving everything else
 from the repository (project.yml, Packages/Core/Package.swift, the entitlements, the Antora docs, the workflows,

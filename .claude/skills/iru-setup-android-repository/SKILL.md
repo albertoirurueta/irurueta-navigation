@@ -2,6 +2,7 @@
 name: iru-setup-android-repository
 description: "Invoke as /iru-setup-android-repository [key: value args]. End-to-end bootstrap of an Android/Gradle library or app repository: asks flavor, branching, identity and shared pipeline inputs once, then chains scaffold, Antora docs, gitignore, GitHub workflows, changelog and README via iru-isolated-skill-executor. Use to create or catch up a full Android repository setup in one pass instead of running six skills separately."
 model: sonnet
+effort: low
 ---
 
 # Setup Android Repository
@@ -297,7 +298,7 @@ flavor's skill accepts (never an invented key) and invoke via `iru-isolated-skil
 # flavor: library
 Agent({
   description: "Run iru-setup-android-library",
-  subagent_type: "iru-isolated-skill-executor",
+  subagent_type: "iru-isolated-skill-executor", model: "sonnet",
   prompt: "Invoke Skill({skill: \"iru-setup-android-library\", args: \"group-id: <group-id>\\n
     artifact-id: <artifact-id>\\nnamespace: <namespace>\\ndescription: <description>\\n
     version: <version, only if supplied>\\nmin-sdk: <min-sdk>\\ncompile-sdk: <compile-sdk, only if supplied>\\n
@@ -319,7 +320,7 @@ Agent({
 # flavor: app
 Agent({
   description: "Run iru-setup-android-app",
-  subagent_type: "iru-isolated-skill-executor",
+  subagent_type: "iru-isolated-skill-executor", model: "sonnet",
   prompt: "Invoke Skill({skill: \"iru-setup-android-app\", args: \"application-id: <application-id>\\n
     namespace: <namespace>\\napp-name: <app-name>\\nmin-sdk: <min-sdk>\\n
     compile-sdk: <compile-sdk, only if supplied>\\ntarget-sdk: <target-sdk, only if supplied>\\n
@@ -355,7 +356,7 @@ dependency on first run — warn the user that this step is the slow one before 
 ## Step 5 — Run `iru-setup-antora`
 
 Invoke via `iru-isolated-skill-executor`: `Agent({description: "Run iru-setup-antora", subagent_type:
-"iru-isolated-skill-executor", prompt: "Invoke Skill({skill: \"iru-setup-antora\"}) with no args (or, only if
+"iru-isolated-skill-executor", model: "sonnet", prompt: "Invoke Skill({skill: \"iru-setup-antora\"}) with no args (or, only if
 `on-existing` arrived via this orchestrator's own args, args: \"on-existing: <on-existing>\" — the only key it
 accepts) — it derives the Antora component name, title, and version itself from the repository (the Gradle project
 name in settings.gradle.kts, git tags/GitHub releases, or the module's version with any -SNAPSHOT suffix
@@ -374,7 +375,7 @@ releases yet, `iru-setup-antora` may ask for a starting version; answer with the
 ## Step 6 — Run `iru-setup-android-gitignore`
 
 Invoke via `iru-isolated-skill-executor`: `Agent({description: "Run iru-setup-android-gitignore", subagent_type:
-"iru-isolated-skill-executor", prompt: "Invoke Skill({skill: \"iru-setup-android-gitignore\"}) with no args
+"iru-isolated-skill-executor", model: "haiku", prompt: "Invoke Skill({skill: \"iru-setup-android-gitignore\"}) with no args
 (or, only if `on-existing` arrived via this orchestrator's own args, args: \"on-existing: <on-existing>\") — it
 derives the module list from settings.gradle.kts's include(...) lines and detects mode itself from whether a root
 .gitignore already exists, asking Update / Keep / Replace per existing file. Report back only, per root and
@@ -401,7 +402,7 @@ Otherwise, format Steps 1–3's answers as `key: value` lines and invoke via `ir
 ```
 Agent({
   description: "Run iru-setup-android-github-workflows",
-  subagent_type: "iru-isolated-skill-executor",
+  subagent_type: "iru-isolated-skill-executor", model: "sonnet",
   prompt: "Invoke Skill({skill: \"iru-setup-android-github-workflows\", args: \"flavor: <flavor>\\n
     branching: <branching>\\nintegration-branch: <integration-branch, gitflow only>\\n
     stable-branch: <stable-branch>\\njava-version: <java-version>\\n
@@ -439,7 +440,7 @@ from Steps 4–6 are still valid on their own.
 ## Step 8 — Run `iru-setup-changelog`
 
 Invoke via `iru-isolated-skill-executor`: `Agent({description: "Run iru-setup-changelog", subagent_type:
-"iru-isolated-skill-executor", prompt: "Invoke Skill({skill: \"iru-setup-changelog\"}) with no args (or, only if
+"iru-isolated-skill-executor", model: "sonnet", prompt: "Invoke Skill({skill: \"iru-setup-changelog\"}) with no args (or, only if
 `on-existing` arrived via this orchestrator's own args, args: \"on-existing: <on-existing>\" — the only key it
 accepts), working entirely from the repository's own git tag/GitHub Release history. Report back only the action
 taken on CHANGELOG.md (created — with the version range reconstructed — / updated with missing releases /
@@ -454,7 +455,7 @@ in place.
 ## Step 9 — Run `iru-setup-readme`
 
 Invoke via `iru-isolated-skill-executor`: `Agent({description: "Run iru-setup-readme", subagent_type:
-"iru-isolated-skill-executor", prompt: "Invoke Skill({skill: \"iru-setup-readme\", args: \"sonar: <sonar>\\nci: <ci>\\n
+"iru-isolated-skill-executor", model: "sonnet", prompt: "Invoke Skill({skill: \"iru-setup-readme\", args: \"sonar: <sonar>\\nci: <ci>\\n
 pages: <pages; no for flavor app or when ci is no>\\non-existing: <..., only if supplied via args>\"}) — those are
 the only keys it accepts (`sonar: none` suppresses Sonar badges/links even if Sonar config exists on disk,
 `ci: no` omits CI badges, `pages: no` keeps it from linking a github.io docs site that won't exist), deriving

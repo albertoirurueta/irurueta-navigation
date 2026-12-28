@@ -2,6 +2,7 @@
 name: iru-setup-repository
 description: "/iru-setup-repository [args] is the single front door for bootstrapping any repository in this catalog. It surveys the working directory (running iru-explore first when code exists), detects or asks the project type (JVM, Web and Node, PHP, Python, Mobile and Apple, desktop, command-line tool), asks only the shared cross-cutting questions still needed (CI, Sonar, CI test scope, Pages, accessibility, with public vs private cost notes), then delegates to the matching stack orchestrator via iru-isolated-skill-executor. Announces from-scratch vs update mode; key: value args pre-resolve answers. Use to bootstrap or catch up a repository when you do not know which setup orchestrator applies."
 model: sonnet
+effort: low
 ---
 
 # Setup Repository
@@ -583,7 +584,7 @@ value, so an interactive run leaves every component free to warn and ask per pre
 # project-type: android-app
 Agent({
   description: "Run iru-setup-android-repository",
-  subagent_type: "iru-isolated-skill-executor",
+  subagent_type: "iru-isolated-skill-executor", model: "sonnet",
   prompt: "Invoke Skill({skill: \"iru-setup-android-repository\", args: \"flavor: app\\nmode: <mode>\\n
     open-source: <open-source>\\nvisibility: <visibility>\\nci: <ci>\\nci-tests: <..., if ci: yes>\\n
     pages: <..., if ci: yes>\\non-existing: <..., only if supplied via args>\\ndistribution: <distribution>\\n

@@ -2,6 +2,7 @@
 name: iru-kotlin-kdoc
 description: "/iru-kotlin-kdoc [scope] audits JVM Kotlin code (library, Spring Boot, Quarkus; not Android) for complete KDoc, generates the missing KDoc, wires Dokka module.md includes and runs the Dokka build (Gradle or Maven). Scope is classes, paths or a package glob; none means uncommitted and branch-only changes."
 model: sonnet
+effort: low
 allowed-tools: Read Edit Write Bash(mvn *) Bash(./mvnw *) Bash(gradle *) Bash(./gradlew *) Bash(git status *) Bash(git diff *) Bash(git log *) Bash(git symbolic-ref *) Bash(git branch *) Bash(find *) Bash(grep *) Bash(ls *)
 ---
 

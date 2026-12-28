@@ -2,6 +2,7 @@
 name: iru-setup-swift-repository
 description: "/iru-setup-swift-repository [args] bootstraps a Swift repository end to end, library (SwiftPM package) or app (XcodeGen/Tuist iOS/iPadOS/macOS/watchOS/visionOS): collects flavor, identity and the shared pipeline parameters once (with visibility-aware cost guidance, macOS minutes ~10x Linux), then runs iru-setup-swift-library or iru-setup-apple-app, iru-setup-antora, iru-setup-swift-gitignore, iru-setup-swift-github-workflows (skipped when ci: no), iru-setup-changelog and iru-setup-readme via iru-isolated-skill-executor. Announces from-scratch vs update with a component inventory; key: value args pre-resolve answers. Use to bootstrap or catch up a Swift repository in one pass."
 model: sonnet
+effort: low
 ---
 
 # Setup Swift Repository
@@ -380,7 +381,7 @@ flavor's skill accepts (never an invented key) and invoke via `iru-isolated-skil
 # flavor: library
 Agent({
   description: "Run iru-setup-swift-library",
-  subagent_type: "iru-isolated-skill-executor",
+  subagent_type: "iru-isolated-skill-executor", model: "sonnet",
   prompt: "Invoke Skill({skill: \"iru-setup-swift-library\", args: \"package-name: <package-name>\\n
     platforms: <platforms, comma-separated>\\nmin-deployment-targets: <ios=17.0, macos=14.0 …, omit if linux-only>\\n
     license: <license display name, or 'none'>\\ndeveloper-name: <developer-name>\\n
@@ -403,7 +404,7 @@ Agent({
 # flavor: app
 Agent({
   description: "Run iru-setup-apple-app",
-  subagent_type: "iru-isolated-skill-executor",
+  subagent_type: "iru-isolated-skill-executor", model: "sonnet",
   prompt: "Invoke Skill({skill: \"iru-setup-apple-app\", args: \"app-name: <app-name>\\n
     bundle-id-prefix: <bundle-id-prefix>\\nplatforms: <platforms, comma-separated>\\ngenerator: <generator>\\n
     ui: <ui, when resolved>\\narchitecture: <architecture>\\n
@@ -446,7 +447,7 @@ locally — a real `.xcodeproj` build is then first exercised in CI.
 ## Step 6 — Run `iru-setup-antora`
 
 Invoke via `iru-isolated-skill-executor`: `Agent({description: "Run iru-setup-antora", subagent_type:
-"iru-isolated-skill-executor", prompt: "Invoke Skill({skill: \"iru-setup-antora\"}) with no args — or, only when `on-existing` arrived via
+"iru-isolated-skill-executor", model: "sonnet", prompt: "Invoke Skill({skill: \"iru-setup-antora\"}) with no args — or, only when `on-existing` arrived via
 this skill's own `args`, with args \"on-existing: <on-existing>\" (the only key it accepts) — deriving the Antora
 component name, title, and version itself from the repository (the name: in Package.swift or in the
 XcodeGen/Tuist manifest, a README heading if one exists, git tags/GitHub releases). Report back: whether it ran
@@ -465,7 +466,7 @@ releases yet, `iru-setup-antora` may ask for a starting version; answer `1.0.0` 
 ## Step 7 — Run `iru-setup-swift-gitignore`
 
 Invoke via `iru-isolated-skill-executor`: `Agent({description: "Run iru-setup-swift-gitignore", subagent_type:
-"iru-isolated-skill-executor", prompt: "Invoke Skill({skill: \"iru-setup-swift-gitignore\", args: \"flavor:
+"iru-isolated-skill-executor", model: "haiku", prompt: "Invoke Skill({skill: \"iru-setup-swift-gitignore\", args: \"flavor:
 <flavor>\\npackage-resolved: <..., only if supplied>\\non-existing: <..., only if supplied>\"}) — it detects mode
 itself from whether a root .gitignore already exists, and detects the generator manifest, fastlane/, the Antora
 config and the DocC catalog directly from disk. Report back only whether .gitignore was created, updated,
@@ -498,7 +499,7 @@ Otherwise, format Steps 1–4's answers as `key: value` lines and invoke via `ir
 ```
 Agent({
   description: "Run iru-setup-swift-github-workflows",
-  subagent_type: "iru-isolated-skill-executor",
+  subagent_type: "iru-isolated-skill-executor", model: "sonnet",
   prompt: "Invoke Skill({skill: \"iru-setup-swift-github-workflows\", args: \"flavor: <flavor>\\n
     platforms: <platforms, comma-separated>\\nbranching: <branching>\\n
     integration-branch: <integration-branch, gitflow only>\\nstable-branch: <stable-branch>\\nrunner: <runner>\\n
@@ -540,7 +541,7 @@ Steps 5–7 are still valid on their own.
 ## Step 9 — Run `iru-setup-changelog`
 
 Invoke via `iru-isolated-skill-executor`: `Agent({description: "Run iru-setup-changelog", subagent_type:
-"iru-isolated-skill-executor", prompt: "Invoke Skill({skill: \"iru-setup-changelog\"}) with no args — or, only when
+"iru-isolated-skill-executor", model: "sonnet", prompt: "Invoke Skill({skill: \"iru-setup-changelog\"}) with no args — or, only when
 `on-existing` arrived via this skill's own `args`, with args \"on-existing: <on-existing>\" (the only key it
 accepts) — working entirely from the repository's own git tag/GitHub Release history. Report back only whether
 CHANGELOG.md was created (and the version range reconstructed), updated (which missing releases were appended),
@@ -556,7 +557,7 @@ in place, and — for a gitflow library — that `sync.yml`'s `sync_versions.py`
 ## Step 10 — Run `iru-setup-readme`
 
 Invoke via `iru-isolated-skill-executor`: `Agent({description: "Run iru-setup-readme", subagent_type:
-"iru-isolated-skill-executor", prompt: "Invoke Skill({skill: \"iru-setup-readme\", args: \"sonar: <sonar>\\nci: <ci>\\npages: <pages, only when ci: yes>\\non-existing: <..., only if supplied>\"}) — the four keys it accepts (`sonar: none` suppresses Sonar badges/links even if Sonar config exists on disk, `ci: no` omits CI status badges, `pages: no` keeps it from linking a github.io docs site that won't be published),
+"iru-isolated-skill-executor", model: "sonnet", prompt: "Invoke Skill({skill: \"iru-setup-readme\", args: \"sonar: <sonar>\\nci: <ci>\\npages: <pages, only when ci: yes>\\non-existing: <..., only if supplied>\"}) — the four keys it accepts (`sonar: none` suppresses Sonar badges/links even if Sonar config exists on disk, `ci: no` omits CI status badges, `pages: no` keeps it from linking a github.io docs site that won't be published),
 deriving everything it needs by exploring the repository directly (Package.swift or the XcodeGen/Tuist manifest,
 the Antora docs, .gitignore, the workflows and sonar-project.properties, and CHANGELOG.md). Report back only
 which sections were included vs. omitted and why, and — for a library — whether the installation snippet it

@@ -2,6 +2,7 @@
 name: iru-setup-swift-gitignore
 description: "/iru-setup-swift-gitignore [args] creates or updates the root .gitignore for a Swift package, Apple app or Swift CLI (SwiftPM/Xcode output, generated projects, signing material, Fastlane, UI screenshots, docs). Args: flavor library|app|cli, package-resolved commit|ignore, mode, on-existing. Shows a diff and asks before touching an existing file."
 model: haiku
+effort: low
 ---
 
 # Setup Swift Gitignore

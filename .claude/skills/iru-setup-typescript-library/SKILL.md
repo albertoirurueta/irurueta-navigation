@@ -2,6 +2,7 @@
 name: iru-setup-typescript-library
 description: "/iru-setup-typescript-library [args] generates the build/test/lint/docs toolchain for a new npm/TypeScript library at the repository root: package.json, tsconfig, Vitest, ESLint, Prettier, Typedoc, optional Sonar/Changesets, and a src/test skeleton. Asks identity, publish and sonar options unless passed as args by iru-setup-typescript-repository; asks Update/Keep/Replace on existing files."
 model: sonnet
+effort: low
 ---
 
 # Setup TypeScript Library

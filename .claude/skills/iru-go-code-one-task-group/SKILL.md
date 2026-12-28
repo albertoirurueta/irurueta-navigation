@@ -2,6 +2,7 @@
 name: iru-go-code-one-task-group
 description: "Invoked as /iru-go-code-one-task-group <bucket text> (the group's tasks, Parallelizable verdict, code-state context) via Skill. Implements one Go task bucket: one quality baseline, iru-go-code-one-task per task (parallel when allowed), then validates the bucket once (license, godoc, tests, 80% coverage, golangci-lint, UI captures, locked integration stage) and finalizes checkboxes."
 model: sonnet
+effort: medium
 allowed-tools: Read Edit Write Bash(go *) Bash(gofmt *) Bash(command -v *) Bash(docker info*) Bash(git status *) Bash(git diff *) Bash(git log *) Bash(git rev-parse *) Bash(find *) Bash(grep *) Bash(ls *) Bash(cat *) Bash(date *) Bash(mkdir .integration-test.lock*) Bash(rmdir .integration-test.lock*) Bash(rm -f .integration-test.lock/owner) Skill Agent
 ---
 
@@ -27,7 +28,7 @@ Three things shape the validation order:
    `//go:build integration` (testcontainers-go, a real database) are a separate, final stage behind the
    repository-wide `.integration-test.lock` (Step 0) — and only when the repository has any.
 
-It uses a medium model on purpose: the plan carries the hard reasoning; this skill drives execution of it.
+It uses a medium model and `effort: medium` on purpose: the plan carries the hard reasoning; this skill drives execution of it.
 
 Agent dispatch: call the catalog agents as `subagent_type: "<agent-name>"` (for example `"iru-gate-runner"`) when installed under `.claude/agents/`, or as `"iru-core:<agent-name>"` when installed as a plugin — use whichever name appears in your available agent types. Every `subagent_type` below is written in the first form.
 
@@ -94,6 +95,7 @@ introduces are flagged. Skip if `iru-go-code-quality` isn't installed, and say s
   Agent({
     description: "Implement <task N> via iru-go-code-one-task",
     subagent_type: "iru-isolated-skill-executor",
+    model: "sonnet",
     prompt: "Invoke Skill({skill: \"iru-go-code-one-task\", args: \"<the task's full text, including its exact
       implementation_plan.md checkbox line(s) for itself and its sub-tasks, its sub-tasks' own text, and any relevant
       Current code state context>\"}). Report back: the shape detected (module, go directive, CLI framework, TUI,
@@ -145,12 +147,13 @@ packages (`./internal/cli`, …). Then run, in this order — **3.1–3.6 gate t
    Respect a skip choice for the rest of the run. Skip if `iru-check-license` isn't installed.
 
 2. **Doc comments**, via `iru-gate-runner`: `Agent({description: "Update Go doc comments for task group",
-   subagent_type: "iru-gate-runner", prompt: "Invoke Skill({skill: \"iru-go-godoc\", args: \"<the packages this bucket
+   subagent_type: "iru-gate-runner", model: "sonnet", prompt: "Invoke Skill({skill: \"iru-go-godoc\", args: \"<the packages this bucket
    added or modified, e.g. ./internal/cli,./internal/tui — production code only>\"}) in the Go module at <module dir>.
    Report back only which identifiers and package comments were added or fixed, in which files, and whether the check
    (revive exported/package-comments rules, or the go vet + grep fallback, plus go doc per package) passed."})`. Fix and
    re-invoke until the check passes. Skip if `iru-go-godoc` isn't installed. A lot of backfilling here means the per-task
    skill was bypassed.
+   The call pins `model: "sonnet"` because the call's model decides, not the audited skill's own `model`.
 
 3. **Scoped tests**, via `iru-gate-runner`: `Agent({description: "Run scoped Go tests for task group", subagent_type:
    "iru-gate-runner", prompt: "Invoke Skill({skill: \"iru-go-test\", args: \"<the touched packages plus the package

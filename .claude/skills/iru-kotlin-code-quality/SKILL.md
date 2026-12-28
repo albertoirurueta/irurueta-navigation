@@ -2,6 +2,7 @@
 name: iru-kotlin-code-quality
 description: "/iru-kotlin-code-quality [path-or-class] runs a JVM Kotlin project's wired detekt and ktlint (Maven or Gradle) and reports issues by tool, file, line and rule id; the argument only filters the report. Not for Android (iru-android-code-quality). Unwired tools are reported as not wired; a supplied baseline reports only the diff. Report-only."
 model: haiku
+effort: low
 allowed-tools: Read Bash(mvn *) Bash(./mvnw *) Bash(gradle *) Bash(./gradlew *) Bash(detekt *) Bash(detekt-cli *) Bash(ktlint *) Bash(python3 *) Bash(find *) Bash(grep *) Bash(ls *) Bash(awk *) Bash(command -v *) Bash(which *)
 ---
 

@@ -2,6 +2,7 @@
 name: iru-setup-readme
 description: "Invoked as /iru-setup-readme, optionally with args (sonar, ci, pages, on-existing: ask|keep|update|replace). Creates or updates the root README.md from the repository's actual state (badges, status table, docs links, install and usage sections for any catalog stack); shows a diff and asks Update, Keep or Replace if one exists. Use to bootstrap or refresh a README."
 model: sonnet
+effort: low
 ---
 
 # Setup Readme

@@ -2,6 +2,7 @@
 name: iru-python-bump-version
 description: "/iru-python-bump-version <new-version> sets a Python project's version (FastAPI, Django or library) to the literal PEP 440 value given, following the X.Y.Z.dev0 convention: pyproject.toml, setup.cfg/setup.py, __version__ literals and Django/FastAPI literals; VCS-derived versions change nothing. Args: sync-files, next-version, dry-run. Reports files touched."
 model: haiku
+effort: low
 allowed-tools: Read Bash(python3 *) Bash(uv lock*) Bash(uv version *) Bash(poetry check*) Bash(git ls-files *) Bash(git check-ignore *) Bash(git describe *) Bash(git tag *) Bash(grep *) Bash(find *) Bash(ls *) Bash(cat *) Bash(mkdir *)
 ---
 

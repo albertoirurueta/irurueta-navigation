@@ -87,6 +87,12 @@ class BookController extends Controller
   with an explicit `cascadeOnDelete()`/`restrictOnDelete()` choice, indexes on filtered/sorted columns, a working
   `down()`. `->change()` must restate every modifier you want to keep. Never edit a migration that already ran
   in a shared environment — add a new one.
+- **Query and index review**: a task that adds or changes a query reads `query-and-index-review.md`. The index is a new
+  migration: `$table->index(['customer_id', 'created_at'], 'idx_orders_customer_created')` in `up()` and
+  `$table->dropIndex('idx_orders_customer_created')` in `down()`; for a large PostgreSQL table use
+  `public $withinTransaction = false;` with `DB::statement('CREATE INDEX CONCURRENTLY IF NOT EXISTS ...')`. Doctrine
+  migrations (Symfony side) follow the same rule with `addSql()`/`isTransactional(): false`. Look at the plan with
+  `->explain()` (query builder) before deciding.
 - Factories for every new model (`HasFactory`), with states for meaningful variants; seeders don't replace them in
   tests.
 

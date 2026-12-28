@@ -2,6 +2,7 @@
 name: iru-swift-coverage
 description: "/iru-swift-coverage [scope] - reports Swift line and function coverage for a package (swift test plus llvm-cov) or an Xcode app (xcodebuild plus xccov), scoped to comma-separated files or type names. Optional key: value lines: package-path, kind, xcresult, scheme, destination, target. Reports \"coverage not wired\" instead of a false 0%."
 model: haiku
+effort: low
 ---
 
 # Swift Coverage

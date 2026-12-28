@@ -2,6 +2,7 @@
 name: iru-android-code-quality
 description: "/iru-android-code-quality [scope] runs an Android/Kotlin module's wired static analysis (Android Lint, Detekt, ktlint via Spotless or the ktlint plugin) and reports issues by tool, id and severity from the XML/SARIF reports; scope (file/class/path) only filters the report. Unwired tools are reported as not wired; accepts a baseline to report only the diff."
 model: haiku
+effort: low
 ---
 
 # Android Code Quality

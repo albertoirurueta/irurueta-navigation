@@ -2,6 +2,7 @@
 name: iru-kmp-code-one-task-group
 description: "Invoked as /iru-kmp-code-one-task-group <bucket text> (the group's tasks, Parallelizable verdict, code-state context) via Skill. Implements one Kotlin Multiplatform task bucket: one quality baseline, iru-kmp-code-one-task per task (parallel when allowed), then validates the bucket once (license, KDoc, JVM/Android tests, 80% coverage, quality, locked macOS iOS stage, UI) and finalizes checkboxes."
 model: sonnet
+effort: medium
 allowed-tools: Read Edit Write Bash(./gradlew *) Bash(gradle *) Bash(xcodebuild *) Bash(xcrun *) Bash(xcodegen *) Bash(xcode-select *) Bash(uname *) Bash(git status *) Bash(git diff *) Bash(git log *) Bash(git rev-parse *) Bash(find *) Bash(grep *) Bash(ls *) Bash(cat *) Bash(date *) Bash(mkdir .integration-test.lock*) Bash(rmdir .integration-test.lock*) Bash(rm -f .integration-test.lock/owner) Skill Agent
 ---
 
@@ -26,7 +27,7 @@ Three things shape the validation order:
    repository-wide `.integration-test.lock` once around the whole iOS stage (Step 3.7) and passes `lock: held` to the
    gate; the cheaper JVM gates run first so a bucket that's red on Android never holds the lock.
 
-It uses a medium model on purpose: the plan carries the hard reasoning; this skill drives execution of it.
+It uses a medium model and `effort: medium` on purpose: the plan carries the hard reasoning; this skill drives execution of it.
 
 Agent dispatch: call the catalog agents as `subagent_type: "<agent-name>"` (for example `"iru-gate-runner"`) when installed under `.claude/agents/`, or as `"iru-core:<agent-name>"` when installed as a plugin — use whichever name appears in your available agent types. Every `subagent_type` below is written in the first form.
 
@@ -102,6 +103,7 @@ Record it as the bucket's baseline — empty if every file is new. Step 3.6 diff
   Agent({
     description: "Implement <task N> via iru-kmp-code-one-task",
     subagent_type: "iru-isolated-skill-executor",
+    model: "sonnet",
     prompt: "Invoke Skill({skill: \"iru-kmp-code-one-task\", args: \"<the task's full text, including its exact
       implementation_plan.md checkbox line(s) for itself and its sub-tasks, its sub-tasks' own text, and any relevant
       Current code state context>\"}). Report back: the layout/module/source sets detected, the files touched
@@ -142,12 +144,13 @@ tests to run — say so rather than reporting a pass).
    `iru-check-license` isn't installed.
 
 2. **KDoc**, via `iru-gate-runner`: `Agent({description: "Update KDoc for task group", subagent_type:
-   "iru-gate-runner", prompt: "Invoke Skill({skill: \"iru-kmp-dokka\", args: \"<ClassName1,ClassName2,... or Kotlin
+   "iru-gate-runner", model: "sonnet", prompt: "Invoke Skill({skill: \"iru-kmp-dokka\", args: \"<ClassName1,ClassName2,... or Kotlin
    file paths — no test files, no Swift>\"}) scoped to every Kotlin declaration this bucket's tasks added or modified
    (expect declarations carry the KDoc; actuals only where behavior differs). Report back only which declarations
    were documented/completed and in which files and source sets, whether a module.md include had to be created or
    extended, and whether the Dokka build passed (with any unresolved-link warnings per source set)."})`. Fix and
    re-invoke until the build passes. Skip if `iru-kmp-dokka` isn't installed.
+   The call pins `model: "sonnet"` because the call's model decides, not the audited skill's own `model`.
 
 3. **Scoped Android/JVM tests**, via `iru-gate-runner`, once per KMP/app module in scope:
    `Agent({description: "Run Android/JVM tests for task group", subagent_type: "iru-gate-runner", prompt: "Invoke

@@ -2,6 +2,7 @@
 name: iru-pr-review
 description: "/iru-pr-review <pr-id> [<issue-id-or-jira-key>] - reviews an already-open pull request on GitHub, Bitbucket, Azure DevOps or TFS. Uses iru-explore to learn the stack and architecture, fetches the linked ticket (given, or found in the PR title/body), delegates correctness findings to the code-review skill with --comment when available (else reviews fully itself), and adds ticket-intent and codebase-convention checks. Posts findings as inline comments only after explicit confirmation. Use to review and comment on a real PR; for a description use iru-pr-description."
 model: opus
+effort: high
 ---
 
 # PR Review
@@ -233,6 +234,18 @@ and the codebase's own architecture and conventions (from Step 5). Look for:
      without explicit `permission_classes`/queryset scoping to the requesting user, or serializers with
      `fields = "__all__"`; settings with a default `SECRET_KEY`/`DEBUG = True` outside local/test; references
      to `auth.User` instead of `settings.AUTH_USER_MODEL`/`get_user_model()`.
+   - **Database queries and indices** (any stack with a database; the rules are in
+     `reference/query-and-index-review.md`, a byte-identical copy shipped with this skill; the list below summarises
+     them. A change unit counts as applied when it exists on the PR's base branch or in the latest release tag
+     (`git cat-file -e <tag>:<path>`). Word these two findings exactly as "index declared only in the ORM mapping; add
+     a migration" and "applied change unit edited; add a new change unit instead"): a new or changed query with no plan or index
+     evidence (no explain output, no `database-report.md` entry, no verdict); an index declared only in the ORM mapping
+     (`@Table(indexes)`, `@Indexed`, `Meta.indexes`, `@@index`, `HasIndex`) without a migration or change unit that
+     creates it; a blocking index build on a likely-large table (no `CONCURRENTLY`/online option, no non-transactional
+     change unit); an edited change unit that was already applied (an existing Liquibase changeSet, Flyway `V<n>`,
+     Alembic revision, Django/EF Core/Prisma/TypeORM/Laravel migration modified instead of a new one); a destructive
+     change (drop column/index, rename, type change) not isolated in a contract phase after the code stops using it;
+     missing rollback/down step; non-idempotent index creation.
    - **Next.js**: server/client boundary — `'use client'` placed too high, hooks or browser APIs in Server
      Components, non-serializable props crossing the boundary, server-only modules (secrets, DB) importable from
      client code (no `server-only`); Server Actions without authentication/authorization and input validation
@@ -270,7 +283,12 @@ If Step 6 didn't run, also look for, using general best practices for the langua
 For each finding, record: the file path, the line number *as it appears in the new version of the file in this
 diff* (needed for inline comments in Step 9 — pick a line that is actually part of a diff hunk), a one-sentence
 summary of the problem, and a concrete suggested fix. Skip anything that duplicates a point already made in the
-existing comments/reviews gathered in Step 3, or that `code-review` already posted in Step 6.
+existing comments/reviews gathered in Step 3, or that `code-review` already posted in Step 6. A comment posted by
+`iru-evidence` (headed "Evidence") is proof of behaviour, not a review comment: never count it as a prior finding when
+de-duplicating, and never reply to or resolve it.
+
+For a UI or API change whose ticket has acceptance criteria, add one informational note (never blocking, never an
+inline comment) when the PR has no evidence comment, suggesting `/iru-evidence <pr-id>`.
 
 If the diff is large, it's fine to work through it file by file rather than holding the whole thing in view at
 once — but every changed file must be considered, not just a sample.
@@ -287,7 +305,8 @@ Posting comments on a pull request is a visible, shared-state action — never d
 
 ## Step 9 — Post the review
 
-Only reached after explicit confirmation. Use plain comments only — never use any host's "approve" or "request
+Only reached after explicit confirmation. An existing `iru-evidence` comment is not a review comment: leave it
+untouched and keep it out of any de-duplication here. Use plain comments only — never use any host's "approve" or "request
 changes"/vote capability here; these are suggestions for the user to judge, not a verdict. The exact mechanism
 depends on the host detected in Step 2:
 

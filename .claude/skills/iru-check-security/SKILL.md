@@ -3,6 +3,7 @@ name: iru-check-security
 description: "Invoke as `/iru-check-security` (whole repository, maintains `.secrets.baseline`, reports only new or unaudited secrets) or `/iru-check-security <path-or-glob>` (ad hoc scan of that path, reports all findings, baseline untouched). Scans for committed secrets with `detect-secrets`, installing it and Python if needed. Use before committing, pushing or opening a PR."
 allowed-tools: Read Bash(detect-secrets *) Bash(pip install *) Bash(pip3 install *) Bash(pipx install *) Bash(brew install *) Bash(winget install *) Bash(choco install *) Bash(python *) Bash(python3 *) Bash(which *) Bash(command -v *) Bash(uname *) Bash(git status *) Bash(git diff *) Bash(git ls-files *)
 model: haiku
+effort: low
 ---
 
 # Check Security

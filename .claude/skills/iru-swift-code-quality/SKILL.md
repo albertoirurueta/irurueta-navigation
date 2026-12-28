@@ -2,6 +2,7 @@
 name: iru-swift-code-quality
 description: "/iru-swift-code-quality [scope] - runs the Swift linters that are wired (SwiftLint, swift format or SwiftFormat, Periphery) on a package or app, optionally narrowed to a path or type name, and reports issues per tool and rule id; with a baseline in the prompt, only the new-vs-baseline diff. Never installs a missing tool."
 model: haiku
+effort: low
 ---
 
 # Swift Code Quality

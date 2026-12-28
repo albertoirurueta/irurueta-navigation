@@ -2,6 +2,7 @@
 name: iru-dotnet-docfx
 description: "/iru-dotnet-docfx [TypeName1,TypeName2,...] audits C# types for complete XML doc comments, generates missing ones, and attempts a DocFX report (installing the docfx tool if needed); none means types touched by uncommitted and branch-only changes. Handles Windows desktop apps via the root docfx.json; WinUI reported unverified off Windows."
 model: sonnet
+effort: low
 ---
 
 # .NET DocFX
