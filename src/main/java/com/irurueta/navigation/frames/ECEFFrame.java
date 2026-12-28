@@ -20,6 +20,9 @@ import com.irurueta.navigation.gnss.ECEFPositionAndVelocity;
 import com.irurueta.units.Distance;
 import com.irurueta.units.Speed;
 
+import java.io.IOException;
+import java.io.ObjectInputStream;
+
 /**
  * Contains position, velocity and coordinates transformation matrix expressed in ECEF frame.
  * Position and velocity of this frame is expressed along ECEF axes as described here:
@@ -760,5 +763,17 @@ public class ECEFFrame extends ECIorECEFFrame<ECEFFrame> implements Cloneable {
                 (CoordinateTransformation) internalGetCoordinateTransformation().clone());
         result.setClazz(ECEFFrame.class);
         return result;
+    }
+
+    /**
+     * Deserializes this instance, restoring its actual type, which is not part of the serialized form.
+     *
+     * @param in stream to read this instance from.
+     * @throws IOException            if an I/O error occurs.
+     * @throws ClassNotFoundException if the class of a serialized object cannot be found.
+     */
+    private void readObject(final ObjectInputStream in) throws IOException, ClassNotFoundException {
+        in.defaultReadObject();
+        setClazz(ECEFFrame.class);
     }
 }

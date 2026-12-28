@@ -40,6 +40,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - `clone()` of `CoordinateTransformation`, `ECIFrame`, `ECEFFrame`, `NEDFrame` and `GNSSKalmanState` now deep-copies
   nested data, which was previously shared with the original instance.
+- `equals(Object)` no longer throws `NullPointerException` when called on a deserialized `ECIFrame` or `ECEFFrame`.
 
 ## [1.8.3] - 2026-11-25
 

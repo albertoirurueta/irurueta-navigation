@@ -364,7 +364,7 @@ public abstract class ECIorECEFFrame<T extends ECIorECEFFrame<?>> implements Fra
      *
      * @param clazz actual type class.
      */
-    void setClazz(final Class<T> clazz) {
+    final void setClazz(final Class<T> clazz) {
         this.clazz = clazz;
     }
 

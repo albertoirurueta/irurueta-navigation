@@ -2049,4 +2049,20 @@ class ECEFFrameTest {
         assertEquals(expected, frame1.getCoordinateTransformationMatrix());
         assertNotEquals(frame1, frame2);
     }
+
+    /**
+     * Checks that a deserialized instance can be compared with other objects.
+     */
+    @Test
+    void equals_whenDeserialized_comparesContents() throws IOException, ClassNotFoundException {
+        final var frame = new ECEFFrame();
+        frame.setCoordinates(1.0, 2.0, 3.0);
+
+        final var bytes = SerializationHelper.serialize(frame);
+        final var deserialized = SerializationHelper.<ECEFFrame>deserialize(bytes);
+
+        assertEquals(deserialized, frame);
+        assertNotEquals(deserialized, new ECEFFrame());
+        assertNotEquals(deserialized, new Object());
+    }
 }

@@ -19,6 +19,9 @@ import com.irurueta.geometry.Point3D;
 import com.irurueta.units.Distance;
 import com.irurueta.units.Speed;
 
+import java.io.IOException;
+import java.io.ObjectInputStream;
+
 /**
  * Contains position, velocity and coordinates transformation matrix expressed in ECI frame.
  * Position and velocity of this frame is expressed along ECI axes as described here:
@@ -440,5 +443,17 @@ public class ECIFrame extends ECIorECEFFrame<ECIFrame> implements Cloneable {
                 (CoordinateTransformation) internalGetCoordinateTransformation().clone());
         result.setClazz(ECIFrame.class);
         return result;
+    }
+
+    /**
+     * Deserializes this instance, restoring its actual type, which is not part of the serialized form.
+     *
+     * @param in stream to read this instance from.
+     * @throws IOException            if an I/O error occurs.
+     * @throws ClassNotFoundException if the class of a serialized object cannot be found.
+     */
+    private void readObject(final ObjectInputStream in) throws IOException, ClassNotFoundException {
+        in.defaultReadObject();
+        setClazz(ECIFrame.class);
     }
 }
