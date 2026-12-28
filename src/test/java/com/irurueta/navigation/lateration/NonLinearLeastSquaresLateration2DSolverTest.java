@@ -46,6 +46,8 @@ class NonLinearLeastSquaresLateration2DSolverTest implements LaterationSolverLis
     private static final double ABSOLUTE_ERROR = 1e-6;
     private static final double LARGE_ABSOLUTE_ERROR = 1e-1;
 
+    private static final double CHI_SQ_RELATIVE_ERROR = 1e-6;
+
     private static final int TIMES = 50;
 
     private int solveStart;
@@ -1039,6 +1041,48 @@ class NonLinearLeastSquaresLateration2DSolverTest implements LaterationSolverLis
         }
         solver.setCircles(circles);
         assertThrows(LaterationException.class, solver::solve);
+    }
+
+    @Test
+    void testSolveChiSq() throws LaterationException, NotReadyException, LockedException {
+        // fixed data with distance errors, so that chi square is not zero
+        final var position = new InhomogeneousPoint2D(3.0, 4.0);
+        final var positions = new Point2D[]{
+                new InhomogeneousPoint2D(0.0, 0.0),
+                new InhomogeneousPoint2D(10.0, 0.0),
+                new InhomogeneousPoint2D(0.0, 10.0),
+                new InhomogeneousPoint2D(10.0, 10.0),
+                new InhomogeneousPoint2D(5.0, -8.0)
+        };
+        final var errors = new double[]{0.05, -0.03, 0.04, -0.02, 0.01};
+        final var standardDeviations = new double[]{0.5, 1.0, 2.0, 1.5, 1.0};
+        final var distances = new double[positions.length];
+        for (var i = 0; i < positions.length; i++) {
+            distances[i] = positions[i].distanceTo(position) + errors[i];
+        }
+
+        final var solver = new NonLinearLeastSquaresLateration2DSolver();
+        solver.setPositionsDistancesAndStandardDeviations(positions, distances, standardDeviations);
+
+        // check default value
+        assertEquals(0.0, solver.getChiSq(), 0.0);
+
+        solver.solve();
+
+        // chi square is the sum of squared weighted residuals of squared distances, and it is not divided by
+        // the degrees of freedom (number of positions minus number of dimensions)
+        final var estimatedPosition = solver.getEstimatedPosition();
+        var expected = 0.0;
+        for (var i = 0; i < positions.length; i++) {
+            final var sqrDistance = positions[i].sqrDistanceTo(estimatedPosition);
+            final var residual = (sqrDistance - distances[i] * distances[i]) / standardDeviations[i];
+            expected += residual * residual;
+        }
+
+        final var degreesOfFreedom = positions.length - 2;
+        assertTrue(expected > 0.0);
+        assertEquals(expected, solver.getChiSq(), CHI_SQ_RELATIVE_ERROR * expected);
+        assertNotEquals(expected / degreesOfFreedom, solver.getChiSq(), CHI_SQ_RELATIVE_ERROR * expected);
     }
 
     @Override

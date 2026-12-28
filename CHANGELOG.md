@@ -23,6 +23,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   - A confidence of 0 or NaN, passed to `setConfidence` or to a constructor, now throws `IllegalArgumentException`.
   - `Accuracy3D.flattenTo2D()` now returns the marginal x/y covariance (the top-left 2x2 block) with the same
     confidence, and is no longer equivalent to `intersectWithPlane()`.
+- `NonLinearLeastSquaresLaterationSolver.getChiSq()` (2D and 3D) changed with `irurueta-numerical` 1.9.0: it now returns
+  the chi square value as is, where it used to return it divided by the degrees of freedom (number of positions minus
+  number of dimensions). Divide the new value by that amount to obtain the previous one. Estimated positions and
+  covariances do not change.
 
 ## [1.8.3] - 2026-11-25
 
