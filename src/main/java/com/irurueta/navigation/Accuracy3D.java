@@ -54,7 +54,7 @@ public class Accuracy3D extends Accuracy<com.irurueta.geometry.Accuracy3D> {
      * Constructor.
      *
      * @param confidence confidence of provided accuracy of an estimated position.
-     * @throws IllegalArgumentException if provided value is not within 0 and 1.
+     * @throws IllegalArgumentException if value is NaN or not within (0, 1].
      */
     public Accuracy3D(final double confidence) {
         internalAccuracy = new com.irurueta.geometry.Accuracy3D(confidence);
@@ -68,8 +68,8 @@ public class Accuracy3D extends Accuracy<com.irurueta.geometry.Accuracy3D> {
      * @param confidence       confidence of provided accuracy of an estimated position.
      * @throws IllegalArgumentException                    if provided matrix is not square (it must also
      *                                                     be positive definite to be properly converted to an
-     *                                                     ellipsoid), or if provided confidence value is not within 0
-     *                                                     and 1.
+     *                                                     ellipsoid), or if provided confidence value is NaN or not
+     *                                                     within (0, 1].
      * @throws NonSymmetricPositiveDefiniteMatrixException if provided matrix it not
      *                                                     symmetric and positive definite.
      */
@@ -103,6 +103,12 @@ public class Accuracy3D extends Accuracy<com.irurueta.geometry.Accuracy3D> {
     /**
      * Flattens accuracy representation to 2D by taking into account only x and y coordinates and
      * ignoring variance related to z coordinates.
+     * <p>
+     * The result uses the marginal x/y covariance (the top-left 2x2 block of
+     * the covariance matrix) and keeps the confidence of this instance, so its
+     * standard deviation factor is the one corresponding to such confidence in
+     * 2D. This differs from {@link #intersectWithPlane()}, which cuts the
+     * ellipsoid of accuracy with the horizontal xy plane.
      *
      * @return flattened accuracy representation in 2D.
      * @throws NullPointerException if covariance matrix is not defined.

@@ -23,7 +23,6 @@ import com.irurueta.geometry.GeometryException;
 import com.irurueta.geometry.Point2D;
 import com.irurueta.geometry.Rotation2D;
 import com.irurueta.geometry.Utils;
-import com.irurueta.statistics.NormalDist;
 import com.irurueta.statistics.UniformRandomizer;
 import com.irurueta.units.DistanceUnit;
 import org.junit.jupiter.api.Test;
@@ -36,6 +35,16 @@ class Accuracy2DTest {
     private static final double MAX_ANGLE_DEGREES = 90.0;
     private static final double ABSOLUTE_ERROR = 1e-6;
 
+    /**
+     * Tolerance used to compare confidences and standard deviation factors against their closed forms.
+     */
+    private static final double CONFIDENCE_ERROR = 1e-6;
+
+    /**
+     * Default standard deviation factor.
+     */
+    private static final double DEFAULT_FACTOR = 2.0;
+
     private static final int TIMES = 50;
 
     @Test
@@ -47,9 +56,7 @@ class Accuracy2DTest {
             // check default values
             assertNull(accuracy.getCovarianceMatrix());
             assertEquals(2.0, accuracy.getStandardDeviationFactor(), 0.0);
-            assertEquals(0.9544, accuracy.getConfidence(), 1e-2);
-            assertEquals(2.0 * NormalDist.cdf(2.0, 0.0, 1.0) - 1.0, accuracy.getConfidence(),
-                    0.0);
+            assertEquals(expectedConfidence2D(DEFAULT_FACTOR), accuracy.getConfidence(), CONFIDENCE_ERROR);
 
             assertEquals(DistanceUnit.METER, accuracy.getSmallestAccuracy().getUnit());
             assertEquals(Double.POSITIVE_INFINITY, accuracy.getSmallestAccuracy().getValue().doubleValue(), 0.0);
@@ -85,9 +92,7 @@ class Accuracy2DTest {
             // check
             assertSame(covarianceMatrix, accuracy.getCovarianceMatrix());
             assertEquals(2.0, accuracy.getStandardDeviationFactor(), 0.0);
-            assertEquals(0.9544, accuracy.getConfidence(), 1e-2);
-            assertEquals(2.0 * NormalDist.cdf(2.0, 0.0, 1.0) - 1.0, accuracy.getConfidence(),
-                    0.0);
+            assertEquals(expectedConfidence2D(DEFAULT_FACTOR), accuracy.getConfidence(), CONFIDENCE_ERROR);
 
             assertEquals(DistanceUnit.METER, accuracy.getSmallestAccuracy().getUnit());
             assertEquals(accuracy.getSmallestAccuracy().getValue().doubleValue(), accuracy.getSmallestAccuracyMeters(),
@@ -132,9 +137,8 @@ class Accuracy2DTest {
             // check default values
             assertNull(accuracy.getCovarianceMatrix());
             assertTrue(accuracy.getStandardDeviationFactor() > 0.0);
-            assertEquals(NormalDist.invcdf((conf + 1.0) / 2.0, 0.0, 1.0),
-                    accuracy.getStandardDeviationFactor(), 0.0);
-            assertEquals(conf, accuracy.getConfidence(), 0.0);
+            assertEquals(expectedFactor2D(conf), accuracy.getStandardDeviationFactor(), CONFIDENCE_ERROR);
+            assertEquals(conf, accuracy.getConfidence(), CONFIDENCE_ERROR);
 
             assertEquals(DistanceUnit.METER, accuracy.getSmallestAccuracy().getUnit());
             assertEquals(Double.POSITIVE_INFINITY, accuracy.getSmallestAccuracy().getValue().doubleValue(), 0.0);
@@ -160,9 +164,8 @@ class Accuracy2DTest {
             // check
             assertSame(accuracy.getCovarianceMatrix(), covarianceMatrix);
             assertTrue(accuracy.getStandardDeviationFactor() > 0.0);
-            assertEquals(NormalDist.invcdf((conf + 1.0) / 2.0, 0.0, 1.0),
-                    accuracy.getStandardDeviationFactor(), 0.0);
-            assertEquals(conf, accuracy.getConfidence(), 0.0);
+            assertEquals(expectedFactor2D(conf), accuracy.getStandardDeviationFactor(), CONFIDENCE_ERROR);
+            assertEquals(conf, accuracy.getConfidence(), CONFIDENCE_ERROR);
 
             assertEquals(DistanceUnit.METER, accuracy.getSmallestAccuracy().getUnit());
             assertEquals(accuracy.getSmallestAccuracy().getValue().doubleValue(), accuracy.getSmallestAccuracyMeters(),
@@ -207,9 +210,8 @@ class Accuracy2DTest {
             // check default values
             assertNull(accuracy.getCovarianceMatrix());
             assertTrue(accuracy.getStandardDeviationFactor() > 0.0);
-            assertEquals(NormalDist.invcdf((conf + 1.0) / 2.0, 0.0, 1.0),
-                    accuracy.getStandardDeviationFactor(), 0.0);
-            assertEquals(conf, accuracy.getConfidence(), 0.0);
+            assertEquals(expectedFactor2D(conf), accuracy.getStandardDeviationFactor(), CONFIDENCE_ERROR);
+            assertEquals(conf, accuracy.getConfidence(), CONFIDENCE_ERROR);
 
             assertEquals(DistanceUnit.METER, accuracy.getSmallestAccuracy().getUnit());
             assertEquals(Double.POSITIVE_INFINITY, accuracy.getSmallestAccuracy().getValue().doubleValue(), 0.0);
@@ -264,8 +266,7 @@ class Accuracy2DTest {
 
         // check
         assertEquals(factor, accuracy.getStandardDeviationFactor(), 0.0);
-        assertEquals(2.0 * NormalDist.cdf(factor, 0.0, 1.0) - 1.0, accuracy.getConfidence(),
-                0.0);
+        assertEquals(expectedConfidence2D(factor), accuracy.getConfidence(), CONFIDENCE_ERROR);
 
         // force IllegalArgumentException
         assertThrows(IllegalArgumentException.class, () -> accuracy.setStandardDeviationFactor(0.0));
@@ -276,9 +277,7 @@ class Accuracy2DTest {
         final var accuracy = new Accuracy2D();
 
         // check default value
-        assertEquals(0.9544, accuracy.getConfidence(), 1e-2);
-        assertEquals(2.0 * NormalDist.cdf(2.0, 0.0, 1.0) - 1.0, accuracy.getConfidence(),
-                0.0);
+        assertEquals(expectedConfidence2D(DEFAULT_FACTOR), accuracy.getConfidence(), CONFIDENCE_ERROR);
 
         // set new value
         final var randomizer = new UniformRandomizer();
@@ -286,12 +285,34 @@ class Accuracy2DTest {
         accuracy.setConfidence(conf);
 
         // check
-        assertEquals(conf, accuracy.getConfidence(), 0.0);
-        assertEquals(NormalDist.invcdf((conf + 1.0) / 2.0, 0.0, 1.0), accuracy.getStandardDeviationFactor(),
-                0.0);
+        assertEquals(conf, accuracy.getConfidence(), CONFIDENCE_ERROR);
+        assertEquals(expectedFactor2D(conf), accuracy.getStandardDeviationFactor(), CONFIDENCE_ERROR);
 
         // force IllegalArgumentException
         assertThrows(IllegalArgumentException.class, () -> accuracy.setConfidence(-1.0));
         assertThrows(IllegalArgumentException.class, () -> accuracy.setConfidence(2.0));
+        assertThrows(IllegalArgumentException.class, () -> accuracy.setConfidence(0.0));
+        assertThrows(IllegalArgumentException.class, () -> accuracy.setConfidence(Double.NaN));
+    }
+
+    /**
+     * Computes the confidence of a 2D Gaussian distribution for a standard deviation factor, using the closed
+     * form of the chi-square cumulative distribution with two degrees of freedom.
+     *
+     * @param factor standard deviation factor.
+     * @return expected confidence.
+     */
+    private static double expectedConfidence2D(final double factor) {
+        return 1.0 - Math.exp(-factor * factor / 2.0);
+    }
+
+    /**
+     * Computes the standard deviation factor of a 2D Gaussian distribution for a confidence.
+     *
+     * @param confidence confidence.
+     * @return expected standard deviation factor.
+     */
+    private static double expectedFactor2D(final double confidence) {
+        return Math.sqrt(-2.0 * Math.log(1.0 - confidence));
     }
 }

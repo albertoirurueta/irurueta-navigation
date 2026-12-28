@@ -19,6 +19,7 @@ import com.irurueta.algebra.AlgebraException;
 import com.irurueta.algebra.ArrayUtils;
 import com.irurueta.algebra.Matrix;
 import com.irurueta.algebra.NonSymmetricPositiveDefiniteMatrixException;
+import com.irurueta.algebra.SingularValueDecomposer;
 import com.irurueta.geometry.*;
 import com.irurueta.statistics.NormalDist;
 import com.irurueta.statistics.UniformRandomizer;
@@ -35,6 +36,16 @@ class Accuracy3DTest {
     private static final double MAX_ANGLE_DEGREES = 90.0;
     private static final double ABSOLUTE_ERROR = 1e-6;
 
+    /**
+     * Tolerance used to compare confidences and standard deviation factors against their closed forms.
+     */
+    private static final double CONFIDENCE_ERROR = 1e-6;
+
+    /**
+     * Default standard deviation factor.
+     */
+    private static final double DEFAULT_FACTOR = 2.0;
+
     private static final double MIN_RANDOM_VALUE = -10.0;
     private static final double MAX_RANDOM_VALUE = 10.0;
 
@@ -49,9 +60,7 @@ class Accuracy3DTest {
             // check default values
             assertNull(accuracy.getCovarianceMatrix());
             assertEquals(2.0, accuracy.getStandardDeviationFactor(), 0.0);
-            assertEquals(0.9544, accuracy.getConfidence(), 1e-2);
-            assertEquals(2.0 * NormalDist.cdf(2.0, 0.0, 1.0) - 1.0, accuracy.getConfidence(),
-                    0.0);
+            assertEquals(expectedConfidence3D(DEFAULT_FACTOR), accuracy.getConfidence(), CONFIDENCE_ERROR);
 
             assertEquals(DistanceUnit.METER, accuracy.getSmallestAccuracy().getUnit());
             assertEquals(Double.POSITIVE_INFINITY, accuracy.getSmallestAccuracy().getValue().doubleValue(), 0.0);
@@ -97,9 +106,7 @@ class Accuracy3DTest {
             // check
             assertSame(accuracy.getCovarianceMatrix(), covarianceMatrix);
             assertEquals(2.0, accuracy.getStandardDeviationFactor(), 0.0);
-            assertEquals(0.9544, accuracy.getConfidence(), 1e-2);
-            assertEquals(2.0 * NormalDist.cdf(2.0, 0.0, 1.0) - 1.0, accuracy.getConfidence(),
-                    0.0);
+            assertEquals(expectedConfidence3D(DEFAULT_FACTOR), accuracy.getConfidence(), CONFIDENCE_ERROR);
 
             assertEquals(DistanceUnit.METER, accuracy.getSmallestAccuracy().getUnit());
             assertEquals(accuracy.getSmallestAccuracy().getValue().doubleValue(), accuracy.getSmallestAccuracyMeters(),
@@ -147,9 +154,8 @@ class Accuracy3DTest {
             // check default values
             assertNull(accuracy.getCovarianceMatrix());
             assertTrue(accuracy.getStandardDeviationFactor() > 0.0);
-            assertEquals(NormalDist.invcdf((conf + 1.0) / 2.0, 0.0, 1.0),
-                    accuracy.getStandardDeviationFactor(), 0.0);
-            assertEquals(conf, accuracy.getConfidence(), 0.0);
+            assertEquals(conf, expectedConfidence3D(accuracy.getStandardDeviationFactor()), CONFIDENCE_ERROR);
+            assertEquals(conf, accuracy.getConfidence(), CONFIDENCE_ERROR);
 
             assertEquals(DistanceUnit.METER, accuracy.getSmallestAccuracy().getUnit());
             assertEquals(Double.POSITIVE_INFINITY, accuracy.getSmallestAccuracy().getValue().doubleValue(), 0.0);
@@ -175,9 +181,8 @@ class Accuracy3DTest {
             // check
             assertSame(accuracy.getCovarianceMatrix(), covarianceMatrix);
             assertTrue(accuracy.getStandardDeviationFactor() > 0.0);
-            assertEquals(accuracy.getStandardDeviationFactor(),
-                    NormalDist.invcdf((conf + 1.0) / 2.0, 0.0, 1.0), 0.0);
-            assertEquals(accuracy.getConfidence(), conf, 0.0);
+            assertEquals(conf, expectedConfidence3D(accuracy.getStandardDeviationFactor()), CONFIDENCE_ERROR);
+            assertEquals(conf, accuracy.getConfidence(), CONFIDENCE_ERROR);
 
             assertEquals(DistanceUnit.METER, accuracy.getSmallestAccuracy().getUnit());
             assertEquals(accuracy.getSmallestAccuracy().getValue().doubleValue(), accuracy.getSmallestAccuracyMeters(),
@@ -223,9 +228,8 @@ class Accuracy3DTest {
             // check default values
             assertNull(accuracy.getCovarianceMatrix());
             assertTrue(accuracy.getStandardDeviationFactor() > 0.0);
-            assertEquals(NormalDist.invcdf((conf + 1.0) / 2.0, 0.0, 1.0),
-                    accuracy.getStandardDeviationFactor(), 0.0);
-            assertEquals(conf, accuracy.getConfidence(), 0.0);
+            assertEquals(conf, expectedConfidence3D(accuracy.getStandardDeviationFactor()), CONFIDENCE_ERROR);
+            assertEquals(conf, accuracy.getConfidence(), CONFIDENCE_ERROR);
 
             assertEquals(DistanceUnit.METER, accuracy.getSmallestAccuracy().getUnit());
             assertEquals(Double.POSITIVE_INFINITY, accuracy.getSmallestAccuracy().getValue().doubleValue(), 0.0);
@@ -281,8 +285,7 @@ class Accuracy3DTest {
 
         // check
         assertEquals(factor, accuracy.getStandardDeviationFactor(), 0.0);
-        assertEquals(2.0 * NormalDist.cdf(factor, 0.0, 1.0) - 1.0, accuracy.getConfidence(),
-                0.0);
+        assertEquals(expectedConfidence3D(factor), accuracy.getConfidence(), CONFIDENCE_ERROR);
 
         // force IllegalArgumentException
         assertThrows(IllegalArgumentException.class, () -> accuracy.setStandardDeviationFactor(0.0));
@@ -293,9 +296,7 @@ class Accuracy3DTest {
         final var accuracy = new Accuracy3D();
 
         // check default value
-        assertEquals(0.9544, accuracy.getConfidence(), 1e-2);
-        assertEquals(2.0 * NormalDist.cdf(2.0, 0.0, 1.0) - 1.0, accuracy.getConfidence(),
-                0.0);
+        assertEquals(expectedConfidence3D(DEFAULT_FACTOR), accuracy.getConfidence(), CONFIDENCE_ERROR);
 
         // set new value
         final var randomizer = new UniformRandomizer();
@@ -303,15 +304,19 @@ class Accuracy3DTest {
         accuracy.setConfidence(conf);
 
         // check
-        assertEquals(conf, accuracy.getConfidence(), 0.0);
-        assertEquals(NormalDist.invcdf((conf + 1.0) / 2.0, 0.0, 1.0), accuracy.getStandardDeviationFactor(),
-                0.0);
+        assertEquals(conf, accuracy.getConfidence(), CONFIDENCE_ERROR);
+        assertEquals(conf, expectedConfidence3D(accuracy.getStandardDeviationFactor()), CONFIDENCE_ERROR);
 
         // force IllegalArgumentException
         assertThrows(IllegalArgumentException.class, () -> accuracy.setConfidence(-1.0));
         assertThrows(IllegalArgumentException.class, () -> accuracy.setConfidence(2.0));
+        assertThrows(IllegalArgumentException.class, () -> accuracy.setConfidence(0.0));
+        assertThrows(IllegalArgumentException.class, () -> accuracy.setConfidence(Double.NaN));
     }
 
+    /**
+     * Flattening keeps the confidence and the marginal x/y covariance, and uses the 2D standard deviation factor.
+     */
     @Test
     void testFlattenTo2D() throws AlgebraException, GeometryException {
         final var randomizer = new UniformRandomizer();
@@ -334,25 +339,27 @@ class Accuracy3DTest {
 
         final var rotationMatrix = rotation.asInhomogeneousMatrix();
         final var covarianceMatrix = rotationMatrix.multiplyAndReturnNew(Matrix.diagonal(sqrSemiAxesLengths)
-                .multiplyAndReturnNew(rotationMatrix));
+                .multiplyAndReturnNew(rotationMatrix.transposeAndReturnNew()));
 
         final var accuracy = new Accuracy3D(covarianceMatrix);
 
         final var flattenedAccuracy = accuracy.flattenTo2D();
 
-        final var ellipse = accuracy.intersectWithPlane();
+        final var block = covarianceMatrix.getSubmatrix(0, 0, 1, 1);
+        final var flattenedCovarianceMatrix = flattenedAccuracy.getCovarianceMatrix();
+        assertTrue(block.equals(flattenedCovarianceMatrix, ABSOLUTE_ERROR));
+        assertEquals(accuracy.getConfidence(), flattenedAccuracy.getConfidence(), CONFIDENCE_ERROR);
+        assertTrue(flattenedAccuracy.getStandardDeviationFactor() < accuracy.getStandardDeviationFactor());
+
+        final var decomposer = new SingularValueDecomposer(block);
+        decomposer.decompose();
+        final var singularValues = decomposer.getSingularValues();
+        final var factor = flattenedAccuracy.getStandardDeviationFactor();
         final var flattenedEllipse = flattenedAccuracy.toEllipse();
 
-        assertEquals(ellipse.getSemiMajorAxis(), flattenedEllipse.getSemiMajorAxis(), ABSOLUTE_ERROR);
-        assertEquals(ellipse.getSemiMinorAxis(), flattenedEllipse.getSemiMinorAxis(), ABSOLUTE_ERROR);
-        // because ellipses are symmetric, there is a rotation ambiguity
-        assertTrue(Math.abs(ellipse.getRotationAngle()
-                - flattenedEllipse.getRotationAngle()) <= ABSOLUTE_ERROR
-                || Math.abs(Math.abs(ellipse.getRotationAngle()
-                - flattenedEllipse.getRotationAngle()) - Math.PI) <= ABSOLUTE_ERROR);
-
-        assertEquals(Point2D.create(), ellipse.getCenter());
         assertEquals(Point2D.create(), flattenedEllipse.getCenter());
+        assertEquals(factor * Math.sqrt(singularValues[0]), flattenedEllipse.getSemiMajorAxis(), ABSOLUTE_ERROR);
+        assertEquals(factor * Math.sqrt(singularValues[1]), flattenedEllipse.getSemiMinorAxis(), ABSOLUTE_ERROR);
     }
 
     @Test
@@ -463,5 +470,17 @@ class Accuracy3DTest {
             assertTrue(Math.abs(ellipse.getRotationAngle() - angle) <= ABSOLUTE_ERROR
                     || Math.abs(Math.abs(ellipse.getRotationAngle() - angle) - Math.PI) <= ABSOLUTE_ERROR);
         }
+    }
+
+    /**
+     * Computes the confidence of a 3D Gaussian distribution for a standard deviation factor, using the closed
+     * form of the chi-square cumulative distribution with three degrees of freedom.
+     *
+     * @param factor standard deviation factor.
+     * @return expected confidence.
+     */
+    private static double expectedConfidence3D(final double factor) {
+        return 2.0 * NormalDist.cdf(factor, 0.0, 1.0) - 1.0
+                - Math.sqrt(2.0 / Math.PI) * factor * Math.exp(-factor * factor / 2.0);
     }
 }

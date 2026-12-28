@@ -76,10 +76,16 @@ public abstract class Accuracy<A extends com.irurueta.geometry.Accuracy> {
 
     /**
      * Gets standard deviation factor to account for a given accuracy confidence.
-     * Typically, a factor of 2.0 will be used, which means that accuracy can be drawn as
-     * a geometric figure of size equal to 2 times the standard deviation. Assuming a
-     * Gaussian distribution this is equivalent to providing a 95.44% confidence on provided
-     * accuracy.
+     * Typically, a factor of 2.0 will be used, which means that accuracy can be
+     * drawn as a geometric figure of size equal to 2 times the standard
+     * deviation.
+     * <p>
+     * Assuming a Gaussian distribution, the confidence equivalent to a factor
+     * {@code k} is {@code F(k^2; n)}, where {@code F} is the cumulative
+     * distribution function of a chi-square distribution with as many degrees
+     * of freedom {@code n} as dimensions. Hence, a factor of 2.0 provides an
+     * 86.47% confidence in 2D and a 73.85% confidence in 3D, and a 95%
+     * confidence requires a factor of about 2.448 in 2D and 2.795 in 3D.
      *
      * @return standard deviation factor.
      */
@@ -89,13 +95,19 @@ public abstract class Accuracy<A extends com.irurueta.geometry.Accuracy> {
 
     /**
      * Sets standard deviation factor to account for a given accuracy confidence.
-     * Typically, a factor of 2.0 will be used, which means that accuracy can be drawn as
-     * a geometric figure of size equal to 2 times the standard deviation. Assuming a
-     * Gaussian distribution this is equivalent to providing a 95.44% confidence on provided
-     * accuracy.
+     * Typically, a factor of 2.0 will be used, which means that accuracy can be
+     * drawn as a geometric figure of size equal to 2 times the standard
+     * deviation.
+     * <p>
+     * Assuming a Gaussian distribution, the confidence equivalent to a factor
+     * {@code k} is {@code F(k^2; n)}, where {@code F} is the cumulative
+     * distribution function of a chi-square distribution with as many degrees
+     * of freedom {@code n} as dimensions. Hence, a factor of 2.0 provides an
+     * 86.47% confidence in 2D and a 73.85% confidence in 3D, and a 95%
+     * confidence requires a factor of about 2.448 in 2D and 2.795 in 3D.
      *
      * @param standardDeviationFactor standard deviation factor to be set.
-     * @throws IllegalArgumentException if provided value is zero or negative.
+     * @throws IllegalArgumentException if value is zero, negative or NaN.
      */
     public void setStandardDeviationFactor(final double standardDeviationFactor) {
         internalAccuracy.setStandardDeviationFactor(standardDeviationFactor);
@@ -116,9 +128,10 @@ public abstract class Accuracy<A extends com.irurueta.geometry.Accuracy> {
      * Sets confidence of provided accuracy of estimated point or measure.
      * This is expressed as a value between 0 and 1, where 1 indicates a 100% confidence
      * that the real point or measure is within provided accuracy.
+     * The value must be greater than 0 and up to 1.
      *
      * @param confidence confidence of provided accuracy of estimated point or measure.
-     * @throws IllegalArgumentException if provided value is not within 0 and 1.
+     * @throws IllegalArgumentException if value is NaN or not within (0, 1].
      */
     public void setConfidence(final double confidence) {
         internalAccuracy.setConfidence(confidence);
