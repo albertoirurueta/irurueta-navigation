@@ -39,6 +39,13 @@ class ECEFtoNEDPositionVelocityConverterTest {
 
     private static final double ABSOLUTE_ERROR = 1e-8;
 
+    /**
+     * Maximum error allowed in positions converted from ECEF to NED and back, expressed in meters.
+     * Coordinates are about the Earth radius, where consecutive double values are 9.3e-10 meters apart, so that
+     * rounding alone produces errors up to about 1.1e-8 meters.
+     */
+    private static final double POSITION_ROUND_TRIP_ERROR = 1e-7;
+
     private static final double MIN_ANGLE_DEGREES = -45.0;
     private static final double MAX_ANGLE_DEGREES = 45.0;
 
@@ -113,7 +120,7 @@ class ECEFtoNEDPositionVelocityConverterTest {
                     ecefVelocity2);
 
             // check
-            assertTrue(ecefPosition1.equals(ecefPosition2, ABSOLUTE_ERROR));
+            assertTrue(ecefPosition1.equals(ecefPosition2, POSITION_ROUND_TRIP_ERROR));
             assertTrue(ecefVelocity1.equals(ecefVelocity2, ABSOLUTE_ERROR));
 
             numValid++;
@@ -177,7 +184,7 @@ class ECEFtoNEDPositionVelocityConverterTest {
                     ecefVelocity2);
 
             // check
-            assertTrue(ecefPosition1.equals(ecefPosition2, ABSOLUTE_ERROR));
+            assertTrue(ecefPosition1.equals(ecefPosition2, POSITION_ROUND_TRIP_ERROR));
             assertTrue(ecefVelocity1.equals(ecefVelocity2, ABSOLUTE_ERROR));
 
             numValid++;

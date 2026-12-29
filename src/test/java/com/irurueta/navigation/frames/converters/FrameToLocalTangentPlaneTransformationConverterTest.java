@@ -34,8 +34,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class FrameToLocalTangentPlaneTransformationConverterTest {
 
-    private static final double MIN_LATITUDE_DEGREES = -90.0;
-    private static final double MAX_LATITUDE_DEGREES = 90.0;
+    /**
+     * Latitudes closer to the poles are excluded because {@link ECEFtoNEDPositionConverter}, which is only used here to
+     * build test data, loses accuracy next to the polar axis (up to about 15 cm), as it documents.
+     */
+    private static final double MIN_LATITUDE_DEGREES = -89.0;
+    private static final double MAX_LATITUDE_DEGREES = 89.0;
 
     private static final double MIN_LONGITUDE_DEGREES = -180.0;
     private static final double MAX_LONGITUDE_DEGREES = 180.0;
@@ -53,6 +57,13 @@ class FrameToLocalTangentPlaneTransformationConverterTest {
     private static final double MAX_ANGLE_CHANGE_DEGREES = 5.0;
 
     private static final double ABSOLUTE_ERROR = 1e-6;
+
+    /**
+     * Accepted translation error, expressed in meters, when the current frame has been converted from ECEF to NED to
+     * build test data. {@link ECEFtoNEDPositionConverter} suffers from cancellation within about 1 degree of the
+     * equator, where converting a position to NED and back to ECEF has errors of up to about 1.1e-5 meters.
+     */
+    private static final double NED_ROUND_TRIP_ERROR = 1e-4;
 
     private static final int TIMES = 10;
 
@@ -139,7 +150,7 @@ class FrameToLocalTangentPlaneTransformationConverterTest {
         converter.convert(currentNedFrame, referenceEcefFrame, translationResult, rotationResult);
 
         // check
-        assertArrayEquals(translation, translationResult, ABSOLUTE_ERROR);
+        assertArrayEquals(translation, translationResult, NED_ROUND_TRIP_ERROR);
         assertTrue(rotationResult.equals(rotation, ABSOLUTE_ERROR));
     }
 
@@ -164,7 +175,7 @@ class FrameToLocalTangentPlaneTransformationConverterTest {
         converter.convert(currentNedFrame, referenceEcefFrame, result);
 
         // check
-        assertArrayEquals(translation, result.getTranslation(), ABSOLUTE_ERROR);
+        assertArrayEquals(translation, result.getTranslation(), NED_ROUND_TRIP_ERROR);
         assertTrue(result.getRotation().equals(rotation, ABSOLUTE_ERROR));
     }
 
@@ -247,7 +258,7 @@ class FrameToLocalTangentPlaneTransformationConverterTest {
             converter.convert(currentNedFrame, referenceNedFrame, translationResult, rotationResult);
 
             // check
-            assertArrayEquals(translation, translationResult, ABSOLUTE_ERROR);
+            assertArrayEquals(translation, translationResult, NED_ROUND_TRIP_ERROR);
             assertTrue(rotationResult.equals(rotation, ABSOLUTE_ERROR));
 
             numValid++;
@@ -278,7 +289,7 @@ class FrameToLocalTangentPlaneTransformationConverterTest {
         converter.convert(currentNedFrame, referenceNedFrame, result);
 
         // check
-        assertArrayEquals(translation, result.getTranslation(), ABSOLUTE_ERROR);
+        assertArrayEquals(translation, result.getTranslation(), NED_ROUND_TRIP_ERROR);
         assertTrue(result.getRotation().equals(rotation, ABSOLUTE_ERROR));
     }
 
@@ -325,7 +336,7 @@ class FrameToLocalTangentPlaneTransformationConverterTest {
         final var result = converter.convertAndReturn(currentNedFrame, referenceEcefFrame);
 
         // check
-        assertArrayEquals(translation, result.getTranslation(), ABSOLUTE_ERROR);
+        assertArrayEquals(translation, result.getTranslation(), NED_ROUND_TRIP_ERROR);
         assertTrue(result.getRotation().equals(rotation, ABSOLUTE_ERROR));
     }
 
@@ -379,7 +390,7 @@ class FrameToLocalTangentPlaneTransformationConverterTest {
             }
 
             // check
-            assertArrayEquals(translation, result.getTranslation(), ABSOLUTE_ERROR);
+            assertArrayEquals(translation, result.getTranslation(), NED_ROUND_TRIP_ERROR);
             assertTrue(result.getRotation().equals(rotation, ABSOLUTE_ERROR));
 
             numValid++;
