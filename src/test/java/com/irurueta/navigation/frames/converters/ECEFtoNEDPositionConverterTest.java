@@ -16,9 +16,7 @@
 package com.irurueta.navigation.frames.converters;
 
 import com.irurueta.navigation.frames.ECEFPosition;
-import com.irurueta.navigation.frames.ECEFVelocity;
 import com.irurueta.navigation.frames.NEDPosition;
-import com.irurueta.navigation.frames.NEDVelocity;
 import com.irurueta.navigation.geodesic.Constants;
 import com.irurueta.statistics.UniformRandomizer;
 import org.junit.jupiter.api.Test;
@@ -58,6 +56,11 @@ class ECEFtoNEDPositionConverterTest {
      * Polar radius of WGS84 ellipsoid expressed in meters, rounded to millimeters.
      */
     private static final double POLAR_RADIUS = 6356752.314;
+
+    /**
+     * Distance to the center of the Earth, expressed in meters, below which the solution may not be valid.
+     */
+    private static final double INVALID_REGION_RADIUS = 43000.0;
 
     /**
      * One millimeter expressed in meters.
@@ -107,31 +110,29 @@ class ECEFtoNEDPositionConverterTest {
     }
 
     /**
-     * Checks that random positions of both hemispheres equal exactly those of the position and velocity converter.
+     * Checks that random positions of both hemispheres equal exactly those of the reference formulas.
      */
     @Test
-    void convertECEFtoNED_whenRandomPositions_equalsPositionVelocityConverter() {
+    void convertECEFtoNED_whenRandomPositions_equalsReferenceFormulas() {
         final var randomizer = new UniformRandomizer();
-        final var expected = new NEDPosition();
-        final var velocity = new NEDVelocity();
         final var result = new NEDPosition();
         for (var t = 0; t < TIMES; t++) {
             final var source = randomEcefPosition(randomizer, t % 2 == 0 ? 1.0 : -1.0);
 
-            ECEFtoNEDPositionVelocityConverter.convertECEFtoNED(source, new ECEFVelocity(), expected, velocity);
+            final var expected = ReferencePositionFormulas.ecefToNed(source.getX(), source.getY(), source.getZ());
             ECEFtoNEDPositionConverter.convertECEFtoNED(source, result);
 
-            assertEquals(expected.getLatitude(), result.getLatitude(), 0.0);
-            assertEquals(expected.getLongitude(), result.getLongitude(), 0.0);
-            assertEquals(expected.getHeight(), result.getHeight(), 0.0);
+            assertEquals(expected[0], result.getLatitude(), 0.0);
+            assertEquals(expected[1], result.getLongitude(), 0.0);
+            assertEquals(expected[2], result.getHeight(), 0.0);
         }
     }
 
     /**
-     * Checks points on the polar axis, including negative zeros.
+     * Checks points on the polar axis, including negative zeros and distances too small to be meaningful.
      *
-     * @param x x coordinate, a positive or negative zero.
-     * @param y y coordinate, a positive or negative zero.
+     * @param x x coordinate, a positive or negative zero or a tiny value.
+     * @param y y coordinate, a positive or negative zero or a tiny value.
      * @param z z coordinate.
      */
     @ParameterizedTest
@@ -141,7 +142,11 @@ class ECEFtoNEDPositionConverterTest {
             "-0.0, -0.0, 6357000.0",
             "-0.0, -0.0, -6357000.0",
             "-0.0, 0.0, 1000.0",
-            "0.0, -0.0, -1000.0"
+            "0.0, -0.0, -1000.0",
+            "1e-31, 0.0, 6357000.0",
+            "1e-45, -1e-45, -6357000.0",
+            "0.0, 1e-50, 6357000.0",
+            "-1e-150, 0.0, -6357000.0"
     })
     void convertECEFtoNED_whenOnPolarAxis_returnsPole(final double x, final double y, final double z) {
         final var result = new NEDPosition();
@@ -173,6 +178,27 @@ class ECEFtoNEDPositionConverterTest {
         assertEquals(0.0, back.getX(), MILLIMETER);
         assertEquals(0.0, back.getY(), MILLIMETER);
         assertEquals(0.0, back.getZ(), MILLIMETER);
+    }
+
+    /**
+     * Checks that positions farther than 43 km from the center of the Earth are finite, as documented.
+     */
+    @Test
+    void convertECEFtoNED_whenOutsideInvalidRegion_returnsFinitePosition() {
+        final var randomizer = new UniformRandomizer();
+        final var result = new NEDPosition();
+        for (var t = 0; t < TIMES; t++) {
+            final var angle = randomizer.nextDouble(-Math.PI, Math.PI);
+            final var longitude = randomizer.nextDouble(-Math.PI, Math.PI);
+            final var distance = randomizer.nextDouble(INVALID_REGION_RADIUS, 2.0 * INVALID_REGION_RADIUS);
+
+            ECEFtoNEDPositionConverter.convertECEFtoNED(distance * Math.cos(angle) * Math.cos(longitude),
+                    distance * Math.cos(angle) * Math.sin(longitude), distance * Math.sin(angle), result);
+
+            assertTrue(Double.isFinite(result.getLatitude()));
+            assertTrue(Double.isFinite(result.getLongitude()));
+            assertTrue(Double.isFinite(result.getHeight()));
+        }
     }
 
     /**

@@ -197,7 +197,9 @@ On the polar axis (stem:[x^e_{eb} = y^e_{eb} = 0], which includes the center of 
 equations above are singular, so that case is solved directly: latitude is stem:[\pm\pi/2] with the sign of
 stem:[z^e_{eb}], height is stem:[|z^e_{eb}| - R_0\sqrt{1-e^2}], and longitude is arbitrary but finite. Close to the
 axis, but not on it, cancellation reduces accuracy: within about 1 m of it the horizontal position error can reach
-about 15 cm near the surface of the Earth, and more at larger heights (about 0.5 m at 20000 km).
+about 15 cm near the surface of the Earth, and more at larger heights (about 0.5 m at 20000 km). The closed form is
+not valid deep inside the Earth: within about 43 km of its center, other than on the polar axis, latitude and height
+can be NaN.
 
 When only the position is needed, the same instance can be reused across calls:
 

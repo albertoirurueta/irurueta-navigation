@@ -35,6 +35,9 @@ import com.irurueta.navigation.geodesic.Constants;
  * reduces accuracy: within about 1 m of it the horizontal position error can reach about 15 cm near the surface of
  * the Earth, and more at larger heights (about 0.5 m at 20000 km).
  * <p>
+ * Limits of the solution: the closed form is not valid deep inside the Earth. Within about 43 km of its center,
+ * other than on the polar axis, the resulting latitude and height can be NaN.
+ * <p>
  * Conversions store their result into the provided instance and create no object per call.
  */
 public class ECEFtoNEDPositionConverter {
@@ -48,6 +51,12 @@ public class ECEFtoNEDPositionConverter {
      * Earth eccentricity as defined on the WGS84 ellipsoid.
      */
     public static final double EARTH_ECCENTRICITY = Constants.EARTH_ECCENTRICITY;
+
+    /**
+     * Distance to the polar axis, expressed in meters (m), below which a point is considered to be on the axis.
+     * It is far smaller than any meaningful distance, and prevents overflows in equations (C.29) to (C.38).
+     */
+    private static final double POLAR_AXIS_THRESHOLD = 1e-30;
 
     /**
      * Converts cartesian position to curvilinear position resolving axes from ECEF to NED.
@@ -92,7 +101,8 @@ public class ECEFtoNEDPositionConverter {
      * and (C.29) to (C.38). On the polar axis (x = y = 0, which includes the center of the Earth) the latitude is
      * &plusmn;PI/2, the height is measured along the axis and the longitude is arbitrary but finite. Within about
      * 1 m of the axis, but not on it, the horizontal position error can reach about 15 cm near the surface of the
-     * Earth, and more at larger heights. No object is created.
+     * Earth, and more at larger heights. Within about 43 km of the center of the Earth, other than on the polar
+     * axis, latitude and height can be NaN. No object is created.
      *
      * @param x           x cartesian coordinate expressed in meters (m).
      * @param y           y cartesian coordinate expressed in meters (m).
@@ -112,8 +122,8 @@ public class ECEFtoNEDPositionConverter {
         final var k1 = Math.sqrt(1.0 - ecc2) * Math.abs(z);
         final var k2 = ecc2 * EARTH_EQUATORIAL_RADIUS_WGS84;
         final var beta = Math.sqrt(x * x + y * y);
-        if (beta == 0.0) {
-            // On the polar axis equations (C.29) to (C.38) are singular
+        if (beta < POLAR_AXIS_THRESHOLD) {
+            // On the polar axis equations (C.29) to (C.38) are singular, and next to it they overflow
             final var polarRadius = EARTH_EQUATORIAL_RADIUS_WGS84 * Math.sqrt(1.0 - ecc2);
             destination.setCoordinates(Math.copySign(Math.PI / 2.0, z), longitude, Math.abs(z) - polarRadius);
             return;

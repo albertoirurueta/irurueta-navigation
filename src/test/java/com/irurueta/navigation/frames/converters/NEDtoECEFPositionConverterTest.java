@@ -16,7 +16,6 @@
 package com.irurueta.navigation.frames.converters;
 
 import com.irurueta.navigation.frames.ECEFPosition;
-import com.irurueta.navigation.frames.ECEFVelocity;
 import com.irurueta.navigation.frames.NEDPosition;
 import com.irurueta.navigation.geodesic.Constants;
 import com.irurueta.statistics.UniformRandomizer;
@@ -104,26 +103,23 @@ class NEDtoECEFPositionConverterTest {
     }
 
     /**
-     * Checks that random positions equal exactly those of the position and velocity converter.
+     * Checks that random positions equal exactly those of the reference formulas.
      */
     @Test
-    void convertNEDtoECEF_whenRandomPositions_equalsPositionVelocityConverter() {
+    void convertNEDtoECEF_whenRandomPositions_equalsReferenceFormulas() {
         final var randomizer = new UniformRandomizer();
-        final var expected = new ECEFPosition();
-        final var velocity = new ECEFVelocity();
         final var result = new ECEFPosition();
         for (var t = 0; t < TIMES; t++) {
             final var latitude = randomLatitude(randomizer);
             final var longitude = randomLongitude(randomizer);
             final var height = randomizer.nextDouble(MIN_HEIGHT, MAX_HEIGHT);
 
-            NEDtoECEFPositionVelocityConverter.convertNEDtoECEF(latitude, longitude, height, 0.0, 0.0, 0.0,
-                    expected, velocity);
+            final var expected = ReferencePositionFormulas.nedToEcef(latitude, longitude, height);
             NEDtoECEFPositionConverter.convertNEDtoECEF(latitude, longitude, height, result);
 
-            assertEquals(expected.getX(), result.getX(), 0.0);
-            assertEquals(expected.getY(), result.getY(), 0.0);
-            assertEquals(expected.getZ(), result.getZ(), 0.0);
+            assertEquals(expected[0], result.getX(), 0.0);
+            assertEquals(expected[1], result.getY(), 0.0);
+            assertEquals(expected[2], result.getZ(), 0.0);
         }
     }
 
