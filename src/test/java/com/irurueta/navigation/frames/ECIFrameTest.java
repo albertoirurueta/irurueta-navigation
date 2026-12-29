@@ -32,10 +32,16 @@ import com.irurueta.units.SpeedUnit;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
+import java.io.ObjectStreamClass;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 class ECIFrameTest {
+
+    /**
+     * Pinned serial version UID of {@link ECIFrame}.
+     */
+    private static final long SERIAL_VERSION_UID = 6833765736690354217L;
 
     private static final double THRESHOLD = 1e-6;
 
@@ -1456,5 +1462,48 @@ class ECIFrameTest {
         // check
         assertEquals(frame1, frame2);
         assertNotSame(frame1, frame2);
+    }
+
+    /**
+     * Checks that the serial version UID of {@link ECIFrame} keeps its pinned value.
+     */
+    @Test
+    void serialVersionUID_whenLookedUp_returnsPinnedValue() {
+        assertEquals(SERIAL_VERSION_UID, ObjectStreamClass.lookup(ECIFrame.class).getSerialVersionUID());
+    }
+
+    /**
+     * Checks that modifying the coordinate transformation of a clone does not alter the original instance.
+     */
+    @Test
+    void clone_whenCloneRotationModified_keepsOriginalUnchanged() throws InvalidRotationMatrixException,
+            CloneNotSupportedException {
+        final var frame1 = new ECIFrame();
+        final var expected = frame1.getCoordinateTransformationMatrix();
+
+        final var frame2 = (ECIFrame) frame1.clone();
+        assertEquals(frame1, frame2);
+
+        final var rotation = new Quaternion(0.1, 0.2, 0.3);
+        frame2.setCoordinateTransformationRotation(rotation);
+
+        assertEquals(expected, frame1.getCoordinateTransformationMatrix());
+        assertNotEquals(frame1, frame2);
+    }
+
+    /**
+     * Checks that a deserialized instance can be compared with other objects.
+     */
+    @Test
+    void equals_whenDeserialized_comparesContents() throws IOException, ClassNotFoundException {
+        final var frame = new ECIFrame();
+        frame.setCoordinates(1.0, 2.0, 3.0);
+
+        final var bytes = SerializationHelper.serialize(frame);
+        final var deserialized = SerializationHelper.<ECIFrame>deserialize(bytes);
+
+        assertEquals(deserialized, frame);
+        assertNotEquals(deserialized, new ECIFrame());
+        assertNotEquals(deserialized, new Object());
     }
 }

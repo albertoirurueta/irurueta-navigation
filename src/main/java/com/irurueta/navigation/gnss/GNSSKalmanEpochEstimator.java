@@ -35,7 +35,7 @@ import java.util.Collection;
  *     https://github.com/ymjdz/MATLAB-Codes/blob/master/GNSS_KF_Epoch.m
  * </a>
  */
-public class GNSSKalmanEpochEstimator {
+public final class GNSSKalmanEpochEstimator {
 
     /**
      * Speed of light in the vacuum expressed in meters per second (m/s).

@@ -29,10 +29,26 @@ import com.irurueta.units.SpeedUnit;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
+import java.io.ObjectStreamClass;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 class GNSSMeasurementTest {
+
+    /**
+     * Value set on the original instance in clone tests.
+     */
+    private static final double ORIGINAL_VALUE = 1.0;
+
+    /**
+     * Value set on the cloned instance in clone tests.
+     */
+    private static final double MODIFIED_VALUE = 2.0;
+
+    /**
+     * Pinned serial version UID of {@link GNSSMeasurement}.
+     */
+    private static final long SERIAL_VERSION_UID = -5393614144951481215L;
 
     private static final double MIN_POS_VALUE = Constants.EARTH_EQUATORIAL_RADIUS_WGS84 - 50.0;
     private static final double MAX_POS_VALUE = Constants.EARTH_EQUATORIAL_RADIUS_WGS84 + 50.0;
@@ -953,5 +969,32 @@ class GNSSMeasurementTest {
         // check
         assertEquals(measurement1, measurement2);
         assertNotSame(measurement1, measurement2);
+    }
+
+    /**
+     * Checks that the serial version UID of {@link GNSSMeasurement} keeps its pinned value.
+     */
+    @Test
+    void serialVersionUID_whenLookedUp_returnsPinnedValue() {
+        assertEquals(SERIAL_VERSION_UID, ObjectStreamClass.lookup(GNSSMeasurement.class).getSerialVersionUID());
+    }
+
+    /**
+     * Checks that a clone equals the original instance and that modifying it does not modify the original.
+     *
+     * @throws CloneNotSupportedException if the test cannot be set up.
+     */
+    @Test
+    void clone_whenCloneIsModified_leavesOriginalUnchanged() throws CloneNotSupportedException {
+        final var original = new GNSSMeasurement();
+        original.setX(ORIGINAL_VALUE);
+
+        final var clone = (GNSSMeasurement) original.clone();
+        assertNotSame(original, clone);
+        assertEquals(original, clone);
+
+        clone.setX(MODIFIED_VALUE);
+
+        assertEquals(ORIGINAL_VALUE, original.getX(), 0.0);
     }
 }

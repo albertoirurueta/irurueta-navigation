@@ -21,11 +21,8 @@ import com.irurueta.navigation.LockedException;
 import com.irurueta.navigation.NotReadyException;
 import com.irurueta.numerical.robust.RANSACRobustEstimator;
 import com.irurueta.numerical.robust.RANSACRobustEstimatorListener;
-import com.irurueta.numerical.robust.RobustEstimator;
 import com.irurueta.numerical.robust.RobustEstimatorException;
 import com.irurueta.numerical.robust.RobustEstimatorMethod;
-
-import java.util.List;
 
 /**
  * Robustly solves the lateration problem by finding the best pairs of 3D
@@ -295,100 +292,22 @@ public class RANSACRobustLateration3DSolver extends RobustLateration3DSolver {
      */
     @Override
     public Point3D solve() throws LockedException, NotReadyException, RobustEstimatorException {
-        if (isLocked()) {
-            throw new LockedException();
-        }
-        if (!isReady()) {
-            throw new NotReadyException();
-        }
+        checkCanSolve();
 
-        final var innerEstimator = new RANSACRobustEstimator<>(new RANSACRobustEstimatorListener<Point3D>() {
-
+        class Listener extends RobustListener3D implements RANSACRobustEstimatorListener<Point3D> {
             @Override
             public double getThreshold() {
                 return threshold;
             }
+        }
 
-            @Override
-            public int getTotalSamples() {
-                return distances.length;
-            }
-
-            @Override
-            public int getSubsetSize() {
-                return preliminarySubsetSize;
-            }
-
-            @Override
-            public void estimatePreliminarSolutions(final int[] samplesIndices, final List<Point3D> solutions) {
-                solvePreliminarySolutions(samplesIndices, solutions);
-            }
-
-            @Override
-            public double computeResidual(final Point3D currentEstimation, final int i) {
-                return Math.abs(currentEstimation.distanceTo(positions[i]) - distances[i]);
-            }
-
-            @Override
-            public boolean isReady() {
-                return RANSACRobustLateration3DSolver.this.isReady();
-            }
-
-            @Override
-            public void onEstimateStart(final RobustEstimator<Point3D> estimator) {
-                // no action needed
-            }
-
-            @Override
-            public void onEstimateEnd(final RobustEstimator<Point3D> estimator) {
-                // no action needed
-            }
-
-            @Override
-            public void onEstimateNextIteration(final RobustEstimator<Point3D> estimator, final int iteration) {
-                if (listener != null) {
-                    listener.onSolveNextIteration(RANSACRobustLateration3DSolver.this, iteration);
-                }
-            }
-
-            @Override
-            public void onEstimateProgressChange(final RobustEstimator<Point3D> estimator, final float progress) {
-                if (listener != null) {
-                    listener.onSolveProgressChange(RANSACRobustLateration3DSolver.this, progress);
-                }
-            }
-        });
-
-        try {
-            locked = true;
-
-            if (listener != null) {
-                listener.onSolveStart(RANSACRobustLateration3DSolver.this);
-            }
-
-            inliersData = null;
+        final var innerEstimator = new RANSACRobustEstimator<>(new Listener());
+        return estimate(innerEstimator, () -> {
             innerEstimator.setComputeAndKeepInliersEnabled(computeAndKeepInliers || refineResult);
             innerEstimator.setComputeAndKeepResidualsEnabled(computeAndKeepResiduals || refineResult);
             innerEstimator.setConfidence(confidence);
             innerEstimator.setMaxIterations(maxIterations);
-            innerEstimator.setProgressDelta(progressDelta);
-            var result = innerEstimator.estimate();
-            inliersData = innerEstimator.getInliersData();
-            result = attemptRefine(result);
-
-            if (listener != null) {
-                listener.onSolveEnd(RANSACRobustLateration3DSolver.this);
-            }
-
-            return result;
-
-        } catch (final com.irurueta.numerical.LockedException e) {
-            throw new LockedException(e);
-        } catch (final com.irurueta.numerical.NotReadyException e) {
-            throw new NotReadyException(e);
-        } finally {
-            locked = false;
-        }
+        }, this::attemptRefine);
     }
 
     /**

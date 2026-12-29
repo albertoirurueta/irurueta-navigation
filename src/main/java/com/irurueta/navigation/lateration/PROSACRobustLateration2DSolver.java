@@ -21,11 +21,8 @@ import com.irurueta.navigation.LockedException;
 import com.irurueta.navigation.NotReadyException;
 import com.irurueta.numerical.robust.PROSACRobustEstimator;
 import com.irurueta.numerical.robust.PROSACRobustEstimatorListener;
-import com.irurueta.numerical.robust.RobustEstimator;
 import com.irurueta.numerical.robust.RobustEstimatorException;
 import com.irurueta.numerical.robust.RobustEstimatorMethod;
-
-import java.util.List;
 
 /**
  * Robustly solves the lateration problem by finding the best pairs of 2D
@@ -531,14 +528,9 @@ public class PROSACRobustLateration2DSolver extends RobustLateration2DSolver {
      */
     @Override
     public Point2D solve() throws LockedException, NotReadyException, RobustEstimatorException {
-        if (isLocked()) {
-            throw new LockedException();
-        }
-        if (!isReady()) {
-            throw new NotReadyException();
-        }
+        checkCanSolve();
 
-        final var innerEstimator = new PROSACRobustEstimator<>(new PROSACRobustEstimatorListener<Point2D>() {
+        class Listener extends RobustListener2D implements PROSACRobustEstimatorListener<Point2D> {
             @Override
             public double[] getQualityScores() {
                 return qualityScores;
@@ -548,87 +540,15 @@ public class PROSACRobustLateration2DSolver extends RobustLateration2DSolver {
             public double getThreshold() {
                 return threshold;
             }
+        }
 
-            @Override
-            public int getTotalSamples() {
-                return distances.length;
-            }
-
-            @Override
-            public int getSubsetSize() {
-                return preliminarySubsetSize;
-            }
-
-            @Override
-            public void estimatePreliminarSolutions(final int[] samplesIndices, final List<Point2D> solutions) {
-                solvePreliminarySolutions(samplesIndices, solutions);
-            }
-
-            @Override
-            public double computeResidual(final Point2D currentEstimation, final int i) {
-                return Math.abs(currentEstimation.distanceTo(positions[i]) - distances[i]);
-            }
-
-            @Override
-            public boolean isReady() {
-                return PROSACRobustLateration2DSolver.this.isReady();
-            }
-
-            @Override
-            public void onEstimateStart(final RobustEstimator<Point2D> estimator) {
-                // no action needed
-            }
-
-            @Override
-            public void onEstimateEnd(final RobustEstimator<Point2D> estimator) {
-                // no action needed
-            }
-
-            @Override
-            public void onEstimateNextIteration(final RobustEstimator<Point2D> estimator, final int iteration) {
-                if (listener != null) {
-                    listener.onSolveNextIteration(PROSACRobustLateration2DSolver.this, iteration);
-                }
-            }
-
-            @Override
-            public void onEstimateProgressChange(final RobustEstimator<Point2D> estimator, final float progress) {
-                if (listener != null) {
-                    listener.onSolveProgressChange(PROSACRobustLateration2DSolver.this, progress);
-                }
-            }
-        });
-
-        try {
-            locked = true;
-
-            if (listener != null) {
-                listener.onSolveStart(this);
-            }
-
-            inliersData = null;
+        final var innerEstimator = new PROSACRobustEstimator<>(new Listener());
+        return estimate(innerEstimator, () -> {
             innerEstimator.setComputeAndKeepInliersEnabled(computeAndKeepInliers || refineResult);
             innerEstimator.setComputeAndKeepResidualsEnabled(computeAndKeepResiduals || refineResult);
             innerEstimator.setConfidence(confidence);
             innerEstimator.setMaxIterations(maxIterations);
-            innerEstimator.setProgressDelta(progressDelta);
-            var result = innerEstimator.estimate();
-            inliersData = innerEstimator.getInliersData();
-            result = attemptRefine(result);
-
-            if (listener != null) {
-                listener.onSolveEnd(this);
-            }
-
-            return result;
-
-        } catch (final com.irurueta.numerical.LockedException e) {
-            throw new LockedException(e);
-        } catch (final com.irurueta.numerical.NotReadyException e) {
-            throw new NotReadyException(e);
-        } finally {
-            locked = false;
-        }
+        }, this::attemptRefine);
     }
 
     /**

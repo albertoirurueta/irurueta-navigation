@@ -22,10 +22,26 @@ import com.irurueta.units.SpeedUnit;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
+import java.io.ObjectStreamClass;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 class NEDVelocityTest {
+
+    /**
+     * Value set on the original instance in clone tests.
+     */
+    private static final double ORIGINAL_VALUE = 1.0;
+
+    /**
+     * Value set on the cloned instance in clone tests.
+     */
+    private static final double MODIFIED_VALUE = 2.0;
+
+    /**
+     * Pinned serial version UID of {@link NEDVelocity}.
+     */
+    private static final long SERIAL_VERSION_UID = -5836760231227846680L;
 
     private static final double MIN_VELOCITY_VALUE = -2.0;
     private static final double MAX_VELOCITY_VALUE = 2.0;
@@ -436,5 +452,32 @@ class NEDVelocityTest {
         // check
         assertEquals(velocity1, velocity2);
         assertNotSame(velocity1, velocity2);
+    }
+
+    /**
+     * Checks that the serial version UID of {@link NEDVelocity} keeps its pinned value.
+     */
+    @Test
+    void serialVersionUID_whenLookedUp_returnsPinnedValue() {
+        assertEquals(SERIAL_VERSION_UID, ObjectStreamClass.lookup(NEDVelocity.class).getSerialVersionUID());
+    }
+
+    /**
+     * Checks that a clone equals the original instance and that modifying it does not modify the original.
+     *
+     * @throws CloneNotSupportedException if the test cannot be set up.
+     */
+    @Test
+    void clone_whenCloneIsModified_leavesOriginalUnchanged() throws CloneNotSupportedException {
+        final var original = new NEDVelocity();
+        original.setVn(ORIGINAL_VALUE);
+
+        final var clone = (NEDVelocity) original.clone();
+        assertNotSame(original, clone);
+        assertEquals(original, clone);
+
+        clone.setVn(MODIFIED_VALUE);
+
+        assertEquals(ORIGINAL_VALUE, original.getVn(), 0.0);
     }
 }

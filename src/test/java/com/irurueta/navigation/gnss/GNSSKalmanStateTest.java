@@ -22,10 +22,21 @@ import com.irurueta.statistics.UniformRandomizer;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
+import java.io.ObjectStreamClass;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 class GNSSKalmanStateTest {
+
+    /**
+     * Value set on the cloned instance in clone tests.
+     */
+    private static final double MODIFIED_VALUE = 2.0;
+
+    /**
+     * Pinned serial version UID of {@link GNSSKalmanState}.
+     */
+    private static final long SERIAL_VERSION_UID = -6206033947012533250L;
 
     private static final double MIN_VALUE = -1.0;
     private static final double MAX_VALUE = 1.0;
@@ -371,5 +382,50 @@ class GNSSKalmanStateTest {
         // check
         assertNotSame(state1, state2);
         assertEquals(state1, state2);
+    }
+
+    /**
+     * Checks that the serial version UID of {@link GNSSKalmanState} keeps its pinned value.
+     */
+    @Test
+    void serialVersionUID_whenLookedUp_returnsPinnedValue() {
+        assertEquals(SERIAL_VERSION_UID, ObjectStreamClass.lookup(GNSSKalmanState.class).getSerialVersionUID());
+    }
+
+    /**
+     * Checks that a clone is a deep copy: modifying its nested data does not modify the original.
+     *
+     * @throws Exception if the test cannot be set up.
+     */
+    @Test
+    void clone_whenCloneIsModified_leavesOriginalUnchanged() throws Exception {
+        final var estimation = new GNSSEstimation();
+        final var covariance = Matrix.identity(GNSSEstimation.NUM_PARAMETERS, GNSSEstimation.NUM_PARAMETERS);
+        final var original = new GNSSKalmanState(estimation, covariance);
+
+        final var clone = (GNSSKalmanState) original.clone();
+        assertNotSame(original, clone);
+        assertEquals(original, clone);
+
+        clone.getEstimation().setX(MODIFIED_VALUE);
+        clone.getCovariance().setElementAt(0, 0, MODIFIED_VALUE);
+
+        assertEquals(0.0, original.getEstimation().getX(), 0.0);
+        assertEquals(1.0, original.getCovariance().getElementAt(0, 0), 0.0);
+    }
+
+    /**
+     * Checks that cloning a state without data keeps its data unset.
+     *
+     * @throws CloneNotSupportedException if the instance cannot be cloned.
+     */
+    @Test
+    void clone_whenStateHasNoData_returnsCloneWithoutData() throws CloneNotSupportedException {
+        final var original = new GNSSKalmanState();
+
+        final var clone = (GNSSKalmanState) original.clone();
+
+        assertNull(clone.getEstimation());
+        assertNull(clone.getCovariance());
     }
 }

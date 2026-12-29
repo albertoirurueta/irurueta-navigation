@@ -87,53 +87,209 @@ package com.irurueta.navigation.geodesic;
  */
 public class GeodesicLine {
 
+    /**
+     * Order of the expansion of the coefficients C1.
+     */
     private static final int NC1 = Geodesic.NC1;
+
+    /**
+     * Order of the expansion of the coefficients C1'.
+     */
     private static final int NC1P = Geodesic.NC1P;
+
+    /**
+     * Order of the expansion of the coefficients C2.
+     */
     private static final int NC2 = Geodesic.NC2;
+
+    /**
+     * Order of the expansion of the coefficients C3.
+     */
     private static final int NC3 = Geodesic.NC3;
+
+    /**
+     * Order of the expansion of the coefficients C4.
+     */
     private static final int NC4 = Geodesic.NC4;
 
+    /**
+     * Latitude of point 1 (degrees).
+     */
     private double lat1;
+
+    /**
+     * Longitude of point 1 (degrees).
+     */
     private double lon1;
+
+    /**
+     * Azimuth at point 1 (degrees).
+     */
     private double azi1;
 
+    /**
+     * Equatorial radius of the ellipsoid (meters).
+     */
     private double a;
+
+    /**
+     * Flattening of the ellipsoid.
+     */
     private double f;
+
+    /**
+     * Polar semi-axis of the ellipsoid (meters).
+     */
     private double b;
+
+    /**
+     * Authalic radius squared.
+     */
     private double c2;
+
+    /**
+     * Value of 1 - f.
+     */
     private double f1;
+
+    /**
+     * Sine of the azimuth of the geodesic at its equator crossing.
+     */
     private double salp0;
+
+    /**
+     * Cosine of the azimuth of the geodesic at its equator crossing.
+     */
     private double calp0;
+
+    /**
+     * Expansion parameter squared.
+     */
     private double k2;
+
+    /**
+     * Sine of the azimuth at point 1.
+     */
     private double salp1;
+
+    /**
+     * Cosine of the azimuth at point 1.
+     */
     private double calp1;
+
+    /**
+     * Sine of sigma at point 1.
+     */
     private double ssig1;
+
+    /**
+     * Cosine of sigma at point 1.
+     */
     private double csig1;
+
+    /**
+     * Value of dn at point 1.
+     */
     private double dn1;
+
+    /**
+     * Sine of tau at point 1.
+     */
     private double stau1;
+
+    /**
+     * Cosine of tau at point 1.
+     */
     private double ctau1;
+
+    /**
+     * Sine of omega at point 1.
+     */
     private double somg1;
+
+    /**
+     * Cosine of omega at point 1.
+     */
     private double comg1;
+
+    /**
+     * Value of A1 - 1.
+     */
     private double a1m1;
+
+    /**
+     * Value of A2 - 1.
+     */
     private double a2m1;
+
+    /**
+     * Scale factor of the longitude integral.
+     */
     private double a3c;
+
+    /**
+     * Series value B1 at point 1.
+     */
     private double b11;
+
+    /**
+     * Series value B2 at point 1.
+     */
     private double b21;
+
+    /**
+     * Series value B3 at point 1.
+     */
     private double b31;
+
+    /**
+     * Scale factor of the area integral.
+     */
     private double a4;
+
+    /**
+     * Series value B4 at point 1.
+     */
     private double b41;
 
+    /**
+     * Arc length from point 1 to point 3 (degrees).
+     */
     private double a13;
+
+    /**
+     * Distance from point 1 to point 3 (meters).
+     */
     private double s13;
 
-    // index zero elements of mC1a, mC1pa, mC2a, mC3a are unused
-    // all the elements of mC4a are used.
+    /**
+     * Coefficients C1. Element zero is unused.
+     */
     private double[] c1a;
+
+    /**
+     * Coefficients C1'. Element zero is unused.
+     */
     private double[] c1pa;
+
+    /**
+     * Coefficients C2. Element zero is unused.
+     */
     private double[] c2a;
+
+    /**
+     * Coefficients C3. Element zero is unused.
+     */
     private double[] c3a;
+
+    /**
+     * Coefficients C4. All elements are used.
+     */
     private double[] c4a;
 
+    /**
+     * Capabilities of this geodesic line.
+     */
     private int caps;
 
     /**
@@ -201,14 +357,14 @@ public class GeodesicLine {
      *             the GeodesicLine object should possess, i.e., which quantities can be returned in
      *             calls to {@link #position}.
      */
-    public GeodesicLine(final Geodesic g, final double lat1, final double lon1, double azi1, final int caps) {
-        azi1 = GeoMath.angNormalize(azi1);
+    public GeodesicLine(final Geodesic g, final double lat1, final double lon1, final double azi1, final int caps) {
+        final var azimuth = GeoMath.angNormalize(azi1);
 
-        final var p = GeoMath.sincosd(GeoMath.angRound(azi1));
+        final var p = GeoMath.sincosd(GeoMath.angRound(azimuth));
         final var pSalp1 = p.getFirst();
         final var pCalp1 = p.getSecond();
 
-        lineInit(g, lat1, lon1, azi1, pSalp1, pCalp1, caps);
+        lineInit(g, lat1, lon1, azimuth, pSalp1, pCalp1, caps);
     }
 
     protected GeodesicLine(
@@ -332,17 +488,19 @@ public class GeodesicLine {
      * @return a {@link GeodesicData} object with the requested results. Requesting a value which the
      * GeodesicLine object is not capable of computing is not an error; Double.NaN is returned instead.
      */
-    public GeodesicData position(final boolean arcmode, final double s12A12, int outmask) {
-        outmask &= caps & GeodesicMask.OUT_MASK;
+    // Parentheses on the right hand side of products keep the floating point evaluation order, needed for cancellation
+    @SuppressWarnings("PMD.UselessParentheses")
+    public GeodesicData position(final boolean arcmode, final double s12A12, final int outmask) {
+        final var mask = outmask & caps & GeodesicMask.OUT_MASK;
         final var r = new GeodesicData();
-        if (!(init() && (arcmode || (caps & (GeodesicMask.OUT_MASK & GeodesicMask.DISTANCE_IN)) != 0))) {
+        if (!(init() && (arcmode || (caps & GeodesicMask.OUT_MASK & GeodesicMask.DISTANCE_IN) != 0))) {
             // uninitialized or impossible distance calculation requested
             return r;
         }
 
         r.setLat1(lat1);
         r.setAzi1(azi1);
-        r.setLon1(((outmask & GeodesicMask.LONG_UNROLL) != 0) ? lon1 : GeoMath.angNormalize(lon1));
+        r.setLon1(((mask & GeodesicMask.LONG_UNROLL) != 0) ? lon1 : GeoMath.angNormalize(lon1));
 
         // avoid warning about uninitialized b12
         double sig12;
@@ -417,7 +575,7 @@ public class GeodesicLine {
 
 
         final var dn2 = Math.sqrt(1 + k2 * GeoMath.sq(ssig2));
-        if ((outmask & (GeodesicMask.DISTANCE | GeodesicMask.REDUCED_LENGTH | GeodesicMask.GEODESIC_SCALE)) != 0) {
+        if ((mask & (GeodesicMask.DISTANCE | GeodesicMask.REDUCED_LENGTH | GeodesicMask.GEODESIC_SCALE)) != 0) {
             if (arcmode || Math.abs(f) > 0.01) {
                 b12 = Geodesic.sinCosSeries(true, ssig2, csig2, c1a);
             }
@@ -438,11 +596,11 @@ public class GeodesicLine {
         // no need to normalize
         calp2 = calp0 * csig2;
 
-        if ((outmask & GeodesicMask.DISTANCE) != 0 && arcmode) {
+        if ((mask & GeodesicMask.DISTANCE) != 0 && arcmode) {
             r.setS12(b * ((1 + a1m1) * sig12 + ab1));
         }
 
-        if ((outmask & GeodesicMask.LONGITUDE) != 0) {
+        if ((mask & GeodesicMask.LONGITUDE) != 0) {
             // tan(omg2) = sin(alp0) * tan(sig2)
 
             // no need to normalize east or west going?
@@ -451,42 +609,42 @@ public class GeodesicLine {
             final var e = GeoMath.copysign(1, salp0);
 
             // omg12 = omg2 - omg1
-            final var omg12 = ((outmask & GeodesicMask.LONG_UNROLL) != 0)
+            final var omg12 = ((mask & GeodesicMask.LONG_UNROLL) != 0)
                     ? e * (sig12 - (Math.atan2(ssig2, csig2) - Math.atan2(ssig1, csig1))
                     + (Math.atan2(e * somg2, csig2) - Math.atan2(e * somg1, comg1)))
                     : Math.atan2(somg2 * comg1 - csig2 * somg1, csig2 * comg1 + somg2 * somg1);
 
             final var lam12 = omg12 + a3c * (sig12 + (Geodesic.sinCosSeries(true, ssig2, csig2, c3a) - b31));
             final var lon12 = Math.toDegrees(lam12);
-            r.setLon2(((outmask & GeodesicMask.LONG_UNROLL) != 0)
+            r.setLon2(((mask & GeodesicMask.LONG_UNROLL) != 0)
                     ? lon1 + lon12 : GeoMath.angNormalize(r.getLon1() + GeoMath.angNormalize(lon12)));
         }
 
-        if ((outmask & GeodesicMask.LATITUDE) != 0) {
+        if ((mask & GeodesicMask.LATITUDE) != 0) {
             r.setLat2(GeoMath.atan2d(sbet2, f1 * cbet2));
         }
 
-        if ((outmask & GeodesicMask.AZIMUTH) != 0) {
+        if ((mask & GeodesicMask.AZIMUTH) != 0) {
             r.setAzi2(GeoMath.atan2d(salp2, calp2));
         }
 
-        if ((outmask & (GeodesicMask.REDUCED_LENGTH | GeodesicMask.GEODESIC_SCALE)) != 0) {
+        if ((mask & (GeodesicMask.REDUCED_LENGTH | GeodesicMask.GEODESIC_SCALE)) != 0) {
             final var b22 = Geodesic.sinCosSeries(true, ssig2, csig2, c2a);
             final var ab2 = (1 + a2m1) * (b22 - b21);
             final var j12 = (a1m1 - a2m1) * sig12 + (ab1 - ab2);
-            if ((outmask & GeodesicMask.REDUCED_LENGTH) != 0) {
+            if ((mask & GeodesicMask.REDUCED_LENGTH) != 0) {
                 // add parens around (mCsig1 * ssig2) and (mSsig1 * csig2) to ensure
                 // accurate cancellation in the case of coincident points
-                r.setM12(b * ((dn2 * (csig1 * ssig2) - dn1 * (ssig1 * csig2)) - csig1 * csig2 * j12));
+                r.setM12(b * (dn2 * (csig1 * ssig2) - dn1 * (ssig1 * csig2) - csig1 * csig2 * j12));
             }
-            if ((outmask & GeodesicMask.GEODESIC_SCALE) != 0) {
+            if ((mask & GeodesicMask.GEODESIC_SCALE) != 0) {
                 final var t = k2 * (ssig2 - ssig1) * (ssig2 + ssig1) / (dn1 + dn2);
                 r.setScaleM12(csig12 + (t * ssig2 - csig2 * j12) * ssig1 / dn1);
                 r.setScaleM21(csig12 - (t * ssig1 - csig1 * j12) * ssig2 / dn2);
             }
         }
 
-        if ((outmask & GeodesicMask.AREA) != 0) {
+        if ((mask & GeodesicMask.AREA) != 0) {
             final var b42 = Geodesic.sinCosSeries(false, ssig2, csig2, c4a);
             final double salp12;
             final double calp12;
@@ -646,14 +804,14 @@ public class GeodesicLine {
     }
 
     /**
-     * Indicates whether this GeodesicLine object has all tested capabilities
+     * Indicates whether this GeodesicLine object has all tested capabilities.
      *
      * @param testcaps a set of bitor'ed {@link GeodesicMask} values.
      * @return true if the GeodesicLine object has all these capabilities.
      */
-    public boolean capabilities(int testcaps) {
-        testcaps &= GeodesicMask.OUT_ALL;
-        return (caps & testcaps) == testcaps;
+    public boolean capabilities(final int testcaps) {
+        final var tested = testcaps & GeodesicMask.OUT_ALL;
+        return (caps & tested) == tested;
     }
 
     /**

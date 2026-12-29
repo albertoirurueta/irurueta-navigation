@@ -31,10 +31,21 @@ import com.irurueta.units.SpeedUnit;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
+import java.io.ObjectStreamClass;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 class NEDFrameTest {
+
+    /**
+     * Rotation angle in radians used to modify a clone.
+     */
+    private static final double ORIGINAL_ANGLE = 0.5;
+
+    /**
+     * Pinned serial version UID of {@link NEDFrame}.
+     */
+    private static final long SERIAL_VERSION_UID = -6688846329816911124L;
 
     private static final double THRESHOLD = 1e-6;
 
@@ -1788,5 +1799,34 @@ class NEDFrameTest {
         // check
         assertNotSame(frame1, frame2);
         assertEquals(frame1, frame2);
+    }
+
+    /**
+     * Checks that the serial version UID of {@link NEDFrame} keeps its pinned value.
+     */
+    @Test
+    void serialVersionUID_whenLookedUp_returnsPinnedValue() {
+        assertEquals(SERIAL_VERSION_UID, ObjectStreamClass.lookup(NEDFrame.class).getSerialVersionUID());
+    }
+
+    /**
+     * Checks that a clone is a deep copy: modifying its nested data does not modify the original.
+     *
+     * @throws Exception if the test cannot be set up.
+     */
+    @Test
+    void clone_whenCloneIsModified_leavesOriginalUnchanged() throws Exception {
+        final var original = new NEDFrame();
+        final var originalMatrix = original.getCoordinateTransformationMatrix();
+
+        final var clone = (NEDFrame) original.clone();
+        assertNotSame(original, clone);
+        assertEquals(original, clone);
+
+        final var rotation = new Quaternion(ORIGINAL_ANGLE, ORIGINAL_ANGLE, ORIGINAL_ANGLE);
+        clone.setCoordinateTransformationMatrix(rotation.asInhomogeneousMatrix());
+
+        assertEquals(originalMatrix, original.getCoordinateTransformationMatrix());
+        assertNotEquals(original, clone);
     }
 }

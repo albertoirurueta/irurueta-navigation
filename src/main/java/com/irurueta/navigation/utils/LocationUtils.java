@@ -25,7 +25,7 @@ import java.util.StringTokenizer;
 /**
  * Location utility class based on Android's SDK Location class.
  */
-public class LocationUtils {
+public final class LocationUtils {
     /**
      * Constant used to specify formatting of a latitude or longitude
      * in the form "[+-]DDD.DDDDD where D indicates degrees.
@@ -46,6 +46,26 @@ public class LocationUtils {
      * minute = 1/60th of a degree, 1 second = 1/3600th of a degree).
      */
     public static final int FORMAT_SECONDS = 2;
+
+    /**
+     * Maximum absolute value of a coordinate expressed in degrees.
+     */
+    private static final int MAX_DEGREES = 180;
+
+    /**
+     * Number of minutes of arc contained in one degree.
+     */
+    private static final double MINUTES_PER_DEGREE = 60.0;
+
+    /**
+     * Number of seconds of arc contained in one minute of arc.
+     */
+    private static final double SECONDS_PER_MINUTE = 60.0;
+
+    /**
+     * Number of seconds of arc contained in one degree.
+     */
+    private static final double SECONDS_PER_DEGREE = 3600.0;
 
     /**
      * Constructor.
@@ -70,8 +90,8 @@ public class LocationUtils {
      * @throws IllegalArgumentException if outputType is not one of
      *                                  FORMAT_DEGREES, FORMAT_MINUTES, or FORMAT_SECONDS.
      */
-    public static String convert(double coordinate, final int outputType) {
-        if (coordinate < -180.0 || coordinate > 180.0 || Double.isNaN(coordinate)) {
+    public static String convert(final double coordinate, final int outputType) {
+        if (coordinate < -MAX_DEGREES || coordinate > MAX_DEGREES || Double.isNaN(coordinate)) {
             throw new IllegalArgumentException();
         }
         if ((outputType != FORMAT_DEGREES) && (outputType != FORMAT_MINUTES) && (outputType != FORMAT_SECONDS)) {
@@ -81,27 +101,28 @@ public class LocationUtils {
         final var sb = new StringBuilder();
 
         // Handle negative values
-        if (coordinate < 0) {
+        var value = coordinate;
+        if (value < 0) {
             sb.append('-');
-            coordinate = -coordinate;
+            value = -value;
         }
 
         final var df = new DecimalFormat("###.#####");
         if (outputType == FORMAT_MINUTES || outputType == FORMAT_SECONDS) {
-            final var degrees = (int) Math.floor(coordinate);
+            final var degrees = (int) Math.floor(value);
             sb.append(degrees);
             sb.append(':');
-            coordinate -= degrees;
-            coordinate *= 60.0;
+            value -= degrees;
+            value *= MINUTES_PER_DEGREE;
             if (outputType == FORMAT_SECONDS) {
-                final var minutes = (int) Math.floor(coordinate);
+                final var minutes = (int) Math.floor(value);
                 sb.append(minutes);
                 sb.append(':');
-                coordinate -= minutes;
-                coordinate *= 60.0;
+                value -= minutes;
+                value *= SECONDS_PER_MINUTE;
             }
         }
-        sb.append(df.format(coordinate));
+        sb.append(df.format(value));
         return sb.toString();
     }
 
@@ -118,19 +139,20 @@ public class LocationUtils {
      * @throws IllegalArgumentException if the coordinate is not
      *                                  in one of the valid formats.
      */
-    public static double convert(String coordinate) {
+    public static double convert(final String coordinate) {
         // IllegalArgumentException if bad syntax
         if (coordinate == null) {
             throw new NullPointerException();
         }
 
+        var text = coordinate;
         var negative = false;
-        if (coordinate.charAt(0) == '-') {
-            coordinate = coordinate.substring(1);
+        if (text.charAt(0) == '-') {
+            text = text.substring(1);
             negative = true;
         }
 
-        final var st = new StringTokenizer(coordinate, ":");
+        final var st = new StringTokenizer(text, ":");
         final var tokens = st.countTokens();
         if (tokens < 1) {
             throw new IllegalArgumentException();
@@ -158,28 +180,28 @@ public class LocationUtils {
                 min = Double.parseDouble(minutes);
             }
 
-            final var isNegative180 = negative && (deg == 180) && (min == 0) && (sec == 0);
+            final var isNegative180 = negative && (deg == MAX_DEGREES) && (min == 0) && (sec == 0);
 
             // deg must be in [0, 179] except for the case of -180 degrees
-            if ((deg < 0.0) || (deg > 179 && !isNegative180)) {
+            if ((deg < 0.0) || (deg > MAX_DEGREES - 1 && !isNegative180)) {
                 throw new IllegalArgumentException();
             }
 
             // min must be in [0, 59] if seconds are present, otherwise [0.0, 60.0)
-            if (min < 0 || min >= 60 || (secPresent && (min > 59))) {
+            if (min < 0 || min >= MINUTES_PER_DEGREE || (secPresent && (min > MINUTES_PER_DEGREE - 1))) {
                 throw new IllegalArgumentException();
             }
 
             // sec must be in [0.0, 60.0)
-            if (sec < 0 || sec >= 60) {
+            if (sec < 0 || sec >= SECONDS_PER_MINUTE) {
                 throw new IllegalArgumentException();
             }
 
-            val = deg * 3600.0 + min * 60.0 + sec;
-            val /= 3600.0;
+            val = deg * SECONDS_PER_DEGREE + min * SECONDS_PER_MINUTE + sec;
+            val /= SECONDS_PER_DEGREE;
             return negative ? -val : val;
         } catch (final NumberFormatException nfe) {
-            throw new IllegalArgumentException();
+            throw new IllegalArgumentException(nfe);
         }
     }
 
@@ -332,17 +354,17 @@ public class LocationUtils {
         /**
          * Distance (meters).
          */
-        private double distance = 0.0f;
+        private double distance;
 
         /**
          * Initial bearing (degrees).
          */
-        private double initialBearing = 0.0f;
+        private double initialBearing;
 
         /**
          * Final bearing (degrees).
          */
-        private double finalBearing = 0.0f;
+        private double finalBearing;
 
         /**
          * Gets starting latitude expressed in degrees.

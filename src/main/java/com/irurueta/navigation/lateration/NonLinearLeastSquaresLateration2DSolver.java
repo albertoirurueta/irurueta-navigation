@@ -302,12 +302,7 @@ public class NonLinearLeastSquaresLateration2DSolver extends NonLinearLeastSquar
             return null;
         }
 
-        final var result = new Circle[positions.length];
-
-        for (var i = 0; i < positions.length; i++) {
-            result[i] = new Circle(positions[i], distances[i]);
-        }
-        return result;
+        return LaterationConversions.toCircles(positions, distances);
     }
 
     /**
@@ -371,13 +366,7 @@ public class NonLinearLeastSquaresLateration2DSolver extends NonLinearLeastSquar
      */
     @Override
     public Point2D getEstimatedPosition() {
-        if (estimatedPositionCoordinates == null) {
-            return null;
-        }
-
-        final var position = new InhomogeneousPoint2D();
-        getEstimatedPosition(position);
-        return position;
+        return buildEstimatedPosition(InhomogeneousPoint2D::new);
     }
 
     /**
@@ -388,17 +377,10 @@ public class NonLinearLeastSquaresLateration2DSolver extends NonLinearLeastSquar
      *                                  is less than 2.
      */
     private void internalSetCircles(final Circle[] circles) {
-        if (circles == null || circles.length < getMinRequiredPositionsAndDistances()) {
-            throw new IllegalArgumentException();
-        }
+        LaterationConversions.checkShapes(circles, getMinRequiredPositionsAndDistances());
 
-        final var positions = new Point2D[circles.length];
-        final var distances = new double[circles.length];
-        for (var i = 0; i < circles.length; i++) {
-            final var circle = circles[i];
-            positions[i] = circle.getCenter();
-            distances[i] = circle.getRadius();
-        }
+        final var positions = LaterationConversions.centers(circles);
+        final var distances = LaterationConversions.radii(circles);
 
         internalSetPositionsAndDistances(positions, distances);
     }
@@ -414,25 +396,11 @@ public class NonLinearLeastSquaresLateration2DSolver extends NonLinearLeastSquar
      */
     private void internalSetCirclesAndStandardDeviations(
             final Circle[] circles, final double[] radiusStandardDeviations) {
-        if (circles == null || circles.length < getMinRequiredPositionsAndDistances()) {
-            throw new IllegalArgumentException();
-        }
+        LaterationConversions.checkShapesAndStandardDeviations(
+                circles, radiusStandardDeviations, getMinRequiredPositionsAndDistances());
 
-        if (radiusStandardDeviations == null) {
-            throw new IllegalArgumentException();
-        }
-
-        if (radiusStandardDeviations.length != circles.length) {
-            throw new IllegalArgumentException();
-        }
-
-        final var positions = new Point2D[circles.length];
-        final var distances = new double[circles.length];
-        for (var i = 0; i < circles.length; i++) {
-            final var circle = circles[i];
-            positions[i] = circle.getCenter();
-            distances[i] = circle.getRadius();
-        }
+        final var positions = LaterationConversions.centers(circles);
+        final var distances = LaterationConversions.radii(circles);
 
         internalSetPositionsDistancesAndStandardDeviations(positions, distances, radiusStandardDeviations);
     }

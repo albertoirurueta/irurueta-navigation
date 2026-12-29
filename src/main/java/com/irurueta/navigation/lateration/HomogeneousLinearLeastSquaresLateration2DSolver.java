@@ -102,12 +102,7 @@ public class HomogeneousLinearLeastSquaresLateration2DSolver extends
             return null;
         }
 
-        final var result = new Circle[positions.length];
-
-        for (var i = 0; i < positions.length; i++) {
-            result[i] = new Circle(positions[i], distances[i]);
-        }
-        return result;
+        return LaterationConversions.toCircles(positions, distances);
     }
 
     /**
@@ -153,13 +148,7 @@ public class HomogeneousLinearLeastSquaresLateration2DSolver extends
      */
     @Override
     public Point2D getEstimatedPosition() {
-        if (estimatedPositionCoordinates == null) {
-            return null;
-        }
-
-        final var position = new InhomogeneousPoint2D();
-        getEstimatedPosition(position);
-        return position;
+        return buildEstimatedPosition(InhomogeneousPoint2D::new);
     }
 
     /**
@@ -170,17 +159,10 @@ public class HomogeneousLinearLeastSquaresLateration2DSolver extends
      *                                  is less than 3.
      */
     private void internalSetCircles(final Circle[] circles) {
-        if (circles == null || circles.length < getMinRequiredPositionsAndDistances()) {
-            throw new IllegalArgumentException();
-        }
+        LaterationConversions.checkShapes(circles, getMinRequiredPositionsAndDistances());
 
-        final var positions = new Point2D[circles.length];
-        final var distances = new double[circles.length];
-        for (var i = 0; i < circles.length; i++) {
-            final var circle = circles[i];
-            positions[i] = circle.getCenter();
-            distances[i] = circle.getRadius();
-        }
+        final var positions = LaterationConversions.centers(circles);
+        final var distances = LaterationConversions.radii(circles);
 
         internalSetPositionsAndDistances(positions, distances);
     }

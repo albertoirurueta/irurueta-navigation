@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE suppressions PUBLIC
+    "-//Checkstyle//DTD SuppressionFilter Configuration 1.2//EN"
+    "https://checkstyle.org/dtds/suppressions_1_2.dtd">
+<suppressions>
+	<!--
+	Constructors and setters of GNSSConfig are public API taking all configuration values, and
+	GNSSMeasurementsGenerator has private numerical helpers working on many scalar values.
+	-->
+	<suppress checks="ParameterNumber" files="[\\/]gnss[\\/](GNSSConfig|GNSSMeasurementsGenerator)\.java"/>
+
+	<!--
+	Code ported from GeographicLib: numeric literals are coefficients and constants of the original algorithms, and
+	are kept as written to ease comparison with upstream.
+	-->
+	<suppress checks="MagicNumber" files="[\\/]geodesic[\\/](Geodesic|GeodesicLine|GeodesicMask|GeoMath|PolygonArea)\.java"/>
+
+	<!-- Numeric literals are matrix and state-vector indices -->
+	<suppress checks="MagicNumber"
+	          files="[\\/](GNSSKalmanEpochEstimator|GNSSKalmanInitializer|GNSSEstimation|CoordinateTransformation)\.java"/>
+</suppressions>

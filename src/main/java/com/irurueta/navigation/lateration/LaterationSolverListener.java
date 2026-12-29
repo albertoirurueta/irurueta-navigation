@@ -29,12 +29,12 @@ public interface LaterationSolverListener<P extends Point<?>> {
      *
      * @param solver solver raising the event.
      */
-    void onSolveStart(final LaterationSolver<P> solver);
+    void onSolveStart(LaterationSolver<P> solver);
 
     /**
      * Called when solving ends.
      *
      * @param solver solver raising the event.
      */
-    void onSolveEnd(final LaterationSolver<P> solver);
+    void onSolveEnd(LaterationSolver<P> solver);
 }

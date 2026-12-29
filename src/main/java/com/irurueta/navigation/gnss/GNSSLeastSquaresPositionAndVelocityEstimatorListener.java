@@ -24,12 +24,12 @@ public interface GNSSLeastSquaresPositionAndVelocityEstimatorListener {
      *
      * @param estimator estimator raising the event.
      */
-    void onEstimateStart(final GNSSLeastSquaresPositionAndVelocityEstimator estimator);
+    void onEstimateStart(GNSSLeastSquaresPositionAndVelocityEstimator estimator);
 
     /**
      * Called when estimation ends.
      *
      * @param estimator estimator raising the event.
      */
-    void onEstimateEnd(final GNSSLeastSquaresPositionAndVelocityEstimator estimator);
+    void onEstimateEnd(GNSSLeastSquaresPositionAndVelocityEstimator estimator);
 }

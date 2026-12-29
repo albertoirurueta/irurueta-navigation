@@ -18,10 +18,17 @@ package com.irurueta.navigation.lateration;
 import com.irurueta.algebra.Matrix;
 import com.irurueta.geometry.Point;
 import com.irurueta.navigation.LockedException;
+import com.irurueta.navigation.NavigationException;
 import com.irurueta.navigation.NotReadyException;
 import com.irurueta.numerical.robust.InliersData;
+import com.irurueta.numerical.robust.RobustEstimator;
 import com.irurueta.numerical.robust.RobustEstimatorException;
+import com.irurueta.numerical.robust.RobustEstimatorListener;
 import com.irurueta.numerical.robust.RobustEstimatorMethod;
+
+import java.util.List;
+import java.util.function.IntFunction;
+import java.util.function.UnaryOperator;
 
 /**
  * This is an abstract class to robustly solve the lateration problem by finding the best
@@ -32,12 +39,6 @@ import com.irurueta.numerical.robust.RobustEstimatorMethod;
  * @param <P> a {@link Point} type.
  */
 public abstract class RobustLaterationSolver<P extends Point<?>> {
-
-    /**
-     * Indicates that by default a linear solver is used for preliminary solution estimation.
-     * The result obtained on each preliminary solution might be later refined.
-     */
-    private static final boolean DEFAULT_USE_LINEAR_SOLVER = true;
 
     /**
      * Indicates that by default an homogeneous linear solver is used either to estimate preliminary
@@ -113,6 +114,12 @@ public abstract class RobustLaterationSolver<P extends Point<?>> {
      * Minimum allowed distance for a given circle or sphere.
      */
     public static final double EPSILON = 1e-7;
+
+    /**
+     * Indicates that by default a linear solver is used for preliminary solution estimation.
+     * The result obtained on each preliminary solution might be later refined.
+     */
+    private static final boolean DEFAULT_USE_LINEAR_SOLVER = true;
 
     /**
      * Known positions of static nodes.
@@ -785,27 +792,11 @@ public abstract class RobustLaterationSolver<P extends Point<?>> {
      *                                  length is smaller than required (2 points).
      */
     protected void internalSetPositionsAndDistances(final P[] positions, final double[] distances) {
-        if (positions == null || distances == null) {
-            throw new IllegalArgumentException();
-        }
-
-        if (positions.length < getMinRequiredPositionsAndDistances()) {
-            throw new IllegalArgumentException();
-        }
-
-        if (positions.length != distances.length) {
-            throw new IllegalArgumentException();
-        }
+        LaterationConversions.checkAndFixDistances(
+                positions, distances, getMinRequiredPositionsAndDistances(), EPSILON);
 
         this.positions = positions;
         this.distances = distances;
-
-        // fix distances if needed
-        for (var i = 0; i < this.distances.length; i++) {
-            if (this.distances[i] < EPSILON) {
-                this.distances[i] = EPSILON;
-            }
-        }
     }
 
     /**
@@ -829,5 +820,273 @@ public abstract class RobustLaterationSolver<P extends Point<?>> {
         }
         internalSetPositionsAndDistances(positions, distances);
         this.distanceStandardDeviations = distanceStandardDeviations;
+    }
+
+    /**
+     * Checks that a new estimation can be started.
+     *
+     * @throws LockedException   if instance is busy solving the lateration problem.
+     * @throws NotReadyException if instance is not ready.
+     */
+    void checkCanSolve() throws LockedException, NotReadyException {
+        if (isLocked()) {
+            throw new LockedException();
+        }
+        if (!isReady()) {
+            throw new NotReadyException();
+        }
+    }
+
+    /**
+     * Runs a robust estimation, locking this instance and notifying the listener while it is in progress.
+     *
+     * @param innerEstimator robust estimator to be run.
+     * @param setup          configures the parameters of the robust estimator that depend on the robust method.
+     * @param refiner        refines the solution found by the robust estimator.
+     * @return estimated position.
+     * @throws LockedException          if robust estimator is busy.
+     * @throws NotReadyException        if robust estimator is not ready.
+     * @throws RobustEstimatorException if estimation fails for any reason.
+     */
+    P estimate(final RobustEstimator<P> innerEstimator, final EstimatorSetup setup, final UnaryOperator<P> refiner)
+            throws LockedException, NotReadyException, RobustEstimatorException {
+        try {
+            locked = true;
+
+            if (listener != null) {
+                listener.onSolveStart(this);
+            }
+
+            inliersData = null;
+            setup.apply();
+            innerEstimator.setProgressDelta(progressDelta);
+            var result = innerEstimator.estimate();
+            inliersData = innerEstimator.getInliersData();
+            result = refiner.apply(result);
+
+            if (listener != null) {
+                listener.onSolveEnd(this);
+            }
+
+            return result;
+        } catch (final com.irurueta.numerical.LockedException e) {
+            throw new LockedException(e);
+        } catch (final com.irurueta.numerical.NotReadyException e) {
+            throw new NotReadyException(e);
+        } finally {
+            locked = false;
+        }
+    }
+
+    /**
+     * Refines a position estimated by a robust estimator using its inliers, if refinement is requested.
+     * If refinement is enabled, and it is requested to keep covariance, this method will also keep covariance of
+     * refined position.
+     *
+     * @param position        position estimated by a robust estimator without refinement.
+     * @param nonLinearSolver solver used to refine the position.
+     * @param arrayFactory    creates arrays of positions of the required size.
+     * @return solution after refinement (if requested) or provided non-refined estimated position if not requested or
+     * refinement failed.
+     */
+    P refine(final P position, final NonLinearLeastSquaresLaterationSolver<P> nonLinearSolver,
+             final IntFunction<P[]> arrayFactory) {
+        if (refineResult && inliersData != null) {
+            final var inliers = inliersData.getInliers();
+            final var nSamples = distances.length;
+            final var nInliers = inliersData.getNumInliers();
+            final var inlierPositions = arrayFactory.apply(nInliers);
+            final var inlierDistances = new double[nInliers];
+            double[] inlierStandardDeviations = null;
+            if (distanceStandardDeviations != null) {
+                inlierStandardDeviations = new double[nInliers];
+            }
+            var pos = 0;
+            for (var i = 0; i < nSamples; i++) {
+                if (inliers.get(i)) {
+                    // sample is inlier
+                    inlierPositions[pos] = positions[i];
+                    inlierDistances[pos] = distances[i];
+                    if (inlierStandardDeviations != null) {
+                        inlierStandardDeviations[pos] = distanceStandardDeviations[i];
+                    }
+                    pos++;
+                }
+            }
+
+            try {
+                nonLinearSolver.setInitialPosition(position);
+                if (inlierStandardDeviations != null) {
+                    nonLinearSolver.setPositionsDistancesAndStandardDeviations(
+                            inlierPositions, inlierDistances, inlierStandardDeviations);
+                } else {
+                    nonLinearSolver.setPositionsAndDistances(inlierPositions, inlierDistances);
+                }
+                nonLinearSolver.solve();
+
+                if (keepCovariance) {
+                    // keep covariance
+                    covariance = nonLinearSolver.getCovariance();
+                } else {
+                    covariance = null;
+                }
+
+                estimatedPosition = nonLinearSolver.getEstimatedPosition();
+            } catch (final NavigationException | IllegalArgumentException e) {
+                // refinement failed, so we return input value
+                covariance = null;
+                estimatedPosition = position;
+            }
+        } else {
+            covariance = null;
+            estimatedPosition = position;
+        }
+
+        return estimatedPosition;
+    }
+
+    /**
+     * Solves a preliminary solution for a subset of samples picked by a robust estimator.
+     *
+     * @param samplesIndices                  indices of samples picked by the robust estimator.
+     * @param solutions                       list where estimated preliminary solution will be stored.
+     * @param linearSolver                    linear solver to be used when linear solutions are enabled.
+     * @param nonLinearSolver                 solver used to find or refine non-linear solutions.
+     * @param innerPositions                  buffer for the positions of the subset of samples.
+     * @param innerDistances                  buffer for the distances of the subset of samples.
+     * @param innerDistanceStandardDeviations buffer for the distance standard deviations of the subset of samples.
+     */
+    void solvePreliminarySolutions(
+            final int[] samplesIndices, final List<P> solutions, final LaterationSolver<P> linearSolver,
+            final NonLinearLeastSquaresLaterationSolver<P> nonLinearSolver, final P[] innerPositions,
+            final double[] innerDistances, final double[] innerDistanceStandardDeviations) {
+        try {
+            final var length = samplesIndices.length;
+            for (var i = 0; i < length; i++) {
+                final var index = samplesIndices[i];
+                innerPositions[i] = positions[index];
+                innerDistances[i] = distances[index];
+                innerDistanceStandardDeviations[i] = distanceStandardDeviations != null
+                        ? distanceStandardDeviations[index]
+                        : NonLinearLeastSquaresLaterationSolver.DEFAULT_DISTANCE_STANDARD_DEVIATION;
+            }
+
+            var preliminaryPosition = initialPosition;
+            if (useLinearSolver) {
+                linearSolver.setPositionsAndDistances(innerPositions, innerDistances);
+                linearSolver.solve();
+                preliminaryPosition = linearSolver.getEstimatedPosition();
+            }
+
+            if (refinePreliminarySolutions || preliminaryPosition == null) {
+                nonLinearSolver.setInitialPosition(preliminaryPosition);
+                if (distanceStandardDeviations != null) {
+                    nonLinearSolver.setPositionsDistancesAndStandardDeviations(
+                            innerPositions, innerDistances, innerDistanceStandardDeviations);
+                } else {
+                    nonLinearSolver.setPositionsAndDistances(innerPositions, innerDistances);
+                }
+                nonLinearSolver.solve();
+                preliminaryPosition = nonLinearSolver.getEstimatedPosition();
+            }
+
+            solutions.add(preliminaryPosition);
+        } catch (final NavigationException ignore) {
+            // if anything fails, no solution is added
+        }
+    }
+
+    /**
+     * Configures the parameters of a robust estimator that depend on the robust method being used.
+     */
+    @FunctionalInterface
+    interface EstimatorSetup {
+
+        /**
+         * Configures the robust estimator.
+         *
+         * @throws com.irurueta.numerical.LockedException if robust estimator is busy.
+         */
+        void apply() throws com.irurueta.numerical.LockedException;
+    }
+
+    /**
+     * Listener members shared by all robust estimators.
+     */
+    abstract class RobustListener implements RobustEstimatorListener<P> {
+
+        /**
+         * Gets total number of samples.
+         *
+         * @return total number of samples.
+         */
+        public int getTotalSamples() {
+            return distances.length;
+        }
+
+        /**
+         * Gets number of samples used to compute a preliminary solution.
+         *
+         * @return size of the subsets of samples.
+         */
+        public int getSubsetSize() {
+            return preliminarySubsetSize;
+        }
+
+        /**
+         * Indicates whether the solver is ready.
+         *
+         * @return true if solver is ready, false otherwise.
+         */
+        @Override
+        public boolean isReady() {
+            return RobustLaterationSolver.this.isReady();
+        }
+
+        /**
+         * Called when the robust estimator starts.
+         *
+         * @param estimator robust estimator.
+         */
+        @Override
+        public void onEstimateStart(final RobustEstimator<P> estimator) {
+            // no action needed
+        }
+
+        /**
+         * Called when the robust estimator finishes.
+         *
+         * @param estimator robust estimator.
+         */
+        @Override
+        public void onEstimateEnd(final RobustEstimator<P> estimator) {
+            // no action needed
+        }
+
+        /**
+         * Notifies the solver listener of a new iteration.
+         *
+         * @param estimator robust estimator.
+         * @param iteration current iteration.
+         */
+        @Override
+        public void onEstimateNextIteration(final RobustEstimator<P> estimator, final int iteration) {
+            if (listener != null) {
+                listener.onSolveNextIteration(RobustLaterationSolver.this, iteration);
+            }
+        }
+
+        /**
+         * Notifies the solver listener of a progress change.
+         *
+         * @param estimator robust estimator.
+         * @param progress  current progress.
+         */
+        @Override
+        public void onEstimateProgressChange(final RobustEstimator<P> estimator, final float progress) {
+            if (listener != null) {
+                listener.onSolveProgressChange(RobustLaterationSolver.this, progress);
+            }
+        }
     }
 }

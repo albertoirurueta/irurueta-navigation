@@ -25,33 +25,33 @@ public interface GNSSKalmanFilteredEstimatorListener {
      *
      * @param estimator estimator raising the event.
      */
-    void onUpdateStart(final GNSSKalmanFilteredEstimator estimator);
+    void onUpdateStart(GNSSKalmanFilteredEstimator estimator);
 
     /**
      * Called when measurements update ends.
      *
      * @param estimator estimator raising the event.
      */
-    void onUpdateEnd(final GNSSKalmanFilteredEstimator estimator);
+    void onUpdateEnd(GNSSKalmanFilteredEstimator estimator);
 
     /**
      * Called when Kalman filter propagation starts.
      *
      * @param estimator estimator raising the event.
      */
-    void onPropagateStart(final GNSSKalmanFilteredEstimator estimator);
+    void onPropagateStart(GNSSKalmanFilteredEstimator estimator);
 
     /**
      * Called when Kalman filter propagation ends.
      *
      * @param estimator estimator raising the event.
      */
-    void onPropagateEnd(final GNSSKalmanFilteredEstimator estimator);
+    void onPropagateEnd(GNSSKalmanFilteredEstimator estimator);
 
     /**
      * Called when estimator is reset.
      *
      * @param estimator estimator raising the event.
      */
-    void onReset(final GNSSKalmanFilteredEstimator estimator);
+    void onReset(GNSSKalmanFilteredEstimator estimator);
 }

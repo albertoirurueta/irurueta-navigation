@@ -196,39 +196,90 @@ public class Geodesic {
      */
     protected static final int GEODESIC_ORDER = 6;
 
+    /**
+     * Order of the expansion of A1.
+     */
     protected static final int NA1 = GEODESIC_ORDER;
+
+    /**
+     * Order of the expansion of the coefficients C1.
+     */
     protected static final int NC1 = GEODESIC_ORDER;
+
+    /**
+     * Order of the expansion of the coefficients C1'.
+     */
     protected static final int NC1P = GEODESIC_ORDER;
 
+    /**
+     * Order of the expansion of A2.
+     */
     protected static final int NA2 = GEODESIC_ORDER;
+
+    /**
+     * Order of the expansion of the coefficients C2.
+     */
     protected static final int NC2 = GEODESIC_ORDER;
 
+    /**
+     * Order of the expansion of A3.
+     */
     protected static final int NA3 = GEODESIC_ORDER;
 
+    /**
+     * Number of coefficients of the expansion of A3.
+     */
     protected static final int NA3X = NA3;
+
+    /**
+     * Order of the expansion of the coefficients C3.
+     */
     protected static final int NC3 = GEODESIC_ORDER;
 
-    protected static final int NC3X = (NC3 * (NC3 - 1)) / 2;
+    /**
+     * Number of coefficients of the expansion of C3.
+     */
+    protected static final int NC3X = NC3 * (NC3 - 1) / 2;
+
+    /**
+     * Order of the expansion of the coefficients C4.
+     */
     protected static final int NC4 = GEODESIC_ORDER;
 
-    protected static final int NC4X = (NC4 * (NC4 + 1)) / 2;
+    /**
+     * Number of coefficients of the expansion of C4.
+     */
+    protected static final int NC4X = NC4 * (NC4 + 1) / 2;
 
     /**
      * Underflow guard. We require TINY * epsilon() &lt; 0 and TINY + epsilon() == epsilon()
      */
     protected static final double TINY = Math.sqrt(GeoMath.MIN);
 
+    /**
+     * Maximum number of Newton's method iterations before bisection is favoured.
+     */
     private static final int MAXIT1 = 20;
+
+    /**
+     * Maximum total number of iterations solving the inverse problem.
+     */
     private static final int MAXIT2 = MAXIT1 + GeoMath.DIGITS + 10;
 
+    /**
+     * Base tolerance.
+     */
     private static final double TOL0 = GeoMath.EPSILON;
 
     /**
      * Increase multiplier in defn of TOl1 from 100 to 200 to fix inverse case
-     * 52.784459412564 0 -52.784459512563990912 179.634407464943777557
+     * 52.784459412564 0 -52.784459512563990912 179.634407464943777557.
      */
     private static final double TOL1 = 200 * TOL0;
 
+    /**
+     * Square root of the base tolerance.
+     */
     private static final double TOL2 = Math.sqrt(TOL0);
 
     /**
@@ -236,30 +287,69 @@ public class Geodesic {
      */
     private static final double TOLB = TOL0 * TOL2;
 
+    /**
+     * Threshold used to detect nearly antipodal points.
+     */
     private static final double XTHRESH = 1000 * TOL2;
 
+    /**
+     * Equatorial radius of the ellipsoid (meters).
+     */
     protected final double a;
 
+    /**
+     * Flattening of the ellipsoid.
+     */
     protected final double f;
 
+    /**
+     * Value of 1 - f.
+     */
     protected final double f1;
 
+    /**
+     * Eccentricity squared.
+     */
     protected final double e2;
 
+    /**
+     * Second eccentricity squared.
+     */
     protected final double ep2;
 
+    /**
+     * Polar semi-axis of the ellipsoid (meters).
+     */
     protected final double b;
 
+    /**
+     * Authalic radius squared.
+     */
     protected final double c2;
 
+    /**
+     * Third flattening of the ellipsoid.
+     */
     private final double n;
 
+    /**
+     * Threshold on sig12 below which a line is considered really short.
+     */
     private final double etol2;
 
+    /**
+     * Coefficients of the expansion of A3.
+     */
     private final double[] a3x;
 
+    /**
+     * Coefficients of the expansion of C3.
+     */
     private final double[] c3x;
 
+    /**
+     * Coefficients of the expansion of C4.
+     */
     private final double[] c4x;
 
     /**
@@ -282,7 +372,7 @@ public class Geodesic {
         b = this.a * f1;
 
         // authalic radius squared
-        final var tmp = (e2 > 0 ? GeoMath.atanh(Math.sqrt(e2)) : Math.atan(Math.sqrt(-e2)));
+        final var tmp = e2 > 0 ? GeoMath.atanh(Math.sqrt(e2)) : Math.atan(Math.sqrt(-e2));
         c2 = (GeoMath.sq(this.a) + GeoMath.sq(b) * (e2 == 0 ? 1 : tmp / Math.sqrt(Math.abs(e2)))) / 2;
 
         // The sig12 threshold for "really short". Using the auxiliary sphere solution with dnm computed at
@@ -433,12 +523,10 @@ public class Geodesic {
      */
     public GeodesicData direct(
             final double lat1, final double lon1, final double azi1, final boolean arcmode, final double s12A12,
-            int outmask) {
+            final int outmask) {
         // automatically supply DISTANCE_IN if necessary
-        if (!arcmode) {
-            outmask |= GeodesicMask.DISTANCE_IN;
-        }
-        return new GeodesicLine(this, lat1, lon1, azi1, outmask).position(arcmode, s12A12, outmask);
+        final var mask = arcmode ? outmask : outmask | GeodesicMask.DISTANCE_IN;
+        return new GeodesicLine(this, lat1, lon1, azi1, mask).position(arcmode, s12A12, mask);
     }
 
     /**
@@ -531,22 +619,21 @@ public class Geodesic {
      * @return a {@link GeodesicLine} object.
      */
     public GeodesicLine genDirectLine(
-            final double lat1, final double lon1, double azi1, final boolean arcmode, final double s12A12, int caps) {
-        azi1 = GeoMath.angNormalize(azi1);
+            final double lat1, final double lon1, final double azi1, final boolean arcmode, final double s12A12,
+            final int caps) {
+        final var azimuth = GeoMath.angNormalize(azi1);
         final double salp1;
         final double calp1;
 
         // Guard against underflow in salp0. Also -0 is converted to +0.
-        final var p = GeoMath.sincosd(GeoMath.angRound(azi1));
+        final var p = GeoMath.sincosd(GeoMath.angRound(azimuth));
         salp1 = p.getFirst();
         calp1 = p.getSecond();
 
         // Automatically supply DISTANCE_IN if necessary
-        if (!arcmode) {
-            caps |= GeodesicMask.DISTANCE_IN;
-        }
+        final var capabilities = arcmode ? caps : caps | GeodesicMask.DISTANCE_IN;
 
-        return new GeodesicLine(this, lat1, lon1, azi1, salp1, calp1, caps, arcmode, s12A12);
+        return new GeodesicLine(this, lat1, lon1, azimuth, salp1, calp1, capabilities, arcmode, s12A12);
     }
 
     /**
@@ -613,12 +700,12 @@ public class Geodesic {
      * returned result.
      */
     public GeodesicData inverse(
-            final double lat1, final double lon1, final double lat2, final double lon2, int outmask) {
-        outmask &= GeodesicMask.OUT_MASK;
-        final var result = inverseInt(lat1, lon1, lat2, lon2, outmask);
+            final double lat1, final double lon1, final double lat2, final double lon2, final int outmask) {
+        final var mask = outmask & GeodesicMask.OUT_MASK;
+        final var result = inverseInt(lat1, lon1, lat2, lon2, mask);
         final var r = result.g;
 
-        if ((outmask & GeodesicMask.AZIMUTH) != 0) {
+        if ((mask & GeodesicMask.AZIMUTH) != 0) {
             r.setAzi1(GeoMath.atan2d(result.salp1, result.calp1));
             r.setAzi2(GeoMath.atan2d(result.salp2, result.calp2));
         }
@@ -659,17 +746,16 @@ public class Geodesic {
      * @return a {@link GeodesicLine} object.
      */
     public GeodesicLine inverseLine(
-            final double lat1, final double lon1, final double lat2, final double lon2, int caps) {
+            final double lat1, final double lon1, final double lat2, final double lon2, final int caps) {
         final var result = inverseInt(lat1, lon1, lat2, lon2, 0);
         final var salp1 = result.salp1;
         final var calp1 = result.calp1;
         final var azi1 = GeoMath.atan2d(salp1, calp1);
         final var a12 = result.g.getA12();
         // ensure that a12 can be converted to a distance
-        if ((caps & (GeodesicMask.OUT_MASK & GeodesicMask.DISTANCE_IN)) != 0) {
-            caps |= GeodesicMask.DISTANCE;
-        }
-        return new GeodesicLine(this, lat1, lon1, azi1, salp1, calp1, caps, true, a12);
+        final var capabilities = (caps & GeodesicMask.OUT_MASK & GeodesicMask.DISTANCE_IN) != 0
+                ? caps | GeodesicMask.DISTANCE : caps;
+        return new GeodesicLine(this, lat1, lon1, azi1, salp1, calp1, capabilities, true, a12);
     }
 
     /**
@@ -862,8 +948,8 @@ public class Geodesic {
     // the scale factor a1 - 1 = mean value of (d/dsigma) i1 - 1
     protected static double a1m1f(final double eps) {
         final double[] coeffs = {
-                // (1 - eps) * a1 - 1, polynomial in eps2 of order3
-                1, 4, 64, 0, 256,
+            // (1 - eps) * a1 - 1, polynomial in eps2 of order3
+            1, 4, 64, 0, 256,
         };
         final var m = NA1 / 2;
         final var t = GeoMath.polyval(m, coeffs, 0, GeoMath.sq(eps)) / coeffs[m + 1];
@@ -873,18 +959,18 @@ public class Geodesic {
     // The coefficients c1[l] in the Fourier expansion of b1
     protected static void c1f(final double eps, final double[] c) {
         final double[] coeff = {
-                // c1[1]/eps^1, polynomial in eps2 of order 2
-                -1, 6, -16, 32,
-                // c1[2]/eps^2, polynomial in eps2 of order 2
-                -9, 64, -128, 2048,
-                // c1[3]/eps^3, polynomial in eps2 of order 1
-                9, -16, 768,
-                // c1[4]/eps^4, polynomial in eps2 of order 1
-                3, -5, 512,
-                // c1[5]/eps^5, polynomial in eps2 of order 0
-                -7, 1280,
-                // c1[6]/eps^6, polynomial in eps2 of order 0
-                -7, 2048,
+            // c1[1]/eps^1, polynomial in eps2 of order 2
+            -1, 6, -16, 32,
+            // c1[2]/eps^2, polynomial in eps2 of order 2
+            -9, 64, -128, 2048,
+            // c1[3]/eps^3, polynomial in eps2 of order 1
+            9, -16, 768,
+            // c1[4]/eps^4, polynomial in eps2 of order 1
+            3, -5, 512,
+            // c1[5]/eps^5, polynomial in eps2 of order 0
+            -7, 1280,
+            // c1[6]/eps^6, polynomial in eps2 of order 0
+            -7, 2048,
         };
 
         final var eps2 = GeoMath.sq(eps);
@@ -903,18 +989,18 @@ public class Geodesic {
     // The coefficients c1p[l] in the Fourier expansion of b1p
     protected static void c1pf(final double eps, final double[] c) {
         final double[] coeff = {
-                // c1p[l]/eps^1, polynomial in eps2 of order 2
-                205, -432, 768, 1536,
-                // c1p[2]/eps^2, polynomial in eps2 of order 2
-                4005, -4736, 3840, 12288,
-                // c1p[3]/eps^3, polynomial in eps2 of order 1
-                -225, 116, 384,
-                // c1p[4]/eps^4, polynomial in eps2 of order 1
-                -7173, 2695, 7680,
-                // c1p[5]/eps^5, polynomial in eps2 of order 0
-                3467, 7680,
-                // c1p[6]/eps^6, polynomial in eps2 of order 0
-                38081, 61440,
+            // c1p[l]/eps^1, polynomial in eps2 of order 2
+            205, -432, 768, 1536,
+            // c1p[2]/eps^2, polynomial in eps2 of order 2
+            4005, -4736, 3840, 12288,
+            // c1p[3]/eps^3, polynomial in eps2 of order 1
+            -225, 116, 384,
+            // c1p[4]/eps^4, polynomial in eps2 of order 1
+            -7173, 2695, 7680,
+            // c1p[5]/eps^5, polynomial in eps2 of order 0
+            3467, 7680,
+            // c1p[6]/eps^6, polynomial in eps2 of order 0
+            38081, 61440,
         };
 
         final var eps2 = GeoMath.sq(eps);
@@ -934,8 +1020,8 @@ public class Geodesic {
     // the scale factor a2 - 1 = mean value of (d/dsigma)i2 - 1
     protected static double a2m1f(final double eps) {
         final double[] coeff = {
-                // (eps + 1)*a2 - 1, polynomial in eps2 of order 3
-                -11, -28, -192, 0, 256,
+            // (eps + 1)*a2 - 1, polynomial in eps2 of order 3
+            -11, -28, -192, 0, 256,
         };
 
         final var m = NA2 / 2;
@@ -946,18 +1032,18 @@ public class Geodesic {
     // the coefficients c2[l] in the Fourier expansion of b2
     protected static void c2f(final double eps, final double[] c) {
         final double[] coeff = {
-                // c2[1]/eps^1, polynomial in eps2 of order 2
-                1, 2, 16, 32,
-                // c2[2]/eps^2, polynomial in eps2 of order 2
-                35, 64, 384, 2048,
-                // c2[3]/eps^3, polynomial in eps2 of order 1
-                15, 80, 768,
-                // c2[4]/eps^4, polynomial in eps2 of order 1
-                7, 35, 512,
-                // c2[5]/eps^5, polynomial in eps2 of order 0
-                63, 1280,
-                // c2[6]/eps^6, polynomial in eps2 of order 0
-                77, 2048,
+            // c2[1]/eps^1, polynomial in eps2 of order 2
+            1, 2, 16, 32,
+            // c2[2]/eps^2, polynomial in eps2 of order 2
+            35, 64, 384, 2048,
+            // c2[3]/eps^3, polynomial in eps2 of order 1
+            15, 80, 768,
+            // c2[4]/eps^4, polynomial in eps2 of order 1
+            7, 35, 512,
+            // c2[5]/eps^5, polynomial in eps2 of order 0
+            63, 1280,
+            // c2[6]/eps^6, polynomial in eps2 of order 0
+            77, 2048,
         };
 
         final var eps2 = GeoMath.sq(eps);
@@ -977,18 +1063,18 @@ public class Geodesic {
     // The scale factor a3 = mean value of (d/dsigma)i3
     private void a3coeff() {
         final double[] coeff = {
-                // a3, coeff of eps^5, polynomial in n of order 0
-                -3, 128,
-                // a3, coeff of eps^4, polynomial in n of order 1
-                -2, -3, 64,
-                // a3, coeff of eps^3, polynomial in n of order 2
-                -1, -3, -1, 16,
-                // a3, coeff of eps^2, polynomial in n of order 2
-                3, -1, -2, 8,
-                // a3, coeff of eps^1, polynomial in n of order 1
-                1, -1, 2,
-                // a3, coeff of eps^0, polynomial in n of order 0
-                1, 1,
+            // a3, coeff of eps^5, polynomial in n of order 0
+            -3, 128,
+            // a3, coeff of eps^4, polynomial in n of order 1
+            -2, -3, 64,
+            // a3, coeff of eps^3, polynomial in n of order 2
+            -1, -3, -1, 16,
+            // a3, coeff of eps^2, polynomial in n of order 2
+            3, -1, -2, 8,
+            // a3, coeff of eps^1, polynomial in n of order 1
+            1, -1, 2,
+            // a3, coeff of eps^0, polynomial in n of order 0
+            1, 1,
         };
 
         var o = 0;
@@ -1006,36 +1092,36 @@ public class Geodesic {
     // The coefficients c3[l] in the Fourier expansion of b3
     private void c3coeff() {
         final double[] coeff = {
-                // c3[1], coeff of eps^5, polynomial in n of order 0
-                3, 128,
-                // c3[1], coeff of eps^4, polynomial in n of order 1
-                2, 5, 128,
-                // c3[1], coeff of eps^3, polynomial in n of order 2
-                -1, 3, 3, 64,
-                // c3[1], coeff of eps^2, polynomial in n of order 2
-                -1, 0, 1, 8,
-                // c3[1], coeff of eps^1, polynomial in n of order 1
-                -1, 1, 4,
-                // c3[2], coeff of eps^5, polynomial in n of order 0
-                5, 256,
-                // c3[2], coeff of eps^4, polynomial in n of order 1
-                1, 3, 128,
-                // c3[2], coeff of eps^3, polynomial in n of order 2
-                -3, -2, 3, 64,
-                // c3[2], coeff of eps^2, polynomial in n of order 2
-                1, -3, 2, 32,
-                // c3[3], coeff of eps^5, polynomial in n of order 0
-                7, 512,
-                // c3[3], coeff of eps^4, polynomial in n of order 1
-                -10, 9, 384,
-                // c3[3], coeff of eps^3, polynomial in n of order 2
-                5, -9, 5, 192,
-                // c3[4], coeff of eps^5, polynomial in n of order 0
-                7, 512,
-                // c3[4], coeff of eps^4, polynomial in n of order 1
-                -14, 7, 512,
-                // c3[5], coeff of eps^5, polynomial in n of order 0
-                21, 2560,
+            // c3[1], coeff of eps^5, polynomial in n of order 0
+            3, 128,
+            // c3[1], coeff of eps^4, polynomial in n of order 1
+            2, 5, 128,
+            // c3[1], coeff of eps^3, polynomial in n of order 2
+            -1, 3, 3, 64,
+            // c3[1], coeff of eps^2, polynomial in n of order 2
+            -1, 0, 1, 8,
+            // c3[1], coeff of eps^1, polynomial in n of order 1
+            -1, 1, 4,
+            // c3[2], coeff of eps^5, polynomial in n of order 0
+            5, 256,
+            // c3[2], coeff of eps^4, polynomial in n of order 1
+            1, 3, 128,
+            // c3[2], coeff of eps^3, polynomial in n of order 2
+            -3, -2, 3, 64,
+            // c3[2], coeff of eps^2, polynomial in n of order 2
+            1, -3, 2, 32,
+            // c3[3], coeff of eps^5, polynomial in n of order 0
+            7, 512,
+            // c3[3], coeff of eps^4, polynomial in n of order 1
+            -10, 9, 384,
+            // c3[3], coeff of eps^3, polynomial in n of order 2
+            5, -9, 5, 192,
+            // c3[4], coeff of eps^5, polynomial in n of order 0
+            7, 512,
+            // c3[4], coeff of eps^4, polynomial in n of order 1
+            -14, 7, 512,
+            // c3[5], coeff of eps^5, polynomial in n of order 0
+            21, 2560,
         };
 
         var o = 0;
@@ -1054,48 +1140,48 @@ public class Geodesic {
 
     private void c4coeff() {
         final double[] coeff = {
-                // c4[0], coeff of eps^5, polynomial in n of order 0
-                97, 15015,
-                // c4[0], coeff of eps^4, polynomial in n of order 1
-                1088, 156, 45045,
-                // c4[0], coeff of eps^3, polynomial in n of order 2
-                -224, -4784, 1573, 45045,
-                // c4[0], coeff of eps^2, polynomial in n of order 3
-                -10656, 14144, -4576, -858, 45045,
-                // c4[0], coeff of eps^1, polynomial in n of order 4
-                64, 624, -4576, 6864, -3003, 15015,
-                // c4[0], coeff of eps^0, polynomial in n of order 5
-                100, 208, 572, 3432, -12012, 30030, 45045,
-                // c4[1], coeff of eps^5, polynomial in n of order 0
-                1, 9009,
-                // c4[1], coeff of eps^4, polynomial in n of order 1
-                -2944, 468, 135135,
-                // c4[1], coeff of eps^3, polynomial in n of order 2
-                5792, 1040, -1287, 135135,
-                // c4[1], coeff of eps^2, polynomial in n of order 3
-                5952, -11648, 9152, -2574, 135135,
-                // c4[1], coeff of eps^1, polynomial in n of order 4
-                -64, -624, 4576, -6864, 3003, 135135,
-                // c4[2], coeff of eps^5, polynomial in n of order 0
-                8, 10725,
-                // c4[2], coeff of eps^4, polynomial in n of order 1
-                1856, -936, 225225,
-                // c4[2], coeff of eps^3, polynomial in n of order 2
-                -8448, 4992, -1144, 225225,
-                // c4[2], coeff of eps^2, polynomial in n of order 3
-                -1440, 4160, -4576, 1716, 225225,
-                // c4[3], coeff of eps^5, polynomial in n of order 0
-                -136, 63063,
-                // c4[3], coeff of eps^4, polynomial in n of order 1
-                1024, -208, 105105,
-                // c4[3], coeff of eps^3, polynomial in n of order 2
-                3584, -3328, 1144, 315315,
-                // c4[4], coeff of eps^5, polynomial in n of order 0
-                -128, 135135,
-                // c4[4], coeff of eps^4, polynomial in n of order 1
-                -2560, 832, 405405,
-                // c4[5], coeff of eps^5, polynomial in n of order 0
-                128, 99099,
+            // c4[0], coeff of eps^5, polynomial in n of order 0
+            97, 15015,
+            // c4[0], coeff of eps^4, polynomial in n of order 1
+            1088, 156, 45045,
+            // c4[0], coeff of eps^3, polynomial in n of order 2
+            -224, -4784, 1573, 45045,
+            // c4[0], coeff of eps^2, polynomial in n of order 3
+            -10656, 14144, -4576, -858, 45045,
+            // c4[0], coeff of eps^1, polynomial in n of order 4
+            64, 624, -4576, 6864, -3003, 15015,
+            // c4[0], coeff of eps^0, polynomial in n of order 5
+            100, 208, 572, 3432, -12012, 30030, 45045,
+            // c4[1], coeff of eps^5, polynomial in n of order 0
+            1, 9009,
+            // c4[1], coeff of eps^4, polynomial in n of order 1
+            -2944, 468, 135135,
+            // c4[1], coeff of eps^3, polynomial in n of order 2
+            5792, 1040, -1287, 135135,
+            // c4[1], coeff of eps^2, polynomial in n of order 3
+            5952, -11648, 9152, -2574, 135135,
+            // c4[1], coeff of eps^1, polynomial in n of order 4
+            -64, -624, 4576, -6864, 3003, 135135,
+            // c4[2], coeff of eps^5, polynomial in n of order 0
+            8, 10725,
+            // c4[2], coeff of eps^4, polynomial in n of order 1
+            1856, -936, 225225,
+            // c4[2], coeff of eps^3, polynomial in n of order 2
+            -8448, 4992, -1144, 225225,
+            // c4[2], coeff of eps^2, polynomial in n of order 3
+            -1440, 4160, -4576, 1716, 225225,
+            // c4[3], coeff of eps^5, polynomial in n of order 0
+            -136, 63063,
+            // c4[3], coeff of eps^4, polynomial in n of order 1
+            1024, -208, 105105,
+            // c4[3], coeff of eps^3, polynomial in n of order 2
+            3584, -3328, 1144, 315315,
+            // c4[4], coeff of eps^5, polynomial in n of order 0
+            -128, 135135,
+            // c4[4], coeff of eps^4, polynomial in n of order 1
+            -2560, 832, 405405,
+            // c4[5], coeff of eps^5, polynomial in n of order 0
+            128, 99099,
         };
         var o = 0;
         var k = 0;
@@ -1111,15 +1197,18 @@ public class Geodesic {
         }
     }
 
+    // LogicInversion: !(Math.abs(v) >= tmp * TOL0) is not equivalent to Math.abs(v) < tmp * TOL0 when v is NaN,
+    // and the reversed test is needed so that NaN escapes the iteration
+    @SuppressWarnings("PMD.LogicInversion")
     private InverseData inverseInt(
-            double lat1, final double lon1, double lat2, final double lon2, final int outmask) {
+            final double inputLat1, final double lon1, final double inputLat2, final double lon2, final int outmask) {
         final var result = new InverseData();
         final var r = result.g;
 
         // Compute longitude difference (angDiff does this carefully). Result is in [-180, 180] but
         // -180 is only for west-going geodesics. 180 is for east-going and meridional geodesics.
-        lat1 = GeoMath.latFix(lat1);
-        lat2 = GeoMath.latFix(lat2);
+        var lat1 = GeoMath.latFix(inputLat1);
+        var lat2 = GeoMath.latFix(inputLat2);
         r.setLat1(lat1);
         r.setLat2(lat2);
 
@@ -1133,7 +1222,7 @@ public class Geodesic {
 
         if ((outmask & GeodesicMask.LONG_UNROLL) != 0) {
             r.setLon1(lon1);
-            r.setLon2((lon1 + lon12) + lon12s);
+            r.setLon2(lon1 + lon12 + lon12s);
         } else {
             r.setLon1(GeoMath.angNormalize(lon1));
             r.setLon2(GeoMath.angNormalize(lon2));
@@ -1144,7 +1233,7 @@ public class Geodesic {
 
         // if very close to being on the same half-meridian, then make it so
         lon12 = lonsign * GeoMath.angRound(lon12);
-        lon12s = GeoMath.angRound((180 - lon12) - lonsign * lon12s);
+        lon12s = GeoMath.angRound(180 - lon12 - lonsign * lon12s);
         final var lam12 = Math.toRadians(lon12);
 
         p = GeoMath.sincosd(lon12 > 90 ? lon12s : lon12);
@@ -1371,7 +1460,7 @@ public class Geodesic {
 
                     // 2 * TOL0 is approximately 1 ulp for a number in [0, pi].
                     // reversed test to allow escape with NaNs
-                    final var tmp = (tripn ? 8 : 1);
+                    final var tmp = tripn ? 8 : 1;
                     if (tripb || !(Math.abs(v) >= tmp * TOL0)) {
                         break;
                     }
@@ -1581,15 +1670,17 @@ public class Geodesic {
         }
     }
 
+    // Parentheses on the right hand side of products keep the floating point evaluation order, needed for cancellation
+    @SuppressWarnings("PMD.UselessParentheses")
     private LengthsV lengths(
             final double eps, final double sig12, final double ssig1, final double csig1,
             final double dn1, final double ssig2, final double csig2, final double dn2,
             final double cbet1, final double cbet2,
             // scratch areas of the right size
-            int outmask, final double[] c1a, final double[] c2a) {
+            final int inputOutmask, final double[] c1a, final double[] c2a) {
         // return m12b = (reduced length)/mB; also calculate s12b = distance/mB,
         // and m0 = coefficient of secular term in expression for reduced length.
-        outmask &= GeodesicMask.OUT_MASK;
+        final var outmask = inputOutmask & GeodesicMask.OUT_MASK;
 
         // to hold s12b, m12b, m0, M12, M21
         final var v = new LengthsV();
@@ -1710,6 +1801,9 @@ public class Geodesic {
         return k;
     }
 
+    // LogicInversion: !(w.salp1 <= 0.0) is not equivalent to w.salp1 > 0.0 when salp1 is NaN, which must go through the
+    // normalization branch
+    @SuppressWarnings("PMD.LogicInversion")
     private InverseStartV inverseStart(
             final double sbet1, final double cbet1, final double dn1,
             final double sbet2, final double cbet2, final double dn2,
@@ -1880,17 +1974,15 @@ public class Geodesic {
     private Lambda12V lambda12(
             final double sbet1, final double cbet1, final double dn1,
             final double sbet2, final double cbet2, final double dn2,
-            final double salp1, double calp1,
+            final double salp1, final double inputCalp1,
             final double slam120, final double clam120, final boolean diffp,
             // scratch areas of the right size
             final double[] c1a, final double[] c2a, final double[] c3a) {
         // object to hold lam12, salp2, calp2, sig12, ssig1, csig1, ssig2, csig2, eps, domg12, dlam12
         final var w = new Lambda12V();
 
-        if (sbet1 == 0 && calp1 == 0) {
-            // break degeneracy of equatorial line. This case has already been handled
-            calp1 = -TINY;
-        }
+        // break degeneracy of equatorial line. This case has already been handled
+        final var calp1 = sbet1 == 0 && inputCalp1 == 0 ? -TINY : inputCalp1;
 
         // sin(alp1) * cos(bet1) = sin(alp0)
         final var salp0 = salp1 * cbet1;
@@ -1923,7 +2015,7 @@ public class Geodesic {
         //       = sqrt(sq(calp0) - sq(sbet2)) / cbet2
         // and subst for calp0 and rearrange to give (choose positive sqrt
         // to give alp2 in [0, pi/2]).
-        final var tmp = (cbet1 < -sbet1 ? (cbet2 - cbet1) * (cbet1 + cbet2) : (sbet1 - sbet2) * (sbet1 + sbet2));
+        final var tmp = cbet1 < -sbet1 ? (cbet2 - cbet1) * (cbet1 + cbet2) : (sbet1 - sbet2) * (sbet1 + sbet2);
         w.calp2 = cbet2 != cbet1 || Math.abs(sbet2) != -sbet1
                 ? Math.sqrt(GeoMath.sq(calp1 * cbet1) + tmp) / cbet2 : Math.abs(calp1);
         // tan(bet2) = tan(sig2) * cos(alp2)
@@ -1951,8 +2043,8 @@ public class Geodesic {
         final var k2 = GeoMath.sq(calp0) * ep2;
         w.eps = k2 / (2 * (1 + Math.sqrt(1 + k2)) + k2);
         c3f(w.eps, c3a);
-        final var b312 = (sinCosSeries(true, w.ssig2, w.csig2, c3a)
-                - sinCosSeries(true, w.ssig1, w.csig1, c3a));
+        final var b312 = sinCosSeries(true, w.ssig2, w.csig2, c3a)
+                - sinCosSeries(true, w.ssig1, w.csig1, c3a);
         w.domg12 = -f * a3f(w.eps) * salp0 * (w.sig12 + b312);
         w.lam12 = eta + w.domg12;
 
@@ -1970,17 +2062,60 @@ public class Geodesic {
         return w;
     }
 
-    private static class Lambda12V {
+    private static final class Lambda12V {
+        /**
+         * Longitude difference (radians) minus the target longitude difference.
+         */
         private double lam12;
+
+        /**
+         * Sine of the azimuth at point 2.
+         */
         private double salp2;
+
+        /**
+         * Cosine of the azimuth at point 2.
+         */
         private double calp2;
+
+        /**
+         * Arc length on the auxiliary sphere (radians).
+         */
         private double sig12;
+
+        /**
+         * Sine of sigma at point 1.
+         */
         private double ssig1;
+
+        /**
+         * Cosine of sigma at point 1.
+         */
         private double csig1;
+
+        /**
+         * Sine of sigma at point 2.
+         */
         private double ssig2;
+
+        /**
+         * Cosine of sigma at point 2.
+         */
         private double csig2;
+
+        /**
+         * Expansion parameter.
+         */
         private double eps;
+
+        /**
+         * Difference between the longitude on the ellipsoid and on the auxiliary sphere.
+         */
         private double domg12;
+
+        /**
+         * Derivative of lam12 with respect to the azimuth at point 1.
+         */
         private double dlam12;
 
         private Lambda12V() {
@@ -1988,16 +2123,35 @@ public class Geodesic {
         }
     }
 
-    private static class InverseStartV {
+    private static final class InverseStartV {
+        /**
+         * Arc length (radians), negative if not yet determined.
+         */
         private double sig12;
+
+        /**
+         * Sine of the azimuth at point 1.
+         */
         private double salp1;
+
+        /**
+         * Cosine of the azimuth at point 1.
+         */
         private double calp1;
 
-        // only updated if return value >= 0
+        /**
+         * Sine of the azimuth at point 2, only updated if sig12 is non-negative.
+         */
         private double salp2;
+
+        /**
+         * Cosine of the azimuth at point 2, only updated if sig12 is non-negative.
+         */
         private double calp2;
 
-        // only updated for short lines
+        /**
+         * Mean value of dn, only updated for short lines.
+         */
         private double dnm;
 
         private InverseStartV() {
@@ -2005,11 +2159,30 @@ public class Geodesic {
         }
     }
 
-    private static class LengthsV {
+    private static final class LengthsV {
+        /**
+         * Distance divided by the polar semi-axis.
+         */
         private double s12b;
+
+        /**
+         * Reduced length divided by the polar semi-axis.
+         */
         private double m12b;
+
+        /**
+         * Coefficient of the secular term in the expression for the reduced length.
+         */
         private double m0;
+
+        /**
+         * Geodesic scale M12.
+         */
         private double m12;
+
+        /**
+         * Geodesic scale M21.
+         */
         private double m21;
 
         private LengthsV() {
@@ -2017,11 +2190,30 @@ public class Geodesic {
         }
     }
 
-    private static class InverseData {
+    private static final class InverseData {
+        /**
+         * Geodesic data being computed.
+         */
         private final GeodesicData g;
+
+        /**
+         * Sine of the azimuth at point 1.
+         */
         private double salp1;
+
+        /**
+         * Cosine of the azimuth at point 1.
+         */
         private double calp1;
+
+        /**
+         * Sine of the azimuth at point 2.
+         */
         private double salp2;
+
+        /**
+         * Cosine of the azimuth at point 2.
+         */
         private double calp2;
 
         private InverseData() {

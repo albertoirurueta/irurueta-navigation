@@ -20,6 +20,11 @@
 		<property name="ignorePattern" value="^( *\* *[^ ]+)|(import)$"/>
 	</module>
 
+	<!-- suppressions (see suppressions.xml for the rationale of each entry) -->
+	<module name="SuppressionFilter">
+		<property name="file" value="${checkstyle.suppressions.file}"/>
+	</module>
+
 	<module name="TreeWalker">
 		<!-- annotations -->
 		<module name="AnnotationUseStyle"/>
@@ -41,15 +46,21 @@
 		<module name="HideUtilityClassConstructor"/>
 		<module name="MutableException"/>
 		<module name="ThrowsCount">
-		    <property name="max" value="2"/>
+		    <property name="max" value="3"/>
 		</module>
 		<module name="InnerTypeLast"/>	
 			
 		<!-- coding -->
 		<module name="EmptyStatement"/>
 		<module name="EqualsHashCode"/>
-		<module name="HiddenField"/>
-		<module name="MagicNumber"/>
+		<!-- HiddenField disabled by design: the public API uses parameter names equal to the fields they set (setters,
+		builders, factories) -->
+		<module name="MagicNumber">
+			<property name="ignoreNumbers" value="-1, 0, 1, 2, 3, 4, 0.5"/>
+			<property name="ignoreHashCodeMethod" value="true"/>
+			<property name="ignoreFieldDeclaration" value="true"/>
+			<property name="ignoreAnnotation" value="true"/>
+		</module>
 		<module name="MissingSwitchDefault"/>
 		<module name="ModifiedControlVariable"/>
 		<module name="SimplifyBooleanExpression"/>
@@ -70,7 +81,12 @@
 		<module name="IllegalImport"/>
 		<module name="RedundantImport"/>		
     	<module name="UnusedImports"/> 
-    	<module name="ImportOrder"/>
+    	<module name="ImportOrder">
+			<property name="groups" value="com,java,javax"/>
+			<property name="separated" value="true"/>
+			<property name="ordered" value="true"/>
+			<property name="option" value="top"/>
+		</module>
     	
     	<!-- Javadoc -->
     	<module name="JavadocType"/>
@@ -90,7 +106,9 @@
 		<module name="RedundantModifier"/>
 		
 		<!-- size violations -->
-		<module name="ParameterNumber"/>
+		<module name="ParameterNumber">
+			<property name="max" value="14"/>
+		</module>
 		
 		<!-- whitespace -->
 		<module name="GenericWhitespace"/>

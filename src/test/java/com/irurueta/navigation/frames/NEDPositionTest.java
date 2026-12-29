@@ -1,3 +1,18 @@
+/*
+ * Copyright (C) 2019 Alberto Irurueta Carro (alberto@irurueta.com)
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 package com.irurueta.navigation.frames;
 
 import com.irurueta.navigation.SerializationHelper;
@@ -9,10 +24,26 @@ import com.irurueta.units.DistanceUnit;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
+import java.io.ObjectStreamClass;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 class NEDPositionTest {
+
+    /**
+     * Value set on the original instance in clone tests.
+     */
+    private static final double ORIGINAL_VALUE = 1.0;
+
+    /**
+     * Value set on the cloned instance in clone tests.
+     */
+    private static final double MODIFIED_VALUE = 2.0;
+
+    /**
+     * Pinned serial version UID of {@link NEDPosition}.
+     */
+    private static final long SERIAL_VERSION_UID = -7785939931247378996L;
 
     private static final double THRESHOLD = 1e-6;
 
@@ -410,5 +441,32 @@ class NEDPositionTest {
         // check
         assertEquals(position1, position2);
         assertNotSame(position1, position2);
+    }
+
+    /**
+     * Checks that the serial version UID of {@link NEDPosition} keeps its pinned value.
+     */
+    @Test
+    void serialVersionUID_whenLookedUp_returnsPinnedValue() {
+        assertEquals(SERIAL_VERSION_UID, ObjectStreamClass.lookup(NEDPosition.class).getSerialVersionUID());
+    }
+
+    /**
+     * Checks that a clone equals the original instance and that modifying it does not modify the original.
+     *
+     * @throws CloneNotSupportedException if the test cannot be set up.
+     */
+    @Test
+    void clone_whenCloneIsModified_leavesOriginalUnchanged() throws CloneNotSupportedException {
+        final var original = new NEDPosition();
+        original.setHeight(ORIGINAL_VALUE);
+
+        final var clone = (NEDPosition) original.clone();
+        assertNotSame(original, clone);
+        assertEquals(original, clone);
+
+        clone.setHeight(MODIFIED_VALUE);
+
+        assertEquals(ORIGINAL_VALUE, original.getHeight(), 0.0);
     }
 }

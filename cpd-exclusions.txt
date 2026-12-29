@@ -1,0 +1,45 @@
+# CPD (copy/paste detector) allowed duplications for maven-pmd-plugin (pmd:cpd-check).
+#
+# Format (maven-pmd-plugin excludeFromFailureFile): each non-comment line is a comma separated list of fully
+# qualified class names. A duplication reported by CPD is tolerated only when all the classes involved in it are
+# listed on the same line. Keep lines as narrow as possible, one per set of duplicated classes.
+# This file does not change the CPD report, only which duplications make pmd:cpd-check fail.
+#
+# The duplications listed here were reviewed and are inherent to the library design. Shared computations have been
+# extracted to package-private members (RobustLaterationSolver, LaterationSolver, LaterationConversions).
+#
+# When code changes alter the set of duplicated classes, update the affected lines.
+
+# Coordinate accessors: frames and GNSS value classes expose the same public position, velocity, distance and
+# speed getters and setters with their Javadoc. They do not share a superclass that could declare them without
+# changing the public API, and their bodies are plain field assignments and unit conversions.
+com.irurueta.navigation.frames.ECEFPosition,com.irurueta.navigation.frames.ECIorECEFFrame
+com.irurueta.navigation.frames.ECIorECEFFrame,com.irurueta.navigation.frames.NEDFrame
+com.irurueta.navigation.frames.NEDFrame,com.irurueta.navigation.frames.NEDVelocity
+com.irurueta.navigation.frames.ECIorECEFFrame,com.irurueta.navigation.gnss.GNSSEstimation
+com.irurueta.navigation.frames.ECIorECEFFrame,com.irurueta.navigation.gnss.ECEFPositionAndVelocity,com.irurueta.navigation.gnss.GNSSEstimation
+com.irurueta.navigation.gnss.ECEFPositionAndVelocity,com.irurueta.navigation.gnss.GNSSEstimation
+com.irurueta.navigation.gnss.GNSSEstimation,com.irurueta.navigation.gnss.GNSSMeasurement
+
+# Homogeneous and inhomogeneous linear solvers: each public class declares the same set of public constructors
+# with their Javadoc, and constructors are not inherited.
+com.irurueta.navigation.lateration.HomogeneousLinearLeastSquaresLateration2DSolver,com.irurueta.navigation.lateration.InhomogeneousLinearLeastSquaresLateration2DSolver
+com.irurueta.navigation.lateration.HomogeneousLinearLeastSquaresLateration3DSolver,com.irurueta.navigation.lateration.InhomogeneousLinearLeastSquaresLateration3DSolver
+
+# 2D and 3D variants of each robust solver: same public constructors, accessors and Javadoc over different point
+# and shape types. The listener and solve() code left only binds the dimension specific listener to the shared
+# estimation logic.
+com.irurueta.navigation.lateration.RANSACRobustLateration2DSolver,com.irurueta.navigation.lateration.RANSACRobustLateration3DSolver
+com.irurueta.navigation.lateration.PROSACRobustLateration2DSolver,com.irurueta.navigation.lateration.PROSACRobustLateration3DSolver
+com.irurueta.navigation.lateration.PROMedSRobustLateration2DSolver,com.irurueta.navigation.lateration.PROMedSRobustLateration3DSolver
+
+# RANSAC and PROSAC variants: same public threshold and inlier/residual accessors with their Javadoc. Their
+# classes already extend the 2D or 3D robust solver, so sharing them would change the public hierarchy.
+com.irurueta.navigation.lateration.PROSACRobustLateration2DSolver,com.irurueta.navigation.lateration.RANSACRobustLateration2DSolver
+com.irurueta.navigation.lateration.PROSACRobustLateration3DSolver,com.irurueta.navigation.lateration.RANSACRobustLateration3DSolver
+
+# Circle and sphere setters of non-linear and robust solvers: private methods which validate, convert and pass
+# data to the inherited setters of two unrelated hierarchies (LaterationSolver and RobustLaterationSolver). The
+# validation and conversion are already shared in LaterationConversions.
+com.irurueta.navigation.lateration.NonLinearLeastSquaresLateration2DSolver,com.irurueta.navigation.lateration.RobustLateration2DSolver
+com.irurueta.navigation.lateration.NonLinearLeastSquaresLateration3DSolver,com.irurueta.navigation.lateration.RobustLateration3DSolver

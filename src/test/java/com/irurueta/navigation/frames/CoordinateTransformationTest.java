@@ -32,10 +32,21 @@ import com.irurueta.units.TimeUnit;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
+import java.io.ObjectStreamClass;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 class CoordinateTransformationTest {
+
+    /**
+     * Rotation angle in radians used to modify a clone.
+     */
+    private static final double ORIGINAL_ANGLE = 0.5;
+
+    /**
+     * Pinned serial version UID of {@link CoordinateTransformation}.
+     */
+    private static final long SERIAL_VERSION_UID = 6465656830875369815L;
 
     private static final double THRESHOLD = 1e-6;
     private static final double MIN_ANGLE_DEGREES = -45.0;
@@ -1056,5 +1067,35 @@ class CoordinateTransformationTest {
         // check
         assertEquals(c1, c2);
         assertNotSame(c1, c2);
+    }
+
+    /**
+     * Checks that the serial version UID of {@link CoordinateTransformation} keeps its pinned value.
+     */
+    @Test
+    void serialVersionUID_whenLookedUp_returnsPinnedValue() {
+        assertEquals(SERIAL_VERSION_UID,
+                ObjectStreamClass.lookup(CoordinateTransformation.class).getSerialVersionUID());
+    }
+
+    /**
+     * Checks that a clone is a deep copy: modifying its nested data does not modify the original.
+     *
+     * @throws Exception if the test cannot be set up.
+     */
+    @Test
+    void clone_whenCloneIsModified_leavesOriginalUnchanged() throws Exception {
+        final var original = new CoordinateTransformation(FrameType.LOCAL_NAVIGATION_FRAME,
+                FrameType.EARTH_CENTERED_EARTH_FIXED_FRAME);
+        final var originalMatrix = original.getMatrix();
+
+        final var clone = (CoordinateTransformation) original.clone();
+        assertNotSame(original, clone);
+        assertEquals(original, clone);
+
+        clone.setEulerAngles(ORIGINAL_ANGLE, ORIGINAL_ANGLE, ORIGINAL_ANGLE);
+
+        assertEquals(originalMatrix, original.getMatrix());
+        assertNotEquals(original, clone);
     }
 }

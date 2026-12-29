@@ -15,9 +15,12 @@
  */
 package com.irurueta.navigation.lateration;
 
+import com.irurueta.algebra.AlgebraException;
 import com.irurueta.geometry.Point;
 import com.irurueta.navigation.LockedException;
 import com.irurueta.navigation.NotReadyException;
+
+import java.util.function.Supplier;
 
 /**
  * Solves the lateration problem.
@@ -251,26 +254,76 @@ public abstract class LaterationSolver<P extends Point<?>> {
      *                                  length is smaller than required (2 points).
      */
     protected void internalSetPositionsAndDistances(final P[] positions, final double[] distances) {
-        if (positions == null || distances == null) {
-            throw new IllegalArgumentException();
-        }
-
-        if (positions.length < getMinRequiredPositionsAndDistances()) {
-            throw new IllegalArgumentException();
-        }
-
-        if (positions.length != distances.length) {
-            throw new IllegalArgumentException();
-        }
+        LaterationConversions.checkAndFixDistances(
+                positions, distances, getMinRequiredPositionsAndDistances(), EPSILON);
 
         this.positions = positions;
         this.distances = distances;
+    }
 
-        // fix distances if needed
-        for (var i = 0; i < this.distances.length; i++) {
-            if (this.distances[i] < EPSILON) {
-                this.distances[i] = EPSILON;
-            }
+    /**
+     * Builds a new position containing the estimated coordinates.
+     *
+     * @param factory creates an empty position.
+     * @return estimated position, or null if it has not been estimated yet.
+     */
+    P buildEstimatedPosition(final Supplier<P> factory) {
+        if (estimatedPositionCoordinates == null) {
+            return null;
         }
+
+        final var position = factory.get();
+        getEstimatedPosition(position);
+        return position;
+    }
+
+    /**
+     * Solves a linear lateration problem, locking this instance and notifying the listener while it is in progress.
+     *
+     * @param system builds and solves the linear system of equations.
+     * @throws LaterationException if lateration fails.
+     * @throws NotReadyException   if solver is not ready.
+     * @throws LockedException     if instance is busy solving the lateration problem.
+     */
+    void solveLinear(final LinearSystem system) throws LaterationException, NotReadyException, LockedException {
+        if (!isReady()) {
+            throw new NotReadyException();
+        }
+        if (isLocked()) {
+            throw new LockedException();
+        }
+
+        try {
+            locked = true;
+
+            if (listener != null) {
+                listener.onSolveStart(this);
+            }
+
+            system.solve();
+
+            if (listener != null) {
+                listener.onSolveEnd(this);
+            }
+        } catch (final AlgebraException e) {
+            throw new LaterationException(e);
+        } finally {
+            locked = false;
+        }
+    }
+
+    /**
+     * Linear system of equations of a lateration problem.
+     */
+    @FunctionalInterface
+    interface LinearSystem {
+
+        /**
+         * Builds and solves the linear system of equations, keeping the estimated position.
+         *
+         * @throws AlgebraException    if a numerical error happens.
+         * @throws LaterationException if the system cannot be solved.
+         */
+        void solve() throws AlgebraException, LaterationException;
     }
 }

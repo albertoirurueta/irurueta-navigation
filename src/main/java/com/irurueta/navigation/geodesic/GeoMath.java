@@ -19,7 +19,7 @@ package com.irurueta.navigation.geodesic;
  * Defines mathematical functions and constants.
  * Based on net.sf.geographiclib library.
  */
-public class GeoMath {
+public final class GeoMath {
 
     /**
      * Number of binary digits in the fraction of double precision number.
@@ -63,12 +63,12 @@ public class GeoMath {
      * @param y the second argument.
      * @return sqrt(<i>x</i><sup>2</sup> + <i>y</i><sup>2</sup>).
      */
-    public static double hypot(double x, double y) {
-        x = Math.abs(x);
-        y = Math.abs(y);
+    public static double hypot(final double x, final double y) {
+        final var absX = Math.abs(x);
+        final var absY = Math.abs(y);
 
-        final var a = Math.max(x, y);
-        final var b = Math.min(x, y) / (a != 0 ? a : 1);
+        final var a = Math.max(absX, absY);
+        final var b = Math.min(absX, absY) / (a != 0 ? a : 1);
         return a * Math.sqrt(1 + b * b);
         // For an alternative method see
         // C. Moler and D. Morrisin (1983) https://doi.org/10.1147/rd.276.0577
@@ -190,10 +190,12 @@ public class GeoMath {
      * @param x the variable.
      * @return the value of the polynomial.
      */
-    public static double polyval(int n, final double[] p, int s, final double x) {
-        var y = n < 0 ? 0 : p[s++];
-        while (--n >= 0) {
-            y = y * x + p[s++];
+    public static double polyval(final int n, final double[] p, final int s, final double x) {
+        var index = s;
+        var remaining = n;
+        var y = remaining < 0 ? 0 : p[index++];
+        while (--remaining >= 0) {
+            y = y * x + p[index++];
         }
         return y;
     }
@@ -226,12 +228,12 @@ public class GeoMath {
      * @param x the angle in degrees.
      * @return the angle reduced to the range [&minus;180&deg;, 180&deg;).
      */
-    public static double angNormalize(double x) {
-        x = x % 360.0;
-        if (x <= -180) {
-            return x + 360;
+    public static double angNormalize(final double x) {
+        final var reduced = x % 360.0;
+        if (reduced <= -180) {
+            return reduced + 360;
         } else {
-            return x <= 180 ? x : x - 360;
+            return reduced <= 180 ? reduced : reduced - 360;
         }
     }
 
@@ -321,30 +323,31 @@ public class GeoMath {
      * @param x the cosine of the angle.
      * @return atan2(<i>y</i>, <i>x</i>) in degrees.
      */
-    public static double atan2d(double y, double x) {
+    public static double atan2d(final double y, final double x) {
         // In order to minimize round-off errors, this function rearranges the arguments so that result of atan2 is in
         // the range [-pi/4, pi/4] before converting it to degrees and mapping the result to the correct quadrant.
+        var ordinate = y;
+        var abscissa = x;
         var q = 0;
-        if (Math.abs(y) > Math.abs(x)) {
-            final var t = x;
-            //noinspection all
-            x = y;
-            y = t;
+        if (Math.abs(ordinate) > Math.abs(abscissa)) {
+            final var t = abscissa;
+            abscissa = ordinate;
+            ordinate = t;
             q = 2;
         }
-        if (x < 0) {
-            x = -x;
+        if (abscissa < 0) {
+            abscissa = -abscissa;
             ++q;
         }
         // here x >= 0 and x >= abs(y), so angle is in [-pi/4, pi/4]
-        var ang = Math.toDegrees(Math.atan2(y, x));
+        var ang = Math.toDegrees(Math.atan2(ordinate, abscissa));
         switch (q) {
             // Note that atan2d(-0.0, 1.0) will return -0. However, we expect that atan2d will not be called with y =
             // -0.
             // If need be, include case 0: ang = 0 + ang; break
             // and handle mpfr as in angRound.
             case 1:
-                ang = (y >= 0 ? 180 : -180) - ang;
+                ang = (ordinate >= 0 ? 180 : -180) - ang;
                 break;
             case 2:
                 ang = 90 - ang;

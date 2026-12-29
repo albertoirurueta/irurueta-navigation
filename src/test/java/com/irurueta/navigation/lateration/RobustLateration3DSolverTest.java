@@ -18,10 +18,15 @@ package com.irurueta.navigation.lateration;
 import com.irurueta.geometry.InhomogeneousPoint3D;
 import com.irurueta.geometry.Point3D;
 import com.irurueta.geometry.Sphere;
+import com.irurueta.numerical.robust.InliersData;
 import com.irurueta.numerical.robust.RobustEstimatorMethod;
 import org.junit.jupiter.api.Test;
 
+import java.util.BitSet;
+
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 class RobustLateration3DSolverTest implements RobustLaterationSolverListener<Point3D> {
 
@@ -1242,5 +1247,36 @@ class RobustLateration3DSolverTest implements RobustLaterationSolverListener<Poi
     @Override
     public void onSolveProgressChange(final RobustLaterationSolver<Point3D> solver, final float progress) {
         // no action needed
+    }
+
+    /**
+     * Checks that the provided position is returned when there are fewer inliers than the non-linear solver
+     * requires to refine the solution.
+     *
+     * @throws Exception if the test cannot be set up.
+     */
+    @Test
+    void attemptRefine_whenTooFewInliers_returnsProvidedPosition() throws Exception {
+        final var positions = new Point3D[]{
+                new InhomogeneousPoint3D(0.0, 0.0, 0.0),
+                new InhomogeneousPoint3D(1.0, 0.0, 0.0),
+                new InhomogeneousPoint3D(0.0, 1.0, 0.0),
+                new InhomogeneousPoint3D(0.0, 0.0, 1.0)
+        };
+        final var solver = new RANSACRobustLateration3DSolver();
+        solver.setPositionsAndDistances(positions, new double[positions.length]);
+        solver.setResultRefined(true);
+
+        final var inliers = new BitSet(positions.length);
+        inliers.set(0);
+        final var inliersData = mock(InliersData.class);
+        when(inliersData.getInliers()).thenReturn(inliers);
+        when(inliersData.getNumInliers()).thenReturn(1);
+        solver.inliersData = inliersData;
+
+        final var position = new InhomogeneousPoint3D();
+
+        assertSame(position, solver.attemptRefine(position));
+        assertNull(solver.getCovariance());
     }
 }

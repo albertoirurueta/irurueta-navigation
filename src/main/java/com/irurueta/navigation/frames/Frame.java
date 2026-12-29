@@ -36,7 +36,7 @@ public interface Frame {
      *
      * @param result instance where coordinate transformation will be copied to.
      */
-    void getCoordinateTransformation(final CoordinateTransformation result);
+    void getCoordinateTransformation(CoordinateTransformation result);
 
     /**
      * Sets coordinate transformation.
@@ -45,7 +45,7 @@ public interface Frame {
      * @param c coordinate transformation to be set.
      * @throws InvalidSourceAndDestinationFrameTypeException if source or destination frame types are invalid.
      */
-    void setCoordinateTransformation(final CoordinateTransformation c)
+    void setCoordinateTransformation(CoordinateTransformation c)
             throws InvalidSourceAndDestinationFrameTypeException;
 
     /**
@@ -62,7 +62,7 @@ public interface Frame {
      *
      * @param result instance where coordinate transformation matrix will be copied to.
      */
-    void getCoordinateTransformationMatrix(final Matrix result);
+    void getCoordinateTransformationMatrix(Matrix result);
 
     /**
      * Sets coordinate transformation matrix keeping current source and destination {@link FrameType}.
@@ -76,7 +76,7 @@ public interface Frame {
      * @throws InvalidRotationMatrixException if provided matrix is not a valid rotation matrix (3x3 and orthonormal).
      * @throws IllegalArgumentException       if provided threshold is negative.
      */
-    void setCoordinateTransformationMatrix(final Matrix matrix, final double threshold)
+    void setCoordinateTransformationMatrix(Matrix matrix, double threshold)
             throws InvalidRotationMatrixException;
 
     /**
@@ -89,7 +89,7 @@ public interface Frame {
      * @param matrix a 3x3 coordinate transformation matrix to be set.
      * @throws InvalidRotationMatrixException if provided matrix is not a valid rotation matrix (3x3 and orthonormal).
      */
-    void setCoordinateTransformationMatrix(final Matrix matrix) throws InvalidRotationMatrixException;
+    void setCoordinateTransformationMatrix(Matrix matrix) throws InvalidRotationMatrixException;
 
     /**
      * Gets coordinate transformation as a new 3D rotation instance.
@@ -107,7 +107,7 @@ public interface Frame {
      * @param result instance where coordinate transformation 3D rotation will be copied to.
      * @throws InvalidRotationMatrixException if internal matrix cannot be converted to a 3D rotation.
      */
-    void getCoordinateTransformationRotation(final Rotation3D result) throws InvalidRotationMatrixException;
+    void getCoordinateTransformationRotation(Rotation3D result) throws InvalidRotationMatrixException;
 
     /**
      * Sets coordinate transformation from 3D rotation and keeping current source and destination {@link FrameType}.
@@ -118,5 +118,5 @@ public interface Frame {
      *
      * @param rotation set rotation into current coordinate rotation.
      */
-    void setCoordinateTransformationRotation(final Rotation3D rotation);
+    void setCoordinateTransformationRotation(Rotation3D rotation);
 }

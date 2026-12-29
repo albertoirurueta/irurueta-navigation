@@ -24,10 +24,26 @@ import com.irurueta.units.SpeedUnit;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
+import java.io.ObjectStreamClass;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 class GNSSKalmanConfigTest {
+
+    /**
+     * Value set on the original instance in clone tests.
+     */
+    private static final double ORIGINAL_VALUE = 1.0;
+
+    /**
+     * Value set on the cloned instance in clone tests.
+     */
+    private static final double MODIFIED_VALUE = 2.0;
+
+    /**
+     * Pinned serial version UID of {@link GNSSKalmanConfig}.
+     */
+    private static final long SERIAL_VERSION_UID = -250560651551242310L;
 
     private static final double MIN_VALUE = 1e-4;
     private static final double MAX_VALUE = 1e-3;
@@ -696,5 +712,32 @@ class GNSSKalmanConfigTest {
         // check
         assertEquals(config1, config2);
         assertNotSame(config1, config2);
+    }
+
+    /**
+     * Checks that the serial version UID of {@link GNSSKalmanConfig} keeps its pinned value.
+     */
+    @Test
+    void serialVersionUID_whenLookedUp_returnsPinnedValue() {
+        assertEquals(SERIAL_VERSION_UID, ObjectStreamClass.lookup(GNSSKalmanConfig.class).getSerialVersionUID());
+    }
+
+    /**
+     * Checks that a clone equals the original instance and that modifying it does not modify the original.
+     *
+     * @throws CloneNotSupportedException if the test cannot be set up.
+     */
+    @Test
+    void clone_whenCloneIsModified_leavesOriginalUnchanged() throws CloneNotSupportedException {
+        final var original = new GNSSKalmanConfig();
+        original.setAccelerationPSD(ORIGINAL_VALUE);
+
+        final var clone = (GNSSKalmanConfig) original.clone();
+        assertNotSame(original, clone);
+        assertEquals(original, clone);
+
+        clone.setAccelerationPSD(MODIFIED_VALUE);
+
+        assertEquals(ORIGINAL_VALUE, original.getAccelerationPSD(), 0.0);
     }
 }
