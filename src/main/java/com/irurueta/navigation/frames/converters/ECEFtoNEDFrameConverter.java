@@ -24,6 +24,7 @@ import com.irurueta.navigation.frames.ECIorECEFFrame;
 import com.irurueta.navigation.frames.FrameType;
 import com.irurueta.navigation.frames.InvalidSourceAndDestinationFrameTypeException;
 import com.irurueta.navigation.frames.NEDFrame;
+import com.irurueta.navigation.frames.NEDPosition;
 import com.irurueta.navigation.geodesic.Constants;
 
 /**
@@ -104,64 +105,21 @@ public class ECEFtoNEDFrameConverter implements FrameConverter<ECEFFrame, NEDFra
 
     /**
      * Converts source ECEF frame to destination NED frame.
+     * <p>
+     * Position is converted by {@link ECEFtoNEDPositionConverter}. On the polar axis (x = y = 0) latitude is
+     * &plusmn;PI/2 and longitude is arbitrary but finite.
      *
      * @param source      source frame to convert from.
      * @param destination destination frame instance to convert to.
      */
     @SuppressWarnings("DuplicatedCode")
     public static void convertECEFtoNED(final ECEFFrame source, final NEDFrame destination) {
-        final var x = source.getX();
-        final var y = source.getY();
-        final var z = source.getZ();
-
-        // Convert position using Borkowski closed-form exact solution from (2.113).
-        final var longitude = Math.atan2(y, x);
-
-        // From (C.29) and (C.30)
-        final var ecc2 = EARTH_ECCENTRICITY * EARTH_ECCENTRICITY;
-        final var k1 = Math.sqrt(1.0 - ecc2) * Math.abs(z);
-        final var k2 = ecc2 * EARTH_EQUATORIAL_RADIUS_WGS84;
-
-        final var x2 = x * x;
-        final var y2 = y * y;
-        final var beta = Math.sqrt(x2 + y2);
-
-        final var e = (k1 - k2) / beta;
-        final var f = (k1 + k2) / beta;
-
-        // From (C.31)
-        final var p = 4.0 / 3.0 * (e * f + 1.0);
-
-        // From (C.32)
-        final var e2 = e * e;
-        final var f2 = f * f;
-        final var q = 2.0 * (e2 - f2);
-
-        // From (C.33)
-        final var p3 = p * p * p;
-        final var q2 = q * q;
-        final var d = p3 + q2;
-
-        // From (C.34)
-        final var sqrtD = Math.sqrt(d);
-        final var exp = 1.0 / 3.0;
-        final var v = Math.pow(sqrtD - q, exp) - Math.pow(sqrtD + q, exp);
-
-        // From (C.35)
-        final var g = 0.5 * (Math.sqrt(e2 + v) + e);
-
-        // From (C.36)
-        final var g2 = g * g;
-        final var t = Math.sqrt(g2 + (f - v * g) / (2.0 * g - e)) - g;
-
-        // From (C.37)
-        final var t2 = t * t;
-        final var latitude = Math.signum(z) * Math.atan((1.0 - t2) / (2.0 * t * Math.sqrt(1.0 - ecc2)));
-
-        // From (C.38)
-        final var height = (beta - EARTH_EQUATORIAL_RADIUS_WGS84 * t) * Math.cos(latitude)
-                + (z - Math.signum(z) * EARTH_EQUATORIAL_RADIUS_WGS84 * Math.sqrt(1.0 - ecc2))
-                * Math.sin(latitude);
+        // Convert position
+        final var position = new NEDPosition();
+        ECEFtoNEDPositionConverter.convertECEFtoNED(source.getX(), source.getY(), source.getZ(), position);
+        final var latitude = position.getLatitude();
+        final var longitude = position.getLongitude();
+        final var height = position.getHeight();
 
         try {
             // Calculate ECEF to NED coordinate transformation matrix

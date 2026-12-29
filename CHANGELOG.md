@@ -12,6 +12,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Release builds now fail if any dependency is a SNAPSHOT version.
 - Checkstyle, PMD, CPD and SpotBugs checks now run in the `verify` phase and fail the build on new violations or
   duplications. Skip them with `-Dquality.skip=true`.
+- `NEDtoECEFPositionConverter` and `ECEFtoNEDPositionConverter`, which convert only the position between geodetic
+  coordinates (latitude, longitude, height) and ECEF, store the result into a given instance, create no object per call
+  and give the same results as the position and velocity converters.
 
 ### Changed
 
@@ -35,12 +38,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   `clone()` to copy their own nested data.
 - `LocationUtils.convert(String)` now passes the `NumberFormatException` as the cause of its
   `IllegalArgumentException`, so the message of the latter is now the cause's `toString()` instead of `null`.
+- `NEDtoECEFPositionVelocityConverter` and `ECEFtoNEDPositionVelocityConverter` no longer create any object per call.
+  Their public API and results do not change, other than the polar axis fix below.
 
 ### Fixed
 
 - `clone()` of `CoordinateTransformation`, `ECIFrame`, `ECEFFrame`, `NEDFrame` and `GNSSKalmanState` now deep-copies
   nested data, which was previously shared with the original instance.
 - `equals(Object)` no longer throws `NullPointerException` when called on a deserialized `ECIFrame` or `ECEFFrame`.
+- `ECEFtoNEDPositionVelocityConverter` and `ECEFtoNEDFrameConverter` no longer give NaN latitude and height for points
+  on the polar axis (x = y = 0).
 
 ## [1.8.3] - 2026-11-25
 

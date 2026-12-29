@@ -130,6 +130,14 @@ attitude) need to be converted.
 |NED (curvilinear) stem:[\rightarrow] ECEF (Cartesian)
 |(2.105) meridian radius of curvature, (2.112) position, (2.73) velocity, (2.15) attitude
 
+|`ECEFtoNEDPositionConverter`
+|ECEF (Cartesian) stem:[\rightarrow] NED (curvilinear), position only
+|(2.113) longitude, Borkowski closed-form solution (C.29)-(C.38)
+
+|`NEDtoECEFPositionConverter`
+|NED (curvilinear) stem:[\rightarrow] ECEF (Cartesian), position only
+|(2.105) radius of curvature, (2.112) position
+
 |`ECEFtoECIFrameConverter`
 |ECEF stem:[\rightarrow] ECI, accounting for Earth rotation over a time interval
 |(2.145) rotation matrix, (2.146) position
@@ -142,6 +150,10 @@ attitude) need to be converted.
 |ECEF frame stem:[\rightarrow] `EuclideanTransformation3D` about a NED-based local tangent plane
 |Built from `CoordinateTransformation` (no new equations)
 |===
+
+The two `*PositionConverter` classes write their result into a given instance and create no object per call. The
+NED/ECEF `*PositionVelocityConverter` classes use them for the position, rotate the velocity with scalar arithmetic,
+and create no object per call either.
 
 === ECEF to NED: curvilinear position from Cartesian position
 
@@ -157,12 +169,13 @@ latitude:
 \qquad \text{(2.113)}
 ++++
 
-`ECEFtoNEDFrameConverter`/`ECEFtoNEDPositionVelocityConverter` avoid the iteration by implementing
+`ECEFtoNEDPositionConverter`, which `ECEFtoNEDFrameConverter` and `ECEFtoNEDPositionVelocityConverter` use for the
+position, avoids the iteration by implementing
 **Borkowski's closed-form solution** (xref:reference.adoc#bib-borkowski1989[Borkowski, 1989]), referenced by
 xref:reference.adoc#bib-groves2013[Groves, 2013] as Appendix C, Section C.2.1, equations `(C.29)-(C.38)` — an
 appendix distributed only on the book's companion DVD, not in the print/PDF edition. The chain of intermediate
 terms, following the code's own derivation in
-https://github.com/albertoirurueta/irurueta-navigation/blob/master/src/main/java/com/irurueta/navigation/frames/converters/ECEFtoNEDFrameConverter.java[`ECEFtoNEDFrameConverter.java`],
+https://github.com/albertoirurueta/irurueta-navigation/blob/master/src/main/java/com/irurueta/navigation/frames/converters/ECEFtoNEDPositionConverter.java[`ECEFtoNEDPositionConverter.java`],
 is:
 
 [stem]
@@ -180,6 +193,26 @@ with height recovered from stem:[t] and stem:[\beta]. Longitude is simply
 stem:[\lambda_b = \operatorname{atan2}(y^e_{eb}, x^e_{eb})] — the same relation as in (2.113). Velocity is then
 rotated with (2.73), stem:[\mathbf{v}^n_{eb} = \mathbf{C}^e_n \mathbf{v}^e_{eb}], and attitude with (2.15), stem:[\mathbf{C}^b_n = \mathbf{C}^e_n \mathbf{C}^b_e].
 
+On the polar axis (stem:[x^e_{eb} = y^e_{eb} = 0], which includes the center of the Earth) stem:[\beta = 0] and the
+equations above are singular, so that case is solved directly: latitude is stem:[\pm\pi/2] with the sign of
+stem:[z^e_{eb}], height is stem:[|z^e_{eb}| - R_0\sqrt{1-e^2}], and longitude is arbitrary but finite. Close to the
+axis, within about 1 m of it, the horizontal position has an accuracy of about 1 cm.
+
+When only the position is needed, the same instance can be reused across calls:
+
+[source,java]
+----
+var position = new NEDPosition(); // reused between calls
+ECEFtoNEDPositionConverter.convertECEFtoNED(x, y, z, position);
+
+var latitude = position.getLatitude();   // radians
+var longitude = position.getLongitude(); // radians
+var height = position.getHeight();       // meters
+----
+
+The reverse conversion has the same shape:
+`NEDtoECEFPositionConverter.convertNEDtoECEF(latitude, longitude, height, ecefPosition)`.
+
 [source,java]
 ----
 var ecef = new ECEFFrame(x, y, z, vx, vy, vz);
@@ -193,7 +226,11 @@ var height = ned.getHeight();
 _API reference:_ `ECEFFrame` (link:{javadoc-base}/frames/ECEFFrame.html[javadoc], link:{github-base}/frames/ECEFFrame.java[source]) +
 `NEDFrame` (link:{javadoc-base}/frames/NEDFrame.html[javadoc], link:{github-base}/frames/NEDFrame.java[source]) +
 `ECEFtoNEDFrameConverter` (link:{javadoc-base}/frames/converters/ECEFtoNEDFrameConverter.html[javadoc],
-link:{github-base}/frames/converters/ECEFtoNEDFrameConverter.java[source])
+link:{github-base}/frames/converters/ECEFtoNEDFrameConverter.java[source]) +
+`ECEFtoNEDPositionConverter` (link:{javadoc-base}/frames/converters/ECEFtoNEDPositionConverter.html[javadoc],
+link:{github-base}/frames/converters/ECEFtoNEDPositionConverter.java[source]) +
+`NEDtoECEFPositionConverter` (link:{javadoc-base}/frames/converters/NEDtoECEFPositionConverter.html[javadoc],
+link:{github-base}/frames/converters/NEDtoECEFPositionConverter.java[source])
 
 === NED to ECEF: Cartesian position from curvilinear position
 

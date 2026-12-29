@@ -15,6 +15,7 @@
  */
 package com.irurueta.navigation.frames.converters;
 
+import com.irurueta.algebra.WrongSizeException;
 import com.irurueta.geometry.InvalidRotationMatrixException;
 import com.irurueta.geometry.Quaternion;
 import com.irurueta.geometry.RotationException;
@@ -26,6 +27,8 @@ import com.irurueta.navigation.frames.NEDFrame;
 import com.irurueta.navigation.geodesic.Constants;
 import com.irurueta.statistics.UniformRandomizer;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -45,6 +48,31 @@ class ECEFtoNEDFrameConverterTest {
     private static final double MAX_VELOCITY_VALUE = 2.0;
 
     private static final int TIMES = 100;
+
+    /**
+     * Height over the pole of the frame located on the polar axis, expressed in meters (m).
+     */
+    private static final double POLAR_HEIGHT = 100.0;
+
+    /**
+     * Velocity along x-axis of the frame located on the polar axis, expressed in meters per second (m/s).
+     */
+    private static final double POLAR_VX = 1.0;
+
+    /**
+     * Velocity along y-axis of the frame located on the polar axis, expressed in meters per second (m/s).
+     */
+    private static final double POLAR_VY = -1.5;
+
+    /**
+     * Velocity along z-axis of the frame located on the polar axis, expressed in meters per second (m/s).
+     */
+    private static final double POLAR_VZ = 0.5;
+
+    /**
+     * Body attitude angle of the frame located on the polar axis, expressed in radians (rad).
+     */
+    private static final double POLAR_ATTITUDE_ANGLE = Math.PI / 8.0;
 
     @Test
     void testConstants() {
@@ -321,5 +349,52 @@ class ECEFtoNEDFrameConverterTest {
         }
 
         assertEquals(TIMES, numValid);
+    }
+
+    /**
+     * Converts a frame located on the polar axis, at either the north or the south pole, and checks that position,
+     * velocity and attitude are finite and have the expected values.
+     *
+     * @param sign 1.0 for the north pole, -1.0 for the south pole.
+     * @throws InvalidRotationMatrixException                if a rotation matrix is not valid.
+     * @throws InvalidSourceAndDestinationFrameTypeException if frame types are not valid.
+     * @throws WrongSizeException                            if matrix sizes are not compatible.
+     */
+    @ParameterizedTest
+    @ValueSource(doubles = {1.0, -1.0})
+    void convertECEFtoNED_whenFrameIsOnPolarAxis_returnsFinitePositionVelocityAndAttitude(final double sign)
+            throws InvalidRotationMatrixException, InvalidSourceAndDestinationFrameTypeException,
+            WrongSizeException {
+
+        final var polarRadius = Constants.EARTH_EQUATORIAL_RADIUS_WGS84
+                * Math.sqrt(1.0 - Constants.EARTH_ECCENTRICITY * Constants.EARTH_ECCENTRICITY);
+        final var q = new Quaternion(POLAR_ATTITUDE_ANGLE, POLAR_ATTITUDE_ANGLE, POLAR_ATTITUDE_ANGLE);
+        final var cbe = q.asInhomogeneousMatrix();
+        final var c = new CoordinateTransformation(cbe, FrameType.BODY_FRAME,
+                FrameType.EARTH_CENTERED_EARTH_FIXED_FRAME);
+        final var ecefFrame = new ECEFFrame(0.0, 0.0, sign * (polarRadius + POLAR_HEIGHT),
+                POLAR_VX, POLAR_VY, POLAR_VZ, c);
+
+        final var nedFrame = new NEDFrame();
+        ECEFtoNEDFrameConverter.convertECEFtoNED(ecefFrame, nedFrame);
+
+        // check position
+        assertEquals(sign * Math.PI / 2.0, nedFrame.getLatitude(), ABSOLUTE_ERROR);
+        assertEquals(0.0, nedFrame.getLongitude(), ABSOLUTE_ERROR);
+        assertEquals(POLAR_HEIGHT, nedFrame.getHeight(), ABSOLUTE_ERROR);
+
+        // check velocity
+        assertEquals(-sign * POLAR_VX, nedFrame.getVn(), ABSOLUTE_ERROR);
+        assertEquals(POLAR_VY, nedFrame.getVe(), ABSOLUTE_ERROR);
+        assertEquals(-sign * POLAR_VZ, nedFrame.getVd(), ABSOLUTE_ERROR);
+
+        // check attitude
+        final var cbn = nedFrame.getCoordinateTransformation();
+        assertEquals(FrameType.BODY_FRAME, cbn.getSourceType());
+        assertEquals(FrameType.LOCAL_NAVIGATION_FRAME, cbn.getDestinationType());
+
+        final var expected = CoordinateTransformation.ecefToNedMatrix(sign * Math.PI / 2.0, 0.0);
+        expected.multiply(cbe);
+        assertTrue(expected.equals(cbn.getMatrix(), ABSOLUTE_ERROR));
     }
 }

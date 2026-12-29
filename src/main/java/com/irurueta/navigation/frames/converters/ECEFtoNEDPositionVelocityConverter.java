@@ -15,12 +15,8 @@
  */
 package com.irurueta.navigation.frames.converters;
 
-import com.irurueta.algebra.Matrix;
-import com.irurueta.algebra.WrongSizeException;
-import com.irurueta.navigation.frames.CoordinateTransformation;
 import com.irurueta.navigation.frames.ECEFPosition;
 import com.irurueta.navigation.frames.ECEFVelocity;
-import com.irurueta.navigation.frames.ECIorECEFFrame;
 import com.irurueta.navigation.frames.NEDPosition;
 import com.irurueta.navigation.frames.NEDVelocity;
 import com.irurueta.navigation.geodesic.Constants;
@@ -48,7 +44,7 @@ public class ECEFtoNEDPositionVelocityConverter {
 
     /**
      * Converts cartesian to curvilinear position and velocity resolving axes
-     * from NED to ECEF.
+     * from ECEF to NED.
      *
      * @param sourcePosition      source position resolved on ECEF frame.
      * @param sourceVelocity      source velocity resolved on ECEF frame.
@@ -66,7 +62,7 @@ public class ECEFtoNEDPositionVelocityConverter {
 
     /**
      * Converts cartesian to curvilinear position and velocity resolving axes
-     * from NED to ECEF.
+     * from ECEF to NED.
      *
      * @param x                   x cartesian coordinate of body frame expressed in meters (m).
      * @param y                   y cartesian coordinate of body frame expressed in meters (m).
@@ -87,7 +83,7 @@ public class ECEFtoNEDPositionVelocityConverter {
 
     /**
      * Converts cartesian to curvilinear position and velocity resolving axes
-     * from NED to ECEF.
+     * from ECEF to NED.
      *
      * @param sourcePosition      source position resolved on ECEF frame.
      * @param sourceVelocity      source velocity resolved on ECEF frame.
@@ -107,7 +103,10 @@ public class ECEFtoNEDPositionVelocityConverter {
 
     /**
      * Converts cartesian to curvilinear position and velocity resolving axes
-     * from NED to ECEF.
+     * from ECEF to NED.
+     * <p>
+     * Position is converted by {@link ECEFtoNEDPositionConverter}. Results are finite on the polar axis
+     * (x = y = 0), where latitude is &plusmn;PI/2 and longitude is arbitrary but finite. No object is created.
      *
      * @param x                   x cartesian coordinate of body frame expressed in meters (m).
      * @param y                   y cartesian coordinate of body frame expressed in meters (m).
@@ -120,76 +119,25 @@ public class ECEFtoNEDPositionVelocityConverter {
      * @param destinationVelocity instance where velocity resolved on NED frame will
      *                            be stored.
      */
-    @SuppressWarnings("DuplicatedCode")
     public static void convertECEFtoNED(final double x, final double y, final double z,
                                         final double vx, final double vy, final double vz,
                                         final NEDPosition destinationPosition, final NEDVelocity destinationVelocity) {
 
-        try {
-            // Convert position using Borlowski closed-form exact solution
-            // From (2.113)
-            final var longitude = Math.atan2(y, x);
+        ECEFtoNEDPositionConverter.convertECEFtoNED(x, y, z, destinationPosition);
 
-            // From (C.29) and (C.30)
-            final var ecc2 = EARTH_ECCENTRICITY * EARTH_ECCENTRICITY;
-            final var k1 = Math.sqrt(1.0 - ecc2) * Math.abs(z);
-            final var k2 = ecc2 * EARTH_EQUATORIAL_RADIUS_WGS84;
-            final var beta = Math.sqrt(x * x + y * y);
-            final var e = (k1 - k2) / beta;
-            final var f = (k1 + k2) / beta;
+        final var latitude = destinationPosition.getLatitude();
+        final var longitude = destinationPosition.getLongitude();
+        final var cosLat = Math.cos(latitude);
+        final var sinLat = Math.sin(latitude);
+        final var cosLong = Math.cos(longitude);
+        final var sinLong = Math.sin(longitude);
 
-            // From (C.31)
-            final var p = 4.0 / 3.0 * (e * f + 1.0);
+        // Transform velocity using (2.73) with the ECEF to NED rotation of (2.150). Terms are added in the same
+        // order as a matrix product does, starting from zero, so that results (including signed zeros) match it
+        final var vn = 0.0 + -sinLat * cosLong * vx + -sinLat * sinLong * vy + cosLat * vz;
+        final var ve = 0.0 + -sinLong * vx + cosLong * vy + 0.0 * vz;
+        final var vd = 0.0 + -cosLat * cosLong * vx + -cosLat * sinLong * vy + -sinLat * vz;
 
-            // From (C.32)
-            final var e2 = e * e;
-            final var f2 = f * f;
-            final var q = 2.0 * (e2 - f2);
-
-            // From (C.33)
-            final var p3 = p * p * p;
-            final var q2 = q * q;
-            final var d = p3 + q2;
-
-            // From (C.34)
-            final var v = Math.pow(Math.sqrt(d) - q, 1.0 / 3.0) - Math.pow(Math.sqrt(d) + q, 1.0 / 3.0);
-
-            // From (C.35)
-            final var g = 0.5 * (Math.sqrt(e2 + v) + e);
-
-            // From (C.36)
-            final var g2 = g * g;
-            final var t = Math.sqrt(g2 + (f - v * g) / (2.0 * g - e)) - g;
-
-            // From (C.37)
-            final var t2 = t * t;
-            final var latitude = Math.signum(z) * Math.atan((1 - t2) / (2.0 * t * Math.sqrt(1.0 - ecc2)));
-
-            // From (C.38)
-            final var height = (beta - EARTH_EQUATORIAL_RADIUS_WGS84 * t)
-                    * Math.cos(latitude) + (z - Math.signum(z)
-                    * EARTH_EQUATORIAL_RADIUS_WGS84 * Math.sqrt(1.0 - ecc2))
-                    * Math.sin(latitude);
-
-            // Calculate ECEF to NED coordinate transformation matrix
-            final var cen = CoordinateTransformation.ecefToNedMatrix(latitude, longitude);
-
-            // Transform velocity using (2.73)
-            final var vEbe = new Matrix(ECIorECEFFrame.NUM_VELOCITY_COORDINATES, 1);
-            vEbe.setElementAtIndex(0, vx);
-            vEbe.setElementAtIndex(1, vy);
-            vEbe.setElementAtIndex(2, vz);
-
-            final var vEbn = cen.multiplyAndReturnNew(vEbe);
-            final var vn = vEbn.getElementAtIndex(0);
-            final var ve = vEbn.getElementAtIndex(1);
-            final var vd = vEbn.getElementAtIndex(2);
-
-            destinationPosition.setCoordinates(latitude, longitude, height);
-            destinationVelocity.setCoordinates(vn, ve, vd);
-
-        } catch (final WrongSizeException ignore) {
-            // never happens
-        }
+        destinationVelocity.setCoordinates(vn, ve, vd);
     }
 }
