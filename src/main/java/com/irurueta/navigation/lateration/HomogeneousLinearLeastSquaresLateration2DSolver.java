@@ -69,27 +69,12 @@ public class HomogeneousLinearLeastSquaresLateration2DSolver extends
     }
 
     /**
-     * Constructor.
+     * Creates a builder of this solver.
      *
-     * @param circles circles defining positions and distances.
-     * @throws IllegalArgumentException if circles is null or if length of circles array is less than 3.
+     * @return a new builder.
      */
-    public HomogeneousLinearLeastSquaresLateration2DSolver(final Circle[] circles) {
-        super();
-        internalSetCircles(circles);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param circles  circles defining positions and distances.
-     * @param listener listener to be notified of events raised by this instance.
-     * @throws IllegalArgumentException if circles is null or if length of circles array is less than 3.
-     */
-    public HomogeneousLinearLeastSquaresLateration2DSolver(
-            final Circle[] circles, final LaterationSolverListener<Point2D> listener) {
-        super(listener);
-        internalSetCircles(circles);
+    public static Builder builder() {
+        return new Builder();
     }
 
     /**
@@ -165,5 +150,49 @@ public class HomogeneousLinearLeastSquaresLateration2DSolver extends
         final var distances = LaterationConversions.radii(circles);
 
         internalSetPositionsAndDistances(positions, distances);
+    }
+
+    /**
+     * Builder of {@link HomogeneousLinearLeastSquaresLateration2DSolver}.
+     */
+    public static final class Builder extends
+            LaterationSolver.Builder<Point2D, HomogeneousLinearLeastSquaresLateration2DSolver, Builder> {
+
+        /**
+         * Constructor.
+         */
+        private Builder() {
+        }
+
+        /**
+         * Sets circles defining positions and Euclidean distances.
+         * The last call setting circles or positions and distances wins.
+         *
+         * @param circles circles defining positions and distances.
+         * @return this builder.
+         */
+        public Builder circles(final Circle[] circles) {
+            return samples(solver -> solver.setCircles(circles));
+        }
+
+        /**
+         * Gets this builder.
+         *
+         * @return this builder.
+         */
+        @Override
+        Builder self() {
+            return this;
+        }
+
+        /**
+         * Creates a solver with default settings.
+         *
+         * @return a new solver.
+         */
+        @Override
+        HomogeneousLinearLeastSquaresLateration2DSolver create() {
+            return new HomogeneousLinearLeastSquaresLateration2DSolver();
+        }
     }
 }

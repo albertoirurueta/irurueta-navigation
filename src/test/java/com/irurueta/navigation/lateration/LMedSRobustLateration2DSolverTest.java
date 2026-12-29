@@ -185,95 +185,6 @@ class LMedSRobustLateration2DSolverTest implements RobustLaterationSolverListene
         assertThrows(IllegalArgumentException.class,
                 () -> new LMedSRobustLateration2DSolver(shortPositions, shortDistances));
 
-        // constructor with positions, distances and standard deviations
-        final var standardDeviations = new double[3];
-        solver = new LMedSRobustLateration2DSolver(positions, distances, standardDeviations);
-
-        // check correctness
-        assertEquals(LMedSRobustLateration2DSolver.DEFAULT_STOP_THRESHOLD, solver.getStopThreshold(), 0.0);
-        assertEquals(RobustEstimatorMethod.LMEDS, solver.getMethod());
-        assertEquals(2, solver.getNumberOfDimensions());
-        assertEquals(3, solver.getMinRequiredPositionsAndDistances());
-        assertEquals(3, solver.getPreliminarySubsetSize());
-        assertNotNull(solver.getCircles());
-        assertNull(solver.getListener());
-        assertNull(solver.getInitialPosition());
-        assertTrue(solver.isLinearSolverUsed());
-        assertFalse(solver.isHomogeneousLinearSolverUsed());
-        assertTrue(solver.isPreliminarySolutionRefined());
-        assertFalse(solver.isLocked());
-        assertEquals(RobustLaterationSolver.DEFAULT_PROGRESS_DELTA, solver.getProgressDelta(), 0.0);
-        assertEquals(RobustLaterationSolver.DEFAULT_CONFIDENCE, solver.getConfidence(), 0.0);
-        assertEquals(RobustLaterationSolver.DEFAULT_MAX_ITERATIONS, solver.getMaxIterations());
-        assertNull(solver.getInliersData());
-        assertEquals(RobustLaterationSolver.DEFAULT_REFINE_RESULT, solver.isResultRefined());
-        assertEquals(RobustLaterationSolver.DEFAULT_KEEP_COVARIANCE, solver.isCovarianceKept());
-        assertSame(positions, solver.getPositions());
-        assertSame(distances, solver.getDistances());
-        assertSame(standardDeviations, solver.getDistanceStandardDeviations());
-        assertTrue(solver.isReady());
-        assertNull(solver.getQualityScores());
-        assertNull(solver.getCovariance());
-        assertNull(solver.getEstimatedPosition());
-
-        // force IllegalArgumentException
-        assertThrows(IllegalArgumentException.class,
-                () -> new LMedSRobustLateration2DSolver(null, distances, standardDeviations));
-        assertThrows(IllegalArgumentException.class,
-                () -> new LMedSRobustLateration2DSolver(positions, null, standardDeviations));
-        assertThrows(IllegalArgumentException.class,
-                () -> new LMedSRobustLateration2DSolver(positions, distances, (double[]) null));
-        assertThrows(IllegalArgumentException.class,
-                () -> new LMedSRobustLateration2DSolver(positions, wrong, standardDeviations));
-        assertThrows(IllegalArgumentException.class,
-                () -> new LMedSRobustLateration2DSolver(positions, distances, wrong));
-        assertThrows(IllegalArgumentException.class,
-                () -> new LMedSRobustLateration2DSolver(shortPositions, shortDistances, standardDeviations));
-
-        // constructor with positions, distances, standard deviations and listener
-        solver = new LMedSRobustLateration2DSolver(positions, distances, standardDeviations, this);
-
-        // check correctness
-        assertEquals(LMedSRobustLateration2DSolver.DEFAULT_STOP_THRESHOLD, solver.getStopThreshold(), 0.0);
-        assertEquals(RobustEstimatorMethod.LMEDS, solver.getMethod());
-        assertEquals(2, solver.getNumberOfDimensions());
-        assertEquals(3, solver.getMinRequiredPositionsAndDistances());
-        assertEquals(3, solver.getPreliminarySubsetSize());
-        assertNotNull(solver.getCircles());
-        assertSame(this, solver.getListener());
-        assertNull(solver.getInitialPosition());
-        assertTrue(solver.isLinearSolverUsed());
-        assertFalse(solver.isHomogeneousLinearSolverUsed());
-        assertTrue(solver.isPreliminarySolutionRefined());
-        assertFalse(solver.isLocked());
-        assertEquals(RobustLaterationSolver.DEFAULT_PROGRESS_DELTA, solver.getProgressDelta(), 0.0);
-        assertEquals(RobustLaterationSolver.DEFAULT_CONFIDENCE, solver.getConfidence(), 0.0);
-        assertEquals(RobustLaterationSolver.DEFAULT_MAX_ITERATIONS, solver.getMaxIterations());
-        assertNull(solver.getInliersData());
-        assertEquals(RobustLaterationSolver.DEFAULT_REFINE_RESULT, solver.isResultRefined());
-        assertEquals(RobustLaterationSolver.DEFAULT_KEEP_COVARIANCE, solver.isCovarianceKept());
-        assertSame(positions, solver.getPositions());
-        assertSame(distances, solver.getDistances());
-        assertSame(standardDeviations, solver.getDistanceStandardDeviations());
-        assertTrue(solver.isReady());
-        assertNull(solver.getQualityScores());
-        assertNull(solver.getCovariance());
-        assertNull(solver.getEstimatedPosition());
-
-        // force IllegalArgumentException
-        assertThrows(IllegalArgumentException.class, () -> new LMedSRobustLateration2DSolver(null, distances,
-                standardDeviations, this));
-        assertThrows(IllegalArgumentException.class, () -> new LMedSRobustLateration2DSolver(positions, null,
-                standardDeviations, this));
-        assertThrows(IllegalArgumentException.class, () -> new LMedSRobustLateration2DSolver(positions, distances,
-                null, this));
-        assertThrows(IllegalArgumentException.class, () -> new LMedSRobustLateration2DSolver(positions, wrong,
-                standardDeviations, this));
-        assertThrows(IllegalArgumentException.class, () -> new LMedSRobustLateration2DSolver(positions, distances,
-                wrong, this));
-        assertThrows(IllegalArgumentException.class, () -> new LMedSRobustLateration2DSolver(shortPositions,
-                shortDistances, standardDeviations, this));
-
         // constructor with positions, distances and listener
         solver = new LMedSRobustLateration2DSolver(positions, distances, this);
 
@@ -313,159 +224,6 @@ class LMedSRobustLateration2DSolverTest implements RobustLaterationSolverListene
                 () -> new LMedSRobustLateration2DSolver(positions, wrong, this));
         assertThrows(IllegalArgumentException.class,
                 () -> new LMedSRobustLateration2DSolver(shortPositions, shortDistances, this));
-
-        // constructor with circles
-        final var circles = new Circle[3];
-        circles[0] = new Circle(positions[0], distances[0]);
-        circles[1] = new Circle(positions[1], distances[1]);
-        circles[2] = new Circle(positions[2], distances[2]);
-        solver = new LMedSRobustLateration2DSolver(circles);
-
-        // check correctness
-        assertEquals(LMedSRobustLateration2DSolver.DEFAULT_STOP_THRESHOLD, solver.getStopThreshold(), 0.0);
-        assertEquals(RobustEstimatorMethod.LMEDS, solver.getMethod());
-        assertEquals(2, solver.getNumberOfDimensions());
-        assertEquals(3, solver.getMinRequiredPositionsAndDistances());
-        assertEquals(3, solver.getPreliminarySubsetSize());
-        assertNotNull(solver.getCircles());
-        assertNull(solver.getListener());
-        assertNull(solver.getInitialPosition());
-        assertTrue(solver.isLinearSolverUsed());
-        assertFalse(solver.isHomogeneousLinearSolverUsed());
-        assertTrue(solver.isPreliminarySolutionRefined());
-        assertFalse(solver.isLocked());
-        assertEquals(RobustLaterationSolver.DEFAULT_PROGRESS_DELTA, solver.getProgressDelta(), 0.0);
-        assertEquals(RobustLaterationSolver.DEFAULT_CONFIDENCE, solver.getConfidence(), 0.0);
-        assertEquals(RobustLaterationSolver.DEFAULT_MAX_ITERATIONS, solver.getMaxIterations());
-        assertNull(solver.getInliersData());
-        assertEquals(RobustLaterationSolver.DEFAULT_REFINE_RESULT, solver.isResultRefined());
-        assertEquals(RobustLaterationSolver.DEFAULT_KEEP_COVARIANCE, solver.isCovarianceKept());
-        assertNotNull(solver.getPositions());
-        assertNotNull(solver.getDistances());
-        assertNull(solver.getDistanceStandardDeviations());
-        assertTrue(solver.isReady());
-        assertNull(solver.getQualityScores());
-        assertNull(solver.getCovariance());
-        assertNull(solver.getEstimatedPosition());
-
-        // force IllegalArgumentException
-        final var shortCircles = new Circle[1];
-        assertThrows(IllegalArgumentException.class, () -> new LMedSRobustLateration2DSolver((Circle[]) null));
-        assertThrows(IllegalArgumentException.class, () -> new LMedSRobustLateration2DSolver(shortCircles));
-
-        // constructor with circles and standard deviations
-        solver = new LMedSRobustLateration2DSolver(circles, standardDeviations);
-
-        // check correctness
-        assertEquals(LMedSRobustLateration2DSolver.DEFAULT_STOP_THRESHOLD, solver.getStopThreshold(), 0.0);
-        assertEquals(RobustEstimatorMethod.LMEDS, solver.getMethod());
-        assertEquals(2, solver.getNumberOfDimensions());
-        assertEquals(3, solver.getMinRequiredPositionsAndDistances());
-        assertEquals(3, solver.getPreliminarySubsetSize());
-        assertNotNull(solver.getCircles());
-        assertNull(solver.getListener());
-        assertNull(solver.getInitialPosition());
-        assertTrue(solver.isLinearSolverUsed());
-        assertFalse(solver.isHomogeneousLinearSolverUsed());
-        assertTrue(solver.isPreliminarySolutionRefined());
-        assertFalse(solver.isLocked());
-        assertEquals(RobustLaterationSolver.DEFAULT_PROGRESS_DELTA, solver.getProgressDelta(), 0.0);
-        assertEquals(RobustLaterationSolver.DEFAULT_CONFIDENCE, solver.getConfidence(), 0.0);
-        assertEquals(RobustLaterationSolver.DEFAULT_MAX_ITERATIONS, solver.getMaxIterations());
-        assertNull(solver.getInliersData());
-        assertEquals(RobustLaterationSolver.DEFAULT_REFINE_RESULT, solver.isResultRefined());
-        assertEquals(RobustLaterationSolver.DEFAULT_KEEP_COVARIANCE, solver.isCovarianceKept());
-        assertNotNull(solver.getPositions());
-        assertNotNull(solver.getDistances());
-        assertSame(standardDeviations, solver.getDistanceStandardDeviations());
-        assertTrue(solver.isReady());
-        assertNull(solver.getQualityScores());
-        assertNull(solver.getCovariance());
-        assertNull(solver.getEstimatedPosition());
-
-        // force IllegalArgumentException
-        assertThrows(IllegalArgumentException.class,
-                () -> new LMedSRobustLateration2DSolver((Circle[]) null, standardDeviations));
-        assertThrows(IllegalArgumentException.class, () -> new LMedSRobustLateration2DSolver(circles, (double[]) null));
-        assertThrows(IllegalArgumentException.class,
-                () -> new LMedSRobustLateration2DSolver(shortCircles, standardDeviations));
-        assertThrows(IllegalArgumentException.class, () -> new LMedSRobustLateration2DSolver(circles, wrong));
-
-        // constructor with circles and listener
-        solver = new LMedSRobustLateration2DSolver(circles, this);
-
-        // check correctness
-        assertEquals(LMedSRobustLateration2DSolver.DEFAULT_STOP_THRESHOLD, solver.getStopThreshold(), 0.0);
-        assertEquals(RobustEstimatorMethod.LMEDS, solver.getMethod());
-        assertEquals(2, solver.getNumberOfDimensions());
-        assertEquals(3, solver.getMinRequiredPositionsAndDistances());
-        assertEquals(3, solver.getPreliminarySubsetSize());
-        assertNotNull(solver.getCircles());
-        assertSame(this, solver.getListener());
-        assertNull(solver.getInitialPosition());
-        assertTrue(solver.isLinearSolverUsed());
-        assertFalse(solver.isHomogeneousLinearSolverUsed());
-        assertTrue(solver.isPreliminarySolutionRefined());
-        assertFalse(solver.isLocked());
-        assertEquals(RobustLaterationSolver.DEFAULT_PROGRESS_DELTA, solver.getProgressDelta(), 0.0);
-        assertEquals(RobustLaterationSolver.DEFAULT_CONFIDENCE, solver.getConfidence(), 0.0);
-        assertEquals(RobustLaterationSolver.DEFAULT_MAX_ITERATIONS, solver.getMaxIterations());
-        assertNull(solver.getInliersData());
-        assertEquals(RobustLaterationSolver.DEFAULT_REFINE_RESULT, solver.isResultRefined());
-        assertEquals(RobustLaterationSolver.DEFAULT_KEEP_COVARIANCE, solver.isCovarianceKept());
-        assertNotNull(solver.getPositions());
-        assertNotNull(solver.getDistances());
-        assertNull(solver.getDistanceStandardDeviations());
-        assertTrue(solver.isReady());
-        assertNull(solver.getQualityScores());
-        assertNull(solver.getCovariance());
-        assertNull(solver.getEstimatedPosition());
-
-        // force IllegalArgumentException
-        assertThrows(IllegalArgumentException.class, () -> new LMedSRobustLateration2DSolver(null,
-                this));
-        assertThrows(IllegalArgumentException.class, () -> new LMedSRobustLateration2DSolver(shortCircles,
-                this));
-
-        // constructor with circles, standard deviation and listener
-        solver = new LMedSRobustLateration2DSolver(circles, standardDeviations, this);
-
-        // check correctness
-        assertEquals(LMedSRobustLateration2DSolver.DEFAULT_STOP_THRESHOLD, solver.getStopThreshold(), 0.0);
-        assertEquals(RobustEstimatorMethod.LMEDS, solver.getMethod());
-        assertEquals(2, solver.getNumberOfDimensions());
-        assertEquals(3, solver.getMinRequiredPositionsAndDistances());
-        assertEquals(3, solver.getPreliminarySubsetSize());
-        assertNotNull(solver.getCircles());
-        assertSame(this, solver.getListener());
-        assertNull(solver.getInitialPosition());
-        assertTrue(solver.isLinearSolverUsed());
-        assertFalse(solver.isHomogeneousLinearSolverUsed());
-        assertTrue(solver.isPreliminarySolutionRefined());
-        assertFalse(solver.isLocked());
-        assertEquals(RobustLaterationSolver.DEFAULT_PROGRESS_DELTA, solver.getProgressDelta(), 0.0);
-        assertEquals(RobustLaterationSolver.DEFAULT_CONFIDENCE, solver.getConfidence(), 0.0);
-        assertEquals(RobustLaterationSolver.DEFAULT_MAX_ITERATIONS, solver.getMaxIterations());
-        assertNull(solver.getInliersData());
-        assertEquals(RobustLaterationSolver.DEFAULT_REFINE_RESULT, solver.isResultRefined());
-        assertEquals(RobustLaterationSolver.DEFAULT_KEEP_COVARIANCE, solver.isCovarianceKept());
-        assertNotNull(solver.getPositions());
-        assertNotNull(solver.getDistances());
-        assertSame(standardDeviations, solver.getDistanceStandardDeviations());
-        assertTrue(solver.isReady());
-        assertNull(solver.getQualityScores());
-        assertNull(solver.getCovariance());
-        assertNull(solver.getEstimatedPosition());
-
-        // force IllegalArgumentException
-        assertThrows(IllegalArgumentException.class, () -> new LMedSRobustLateration2DSolver((Circle[]) null,
-                standardDeviations, this));
-        assertThrows(IllegalArgumentException.class, () -> new LMedSRobustLateration2DSolver(circles,
-                null, this));
-        assertThrows(IllegalArgumentException.class, () -> new LMedSRobustLateration2DSolver(shortCircles,
-                standardDeviations, this));
-        assertThrows(IllegalArgumentException.class, () -> new LMedSRobustLateration2DSolver(circles, wrong,
-                this));
     }
 
     @Test
@@ -872,7 +630,8 @@ class LMedSRobustLateration2DSolverTest implements RobustLaterationSolverListene
                 circles[i] = new Circle(center, radius);
             }
 
-            var solver = new LMedSRobustLateration2DSolver(circles, this);
+            var solver = new LMedSRobustLateration2DSolver(this);
+            solver.setCircles(circles);
             solver.setResultRefined(false);
 
             reset();
@@ -946,7 +705,8 @@ class LMedSRobustLateration2DSolverTest implements RobustLaterationSolverListene
                 circles[i] = new Circle(center, radius);
             }
 
-            var solver = new LMedSRobustLateration2DSolver(circles, this);
+            var solver = new LMedSRobustLateration2DSolver(this);
+            solver.setCircles(circles);
             solver.setResultRefined(true);
 
             reset();
@@ -1021,7 +781,8 @@ class LMedSRobustLateration2DSolverTest implements RobustLaterationSolverListene
                 circles[i] = new Circle(center, radius);
             }
 
-            var solver = new LMedSRobustLateration2DSolver(circles, this);
+            var solver = new LMedSRobustLateration2DSolver(this);
+            solver.setCircles(circles);
             solver.setResultRefined(true);
 
             reset();
@@ -1103,7 +864,8 @@ class LMedSRobustLateration2DSolverTest implements RobustLaterationSolverListene
                 circles[i] = new Circle(center, radius);
             }
 
-            var solver = new LMedSRobustLateration2DSolver(circles, this);
+            var solver = new LMedSRobustLateration2DSolver(this);
+            solver.setCircles(circles);
             solver.setResultRefined(true);
 
             reset();
@@ -1177,7 +939,8 @@ class LMedSRobustLateration2DSolverTest implements RobustLaterationSolverListene
                 circles[i] = new Circle(center, radius);
             }
 
-            var solver = new LMedSRobustLateration2DSolver(circles, this);
+            var solver = new LMedSRobustLateration2DSolver(this);
+            solver.setCircles(circles);
             solver.setLinearSolverUsed(false);
 
             reset();
@@ -1251,7 +1014,8 @@ class LMedSRobustLateration2DSolverTest implements RobustLaterationSolverListene
                 circles[i] = new Circle(center, radius);
             }
 
-            var solver = new LMedSRobustLateration2DSolver(circles, this);
+            var solver = new LMedSRobustLateration2DSolver(this);
+            solver.setCircles(circles);
             solver.setLinearSolverUsed(true);
             solver.setHomogeneousLinearSolverUsed(false);
 
@@ -1326,7 +1090,8 @@ class LMedSRobustLateration2DSolverTest implements RobustLaterationSolverListene
                 circles[i] = new Circle(center, radius);
             }
 
-            var solver = new LMedSRobustLateration2DSolver(circles, this);
+            var solver = new LMedSRobustLateration2DSolver(this);
+            solver.setCircles(circles);
             solver.setLinearSolverUsed(true);
             solver.setHomogeneousLinearSolverUsed(true);
 
@@ -1401,7 +1166,8 @@ class LMedSRobustLateration2DSolverTest implements RobustLaterationSolverListene
                 circles[i] = new Circle(center, radius);
             }
 
-            var solver = new LMedSRobustLateration2DSolver(circles, this);
+            var solver = new LMedSRobustLateration2DSolver(this);
+            solver.setCircles(circles);
             solver.setLinearSolverUsed(true);
             solver.setPreliminarySolutionRefined(true);
 
@@ -1476,7 +1242,8 @@ class LMedSRobustLateration2DSolverTest implements RobustLaterationSolverListene
                 circles[i] = new Circle(center, radius);
             }
 
-            var solver = new LMedSRobustLateration2DSolver(circles, this);
+            var solver = new LMedSRobustLateration2DSolver(this);
+            solver.setCircles(circles);
             solver.setLinearSolverUsed(true);
             solver.setPreliminarySolutionRefined(false);
 
@@ -1551,7 +1318,8 @@ class LMedSRobustLateration2DSolverTest implements RobustLaterationSolverListene
                 circles[i] = new Circle(center, radius);
             }
 
-            var solver = new LMedSRobustLateration2DSolver(circles, this);
+            var solver = new LMedSRobustLateration2DSolver(this);
+            solver.setCircles(circles);
             solver.setLinearSolverUsed(false);
             solver.setPreliminarySolutionRefined(false);
 
@@ -1626,7 +1394,8 @@ class LMedSRobustLateration2DSolverTest implements RobustLaterationSolverListene
                 circles[i] = new Circle(center, radius);
             }
 
-            var solver = new LMedSRobustLateration2DSolver(circles, this);
+            var solver = new LMedSRobustLateration2DSolver(this);
+            solver.setCircles(circles);
             solver.setLinearSolverUsed(false);
             solver.setInitialPosition(position);
 
@@ -1701,7 +1470,8 @@ class LMedSRobustLateration2DSolverTest implements RobustLaterationSolverListene
                 circles[i] = new Circle(center, radius);
             }
 
-            var solver = new LMedSRobustLateration2DSolver(circles, this);
+            var solver = new LMedSRobustLateration2DSolver(this);
+            solver.setCircles(circles);
             solver.setResultRefined(false);
             solver.setPreliminarySubsetSize(4);
 

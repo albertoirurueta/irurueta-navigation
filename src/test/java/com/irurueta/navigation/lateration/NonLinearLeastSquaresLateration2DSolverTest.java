@@ -123,55 +123,6 @@ class NonLinearLeastSquaresLateration2DSolverTest implements LaterationSolverLis
         assertThrows(IllegalArgumentException.class, () -> new NonLinearLeastSquaresLateration2DSolver(shortPositions,
                 shortDistances));
 
-        // constructor with initial position
-        final var initialPosition = new InhomogeneousPoint2D();
-        solver = new NonLinearLeastSquaresLateration2DSolver(initialPosition);
-
-        // check correctness
-        assertNull(solver.getListener());
-        assertNull(solver.getPositions());
-        assertNull(solver.getDistances());
-        assertFalse(solver.isReady());
-        assertNull(solver.getEstimatedPositionCoordinates());
-        assertNull(solver.getEstimatedPosition());
-        assertEquals(2, solver.getNumberOfDimensions());
-        assertNull(solver.getDistanceStandardDeviations());
-        assertNull(solver.getCovariance());
-        assertEquals(0.0, solver.getChiSq(), 0.0);
-        assertSame(initialPosition, solver.getInitialPosition());
-        assertNull(solver.getCircles());
-        assertEquals(LaterationSolverType.NON_LINEAR_TRILATERATION_SOLVER, solver.getType());
-        assertEquals(3, solver.getMinRequiredPositionsAndDistances());
-
-        // constructor with positions, distances and initial position
-        solver = new NonLinearLeastSquaresLateration2DSolver(positions, distances, initialPosition);
-
-        // check correctness
-        assertNull(solver.getListener());
-        assertSame(positions, solver.getPositions());
-        assertSame(distances, solver.getDistances());
-        assertTrue(solver.isReady());
-        assertNull(solver.getEstimatedPositionCoordinates());
-        assertNull(solver.getEstimatedPosition());
-        assertEquals(2, solver.getNumberOfDimensions());
-        assertNotNull(solver.getDistanceStandardDeviations());
-        assertNull(solver.getCovariance());
-        assertEquals(0.0, solver.getChiSq(), 0.0);
-        assertSame(initialPosition, solver.getInitialPosition());
-        assertNotNull(solver.getCircles());
-        assertEquals(LaterationSolverType.NON_LINEAR_TRILATERATION_SOLVER, solver.getType());
-        assertEquals(3, solver.getMinRequiredPositionsAndDistances());
-
-        // Force IllegalArgumentException
-        assertThrows(IllegalArgumentException.class, () -> new NonLinearLeastSquaresLateration2DSolver((Point2D[]) null,
-                distances, initialPosition));
-        assertThrows(IllegalArgumentException.class, () -> new NonLinearLeastSquaresLateration2DSolver(positions,
-                null, initialPosition));
-        assertThrows(IllegalArgumentException.class, () -> new NonLinearLeastSquaresLateration2DSolver(positions, wrong,
-                initialPosition));
-        assertThrows(IllegalArgumentException.class, () -> new NonLinearLeastSquaresLateration2DSolver(shortPositions,
-                shortDistances, initialPosition));
-
         // constructor with listener
         // noinspection unchecked
         final LaterationSolverListener<Point2D> listener = mock(LaterationSolverListener.class);
@@ -221,393 +172,6 @@ class NonLinearLeastSquaresLateration2DSolverTest implements LaterationSolverLis
                 listener));
         assertThrows(IllegalArgumentException.class, () -> new NonLinearLeastSquaresLateration2DSolver(shortPositions,
                 shortDistances, listener));
-
-        // constructor with initial position and listener
-        solver = new NonLinearLeastSquaresLateration2DSolver(initialPosition, listener);
-
-        // check correctness
-        assertSame(listener, solver.getListener());
-        assertNull(solver.getPositions());
-        assertNull(solver.getDistances());
-        assertFalse(solver.isReady());
-        assertNull(solver.getEstimatedPositionCoordinates());
-        assertNull(solver.getEstimatedPosition());
-        assertEquals(2, solver.getNumberOfDimensions());
-        assertNull(solver.getDistanceStandardDeviations());
-        assertNull(solver.getCovariance());
-        assertEquals(0.0, solver.getChiSq(), 0.0);
-        assertSame(initialPosition, solver.getInitialPosition());
-        assertNull(solver.getCircles());
-        assertEquals(LaterationSolverType.NON_LINEAR_TRILATERATION_SOLVER, solver.getType());
-        assertEquals(3, solver.getMinRequiredPositionsAndDistances());
-
-        // constructor with positions, distances, initial position and listener
-        solver = new NonLinearLeastSquaresLateration2DSolver(positions, distances, initialPosition, listener);
-
-        // check correctness
-        assertSame(listener, solver.getListener());
-        assertSame(positions, solver.getPositions());
-        assertSame(distances, solver.getDistances());
-        assertTrue(solver.isReady());
-        assertNull(solver.getEstimatedPositionCoordinates());
-        assertNull(solver.getEstimatedPosition());
-        assertEquals(2, solver.getNumberOfDimensions());
-        assertNotNull(solver.getDistanceStandardDeviations());
-        assertNull(solver.getCovariance());
-        assertEquals(0.0, solver.getChiSq(), 0.0);
-        assertSame(initialPosition, solver.getInitialPosition());
-        assertNotNull(solver.getCircles());
-        assertEquals(LaterationSolverType.NON_LINEAR_TRILATERATION_SOLVER, solver.getType());
-        assertEquals(3, solver.getMinRequiredPositionsAndDistances());
-
-        // Force IllegalArgumentException
-        assertThrows(IllegalArgumentException.class, () -> new NonLinearLeastSquaresLateration2DSolver((Point2D[]) null,
-                distances, initialPosition, listener));
-        assertThrows(IllegalArgumentException.class, () -> new NonLinearLeastSquaresLateration2DSolver(positions,
-                null, initialPosition, listener));
-        assertThrows(IllegalArgumentException.class, () -> new NonLinearLeastSquaresLateration2DSolver(positions, wrong,
-                initialPosition, listener));
-        assertThrows(IllegalArgumentException.class, () -> new NonLinearLeastSquaresLateration2DSolver(shortPositions,
-                shortDistances, initialPosition, listener));
-
-        // constructor with circles
-        final var circles = new Circle[3];
-        circles[0] = new Circle(positions[0], distances[0]);
-        circles[1] = new Circle(positions[1], distances[1]);
-        circles[2] = new Circle(positions[2], distances[2]);
-        solver = new NonLinearLeastSquaresLateration2DSolver(circles);
-
-        // check correctness
-        assertNull(solver.getListener());
-        assertNotNull(solver.getPositions());
-        assertNotNull(solver.getDistances());
-        assertTrue(solver.isReady());
-        assertNull(solver.getEstimatedPositionCoordinates());
-        assertNull(solver.getEstimatedPosition());
-        assertEquals(2, solver.getNumberOfDimensions());
-        assertNotNull(solver.getDistanceStandardDeviations());
-        assertNull(solver.getCovariance());
-        assertEquals(0.0, solver.getChiSq(), 0.0);
-        assertNull(solver.getInitialPosition());
-        assertNotNull(solver.getCircles());
-        assertEquals(LaterationSolverType.NON_LINEAR_TRILATERATION_SOLVER, solver.getType());
-        assertEquals(3, solver.getMinRequiredPositionsAndDistances());
-
-        // Force IllegalArgumentException
-        final var shortCircles = new Circle[1];
-        assertThrows(IllegalArgumentException.class,
-                () -> new NonLinearLeastSquaresLateration2DSolver((Circle[]) null));
-        assertThrows(IllegalArgumentException.class, () -> new NonLinearLeastSquaresLateration2DSolver(shortCircles));
-
-        // constructor with circles and initial position
-        solver = new NonLinearLeastSquaresLateration2DSolver(circles, initialPosition);
-
-        // check correctness
-        assertNull(solver.getListener());
-        assertNotNull(solver.getPositions());
-        assertNotNull(solver.getDistances());
-        assertTrue(solver.isReady());
-        assertNull(solver.getEstimatedPositionCoordinates());
-        assertNull(solver.getEstimatedPosition());
-        assertEquals(2, solver.getNumberOfDimensions());
-        assertNotNull(solver.getDistanceStandardDeviations());
-        assertNull(solver.getCovariance());
-        assertEquals(0.0, solver.getChiSq(), 0.0);
-        assertSame(initialPosition, solver.getInitialPosition());
-        assertNotNull(solver.getCircles());
-        assertEquals(LaterationSolverType.NON_LINEAR_TRILATERATION_SOLVER, solver.getType());
-        assertEquals(3, solver.getMinRequiredPositionsAndDistances());
-
-        // Force IllegalArgumentException
-        assertThrows(IllegalArgumentException.class, () -> new NonLinearLeastSquaresLateration2DSolver(null,
-                initialPosition));
-        assertThrows(IllegalArgumentException.class, () -> new NonLinearLeastSquaresLateration2DSolver(shortCircles,
-                initialPosition));
-
-        // constructor with circles and listener
-        solver = new NonLinearLeastSquaresLateration2DSolver(circles, listener);
-
-        // check correctness
-        assertSame(listener, solver.getListener());
-        assertNotNull(solver.getPositions());
-        assertNotNull(solver.getDistances());
-        assertTrue(solver.isReady());
-        assertNull(solver.getEstimatedPositionCoordinates());
-        assertNull(solver.getEstimatedPosition());
-        assertEquals(2, solver.getNumberOfDimensions());
-        assertNotNull(solver.getDistanceStandardDeviations());
-        assertNull(solver.getCovariance());
-        assertEquals(0.0, solver.getChiSq(), 0.0);
-        assertNull(solver.getInitialPosition());
-        assertNotNull(solver.getCircles());
-        assertEquals(LaterationSolverType.NON_LINEAR_TRILATERATION_SOLVER, solver.getType());
-        assertEquals(3, solver.getMinRequiredPositionsAndDistances());
-
-        // Force IllegalArgumentException
-        assertThrows(IllegalArgumentException.class, () -> new NonLinearLeastSquaresLateration2DSolver((Circle[]) null,
-                listener));
-        assertThrows(IllegalArgumentException.class, () -> new NonLinearLeastSquaresLateration2DSolver(shortCircles,
-                listener));
-
-        // constructor with circles, initial position and listener
-        solver = new NonLinearLeastSquaresLateration2DSolver(circles, initialPosition, listener);
-
-        // check correctness
-        assertSame(listener, solver.getListener());
-        assertNotNull(solver.getPositions());
-        assertNotNull(solver.getDistances());
-        assertTrue(solver.isReady());
-        assertNull(solver.getEstimatedPositionCoordinates());
-        assertNull(solver.getEstimatedPosition());
-        assertEquals(2, solver.getNumberOfDimensions());
-        assertNotNull(solver.getDistanceStandardDeviations());
-        assertNull(solver.getCovariance());
-        assertEquals(0.0, solver.getChiSq(), 0.0);
-        assertSame(solver.getInitialPosition(), initialPosition);
-        assertNotNull(solver.getCircles());
-        assertEquals(LaterationSolverType.NON_LINEAR_TRILATERATION_SOLVER, solver.getType());
-        assertEquals(3, solver.getMinRequiredPositionsAndDistances());
-
-        // Force IllegalArgumentException
-        assertThrows(IllegalArgumentException.class, () -> new NonLinearLeastSquaresLateration2DSolver(null,
-                initialPosition, listener));
-        assertThrows(IllegalArgumentException.class, () -> new NonLinearLeastSquaresLateration2DSolver(shortCircles,
-                initialPosition, listener));
-
-        // constructor with positions, distances and standard deviations
-        final var standardDeviations = new double[3];
-        solver = new NonLinearLeastSquaresLateration2DSolver(positions, distances, standardDeviations);
-
-        // check correctness
-        assertNull(solver.getListener());
-        assertSame(positions, solver.getPositions());
-        assertSame(distances, solver.getDistances());
-        assertTrue(solver.isReady());
-        assertNull(solver.getEstimatedPositionCoordinates());
-        assertNull(solver.getEstimatedPosition());
-        assertEquals(2, solver.getNumberOfDimensions());
-        assertNotNull(solver.getDistanceStandardDeviations());
-        assertNull(solver.getCovariance());
-        assertEquals(0.0, solver.getChiSq(), 0.0);
-        assertNull(solver.getInitialPosition());
-        assertNotNull(solver.getCircles());
-        assertEquals(LaterationSolverType.NON_LINEAR_TRILATERATION_SOLVER, solver.getType());
-        assertEquals(3, solver.getMinRequiredPositionsAndDistances());
-
-        // Force IllegalArgumentException
-        assertThrows(IllegalArgumentException.class, () -> new NonLinearLeastSquaresLateration2DSolver(null,
-                distances, standardDeviations));
-        assertThrows(IllegalArgumentException.class, () -> new NonLinearLeastSquaresLateration2DSolver(positions,
-                null, standardDeviations));
-        assertThrows(IllegalArgumentException.class, () -> new NonLinearLeastSquaresLateration2DSolver(positions,
-                distances, (double[]) null));
-        assertThrows(IllegalArgumentException.class, () -> new NonLinearLeastSquaresLateration2DSolver(positions, wrong,
-                standardDeviations));
-        assertThrows(IllegalArgumentException.class, () -> new NonLinearLeastSquaresLateration2DSolver(positions,
-                distances, wrong));
-        assertThrows(IllegalArgumentException.class, () -> new NonLinearLeastSquaresLateration2DSolver(shortPositions,
-                shortDistances, standardDeviations));
-
-        // constructor with positions, distances, standard deviations and initial position
-        solver = new NonLinearLeastSquaresLateration2DSolver(positions, distances, standardDeviations, initialPosition);
-
-        // check correctness
-        assertNull(solver.getListener());
-        assertSame(positions, solver.getPositions());
-        assertSame(distances, solver.getDistances());
-        assertTrue(solver.isReady());
-        assertNull(solver.getEstimatedPositionCoordinates());
-        assertNull(solver.getEstimatedPosition());
-        assertEquals(2, solver.getNumberOfDimensions());
-        assertNotNull(solver.getDistanceStandardDeviations());
-        assertNull(solver.getCovariance());
-        assertEquals(0.0, solver.getChiSq(), 0.0);
-        assertSame(initialPosition, solver.getInitialPosition());
-        assertNotNull(solver.getCircles());
-        assertEquals(LaterationSolverType.NON_LINEAR_TRILATERATION_SOLVER, solver.getType());
-        assertEquals(3, solver.getMinRequiredPositionsAndDistances());
-
-        // Force IllegalArgumentException
-        assertThrows(IllegalArgumentException.class, () -> new NonLinearLeastSquaresLateration2DSolver(null,
-                distances, standardDeviations, initialPosition));
-        assertThrows(IllegalArgumentException.class, () -> new NonLinearLeastSquaresLateration2DSolver(positions,
-                null, standardDeviations, initialPosition));
-        assertThrows(IllegalArgumentException.class, () -> new NonLinearLeastSquaresLateration2DSolver(positions,
-                distances, null, initialPosition));
-        assertThrows(IllegalArgumentException.class, () -> new NonLinearLeastSquaresLateration2DSolver(positions, wrong,
-                standardDeviations, initialPosition));
-        assertThrows(IllegalArgumentException.class, () -> new NonLinearLeastSquaresLateration2DSolver(positions,
-                distances, wrong, initialPosition));
-        assertThrows(IllegalArgumentException.class, () -> new NonLinearLeastSquaresLateration2DSolver(shortPositions,
-                shortDistances, standardDeviations, initialPosition));
-
-        // check positions, distances, standard deviations and listener
-        solver = new NonLinearLeastSquaresLateration2DSolver(positions, distances, standardDeviations, this);
-
-        // check correctness
-        assertSame(this, solver.getListener());
-        assertSame(positions, solver.getPositions());
-        assertSame(distances, solver.getDistances());
-        assertTrue(solver.isReady());
-        assertNull(solver.getEstimatedPositionCoordinates());
-        assertNull(solver.getEstimatedPosition());
-        assertEquals(2, solver.getNumberOfDimensions());
-        assertNotNull(solver.getDistanceStandardDeviations());
-        assertNull(solver.getCovariance());
-        assertEquals(0.0, solver.getChiSq(), 0.0);
-        assertNull(solver.getInitialPosition());
-        assertNotNull(solver.getCircles());
-        assertEquals(LaterationSolverType.NON_LINEAR_TRILATERATION_SOLVER, solver.getType());
-        assertEquals(3, solver.getMinRequiredPositionsAndDistances());
-
-        // Force IllegalArgumentException
-        assertThrows(IllegalArgumentException.class, () -> new NonLinearLeastSquaresLateration2DSolver(null,
-                distances, standardDeviations, this));
-        assertThrows(IllegalArgumentException.class, () -> new NonLinearLeastSquaresLateration2DSolver(positions,
-                null, standardDeviations, this));
-        assertThrows(IllegalArgumentException.class, () -> new NonLinearLeastSquaresLateration2DSolver(positions,
-                distances, (double[]) null, this));
-        assertThrows(IllegalArgumentException.class, () -> new NonLinearLeastSquaresLateration2DSolver(positions, wrong,
-                standardDeviations, this));
-        assertThrows(IllegalArgumentException.class, () -> new NonLinearLeastSquaresLateration2DSolver(positions,
-                distances, wrong, this));
-        assertThrows(IllegalArgumentException.class, () -> new NonLinearLeastSquaresLateration2DSolver(shortPositions,
-                shortDistances, standardDeviations, this));
-
-        // check positions, distances, standard deviations, initial position and listener
-        solver = new NonLinearLeastSquaresLateration2DSolver(positions, distances, standardDeviations, initialPosition,
-                this);
-
-        // check correctness
-        assertSame(this, solver.getListener());
-        assertSame(positions, solver.getPositions());
-        assertSame(distances, solver.getDistances());
-        assertTrue(solver.isReady());
-        assertNull(solver.getEstimatedPositionCoordinates());
-        assertNull(solver.getEstimatedPosition());
-        assertEquals(2, solver.getNumberOfDimensions());
-        assertNotNull(solver.getDistanceStandardDeviations());
-        assertNull(solver.getCovariance());
-        assertEquals(0.0, solver.getChiSq(), 0.0);
-        assertSame(initialPosition, solver.getInitialPosition());
-        assertNotNull(solver.getCircles());
-        assertEquals(LaterationSolverType.NON_LINEAR_TRILATERATION_SOLVER, solver.getType());
-        assertEquals(3, solver.getMinRequiredPositionsAndDistances());
-
-        // Force IllegalArgumentException
-        assertThrows(IllegalArgumentException.class, () -> new NonLinearLeastSquaresLateration2DSolver(null,
-                distances, standardDeviations, initialPosition, this));
-        assertThrows(IllegalArgumentException.class, () -> new NonLinearLeastSquaresLateration2DSolver(positions,
-                null, standardDeviations, initialPosition, this));
-        assertThrows(IllegalArgumentException.class, () -> new NonLinearLeastSquaresLateration2DSolver(positions,
-                distances, null, initialPosition, this));
-        assertThrows(IllegalArgumentException.class, () -> new NonLinearLeastSquaresLateration2DSolver(positions, wrong,
-                standardDeviations, initialPosition, this));
-        assertThrows(IllegalArgumentException.class, () -> new NonLinearLeastSquaresLateration2DSolver(positions,
-                distances, wrong, initialPosition, this));
-        assertThrows(IllegalArgumentException.class, () -> new NonLinearLeastSquaresLateration2DSolver(shortPositions,
-                shortDistances, standardDeviations, initialPosition, this));
-
-        // constructor with circles and standard deviations
-        solver = new NonLinearLeastSquaresLateration2DSolver(circles, standardDeviations);
-
-        // check correctness
-        assertNull(solver.getListener());
-        assertNotNull(solver.getPositions());
-        assertNotNull(solver.getDistances());
-        assertTrue(solver.isReady());
-        assertNull(solver.getEstimatedPositionCoordinates());
-        assertNull(solver.getEstimatedPosition());
-        assertEquals(2, solver.getNumberOfDimensions());
-        assertNotNull(solver.getDistanceStandardDeviations());
-        assertNull(solver.getCovariance());
-        assertEquals(0.0, solver.getChiSq(), 0.0);
-        assertNull(solver.getInitialPosition());
-        assertNotNull(solver.getCircles());
-        assertEquals(LaterationSolverType.NON_LINEAR_TRILATERATION_SOLVER, solver.getType());
-        assertEquals(3, solver.getMinRequiredPositionsAndDistances());
-
-        // Force IllegalArgumentException
-        assertThrows(IllegalArgumentException.class, () -> new NonLinearLeastSquaresLateration2DSolver((Circle[]) null,
-                standardDeviations));
-        assertThrows(IllegalArgumentException.class, () -> new NonLinearLeastSquaresLateration2DSolver(shortCircles,
-                standardDeviations));
-
-        // constructor with circles, standard deviations and initial position
-        solver = new NonLinearLeastSquaresLateration2DSolver(circles, standardDeviations, initialPosition);
-
-        // check correctness
-        assertNull(solver.getListener());
-        assertNotNull(solver.getPositions());
-        assertNotNull(solver.getDistances());
-        assertTrue(solver.isReady());
-        assertNull(solver.getEstimatedPositionCoordinates());
-        assertNull(solver.getEstimatedPosition());
-        assertEquals(2, solver.getNumberOfDimensions());
-        assertNotNull(solver.getDistanceStandardDeviations());
-        assertNull(solver.getCovariance());
-        assertEquals(0.0, solver.getChiSq(), 0.0);
-        assertSame(initialPosition, solver.getInitialPosition());
-        assertNotNull(solver.getCircles());
-        assertEquals(LaterationSolverType.NON_LINEAR_TRILATERATION_SOLVER, solver.getType());
-        assertEquals(3, solver.getMinRequiredPositionsAndDistances());
-
-        // Force IllegalArgumentException
-        assertThrows(IllegalArgumentException.class, () -> new NonLinearLeastSquaresLateration2DSolver((Circle[]) null,
-                standardDeviations, initialPosition));
-        assertThrows(IllegalArgumentException.class, () -> new NonLinearLeastSquaresLateration2DSolver(shortCircles,
-                standardDeviations, initialPosition));
-
-        // constructor with circles, standard deviations and listener
-        solver = new NonLinearLeastSquaresLateration2DSolver(circles, standardDeviations, this);
-
-        // check correctness
-        assertSame(this, solver.getListener());
-        assertNotNull(solver.getPositions());
-        assertNotNull(solver.getDistances());
-        assertTrue(solver.isReady());
-        assertNull(solver.getEstimatedPositionCoordinates());
-        assertNull(solver.getEstimatedPosition());
-        assertEquals(2, solver.getNumberOfDimensions());
-        assertNotNull(solver.getDistanceStandardDeviations());
-        assertNull(solver.getCovariance());
-        assertEquals(0.0, solver.getChiSq(), 0.0);
-        assertNull(solver.getInitialPosition());
-        assertNotNull(solver.getCircles());
-        assertEquals(LaterationSolverType.NON_LINEAR_TRILATERATION_SOLVER, solver.getType());
-        assertEquals(3, solver.getMinRequiredPositionsAndDistances());
-
-        // Force IllegalArgumentException
-        assertThrows(IllegalArgumentException.class, () -> new NonLinearLeastSquaresLateration2DSolver((Circle[]) null,
-                standardDeviations, this));
-        assertThrows(IllegalArgumentException.class, () -> new NonLinearLeastSquaresLateration2DSolver(shortCircles,
-                standardDeviations, this));
-
-        // constructor with circles, standard deviations, initial position and listener
-        solver = new NonLinearLeastSquaresLateration2DSolver(circles, standardDeviations, initialPosition,
-                this);
-
-        // check correctness
-        assertSame(this, solver.getListener());
-        assertNotNull(solver.getPositions());
-        assertNotNull(solver.getDistances());
-        assertTrue(solver.isReady());
-        assertNull(solver.getEstimatedPositionCoordinates());
-        assertNull(solver.getEstimatedPosition());
-        assertEquals(2, solver.getNumberOfDimensions());
-        assertNotNull(solver.getDistanceStandardDeviations());
-        assertNull(solver.getCovariance());
-        assertEquals(0.0, solver.getChiSq(), 0.0);
-        assertSame(initialPosition, solver.getInitialPosition());
-        assertNotNull(solver.getCircles());
-        assertEquals(LaterationSolverType.NON_LINEAR_TRILATERATION_SOLVER, solver.getType());
-        assertEquals(3, solver.getMinRequiredPositionsAndDistances());
-
-        // Force IllegalArgumentException
-        assertThrows(IllegalArgumentException.class, () -> new NonLinearLeastSquaresLateration2DSolver((Circle[]) null,
-                standardDeviations, this));
-        assertThrows(IllegalArgumentException.class, () -> new NonLinearLeastSquaresLateration2DSolver(shortCircles,
-                standardDeviations, this));
     }
 
     @Test
@@ -779,6 +343,18 @@ class NonLinearLeastSquaresLateration2DSolverTest implements LaterationSolverLis
         assertThrows(IllegalArgumentException.class, () -> solver.setPositionsAndDistances(positions, new double[4]));
         assertThrows(IllegalArgumentException.class, () -> solver.setPositionsAndDistances(new Point2D[1],
                 new double[1]));
+        assertThrows(IllegalArgumentException.class, () -> solver.setPositionsDistancesAndStandardDeviations(
+                null, distances, standardDeviations));
+        assertThrows(IllegalArgumentException.class, () -> solver.setPositionsDistancesAndStandardDeviations(
+                positions, null, standardDeviations));
+        assertThrows(IllegalArgumentException.class, () -> solver.setPositionsDistancesAndStandardDeviations(
+                positions, distances, null));
+        assertThrows(IllegalArgumentException.class, () -> solver.setPositionsDistancesAndStandardDeviations(
+                positions, new double[4], standardDeviations));
+        assertThrows(IllegalArgumentException.class, () -> solver.setPositionsDistancesAndStandardDeviations(
+                positions, distances, new double[4]));
+        assertThrows(IllegalArgumentException.class, () -> solver.setPositionsDistancesAndStandardDeviations(
+                new Point2D[1], new double[1], new double[1]));
     }
 
     @Test
@@ -818,7 +394,8 @@ class NonLinearLeastSquaresLateration2DSolverTest implements LaterationSolverLis
                 circles[i] = new Circle(center, radius);
             }
 
-            final var solver = new NonLinearLeastSquaresLateration2DSolver(circles, this);
+            final var solver = new NonLinearLeastSquaresLateration2DSolver(this);
+            solver.setCircles(circles);
 
             reset();
             assertEquals(0, solveStart);
@@ -881,7 +458,9 @@ class NonLinearLeastSquaresLateration2DSolverTest implements LaterationSolverLis
                 circles[i] = new Circle(center, radius);
             }
 
-            final var solver = new NonLinearLeastSquaresLateration2DSolver(circles, initialPosition, this);
+            final var solver = new NonLinearLeastSquaresLateration2DSolver(this);
+            solver.setCircles(circles);
+            solver.setInitialPosition(initialPosition);
 
             reset();
             assertEquals(0, solveStart);
@@ -975,8 +554,8 @@ class NonLinearLeastSquaresLateration2DSolverTest implements LaterationSolverLis
                 distances[i] = distance + error;
             }
 
-            final var solver = new NonLinearLeastSquaresLateration2DSolver(positions, distances, initialPosition,
-                    this);
+            final var solver = new NonLinearLeastSquaresLateration2DSolver(positions, distances, this);
+            solver.setInitialPosition(initialPosition);
 
             reset();
             assertEquals(0, solveStart);
@@ -1022,7 +601,8 @@ class NonLinearLeastSquaresLateration2DSolverTest implements LaterationSolverLis
                 circles[i] = new Circle(center, radius);
             }
 
-            final var solver = new NonLinearLeastSquaresLateration2DSolver(circles, this);
+            final var solver = new NonLinearLeastSquaresLateration2DSolver(this);
+            solver.setCircles(circles);
 
             reset();
             assertEquals(0, solveStart);

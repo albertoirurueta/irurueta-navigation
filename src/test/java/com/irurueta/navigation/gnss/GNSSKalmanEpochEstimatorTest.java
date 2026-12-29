@@ -80,7 +80,10 @@ class GNSSKalmanEpochEstimatorTest {
             final var userVe = randomizer.nextDouble(MIN_SPEED_VALUE, MAX_SPEED_VALUE);
             final var userVd = randomizer.nextDouble(MIN_SPEED_VALUE, MAX_SPEED_VALUE);
 
-            final var userNedFrame = new NEDFrame(userLatitude, userLongitude, userHeight, userVn, userVe, userVd);
+            final var userNedFrame = NEDFrame.builder()
+                    .position(userLatitude, userLongitude, userHeight)
+                    .velocity(userVn, userVe, userVd)
+                    .build();
             final var userEcefFrame = NEDtoECEFFrameConverter.convertNEDtoECEFAndReturnNew(userNedFrame);
 
             final var userPosition = userEcefFrame.getPosition();
@@ -100,7 +103,10 @@ class GNSSKalmanEpochEstimatorTest {
                 final var satVe = randomizer.nextDouble(MIN_SAT_SPEED_VALUE, MAX_SAT_SPEED_VALUE);
                 final var satVd = randomizer.nextDouble(MIN_SAT_SPEED_VALUE, MAX_SAT_SPEED_VALUE);
 
-                final var satNedFrame = new NEDFrame(satLatitude, satLongitude, satHeight, satVn, satVe, satVd);
+                final var satNedFrame = NEDFrame.builder()
+                        .position(satLatitude, satLongitude, satHeight)
+                        .velocity(satVn, satVe, satVd)
+                        .build();
                 final var satEcefFrame = NEDtoECEFFrameConverter.convertNEDtoECEFAndReturnNew(satNedFrame);
 
                 final var satPosition = satEcefFrame.getPosition();
@@ -218,7 +224,10 @@ class GNSSKalmanEpochEstimatorTest {
             final var userVe = randomizer.nextDouble(MIN_SPEED_VALUE, MAX_SPEED_VALUE);
             final var userVd = randomizer.nextDouble(MIN_SPEED_VALUE, MAX_SPEED_VALUE);
 
-            final var userNedFrame = new NEDFrame(userLatitude, userLongitude, userHeight, userVn, userVe, userVd);
+            final var userNedFrame = NEDFrame.builder()
+                    .position(userLatitude, userLongitude, userHeight)
+                    .velocity(userVn, userVe, userVd)
+                    .build();
             final var userEcefFrame = NEDtoECEFFrameConverter.convertNEDtoECEFAndReturnNew(userNedFrame);
 
             final var userPosition = userEcefFrame.getPosition();
@@ -237,7 +246,10 @@ class GNSSKalmanEpochEstimatorTest {
                 final var satVe = randomizer.nextDouble(MIN_SAT_SPEED_VALUE, MAX_SAT_SPEED_VALUE);
                 final var satVd = randomizer.nextDouble(MIN_SAT_SPEED_VALUE, MAX_SAT_SPEED_VALUE);
 
-                final var satNedFrame = new NEDFrame(satLatitude, satLongitude, satHeight, satVn, satVe, satVd);
+                final var satNedFrame = NEDFrame.builder()
+                        .position(satLatitude, satLongitude, satHeight)
+                        .velocity(satVn, satVe, satVd)
+                        .build();
                 final var satEcefFrame = NEDtoECEFFrameConverter.convertNEDtoECEFAndReturnNew(satNedFrame);
 
                 final var satPosition = satEcefFrame.getPosition();

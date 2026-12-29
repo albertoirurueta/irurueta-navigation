@@ -30,6 +30,7 @@ import com.irurueta.units.SpeedUnit;
 
 import java.io.Serializable;
 import java.util.Objects;
+import java.util.function.Consumer;
 
 /**
  * Base class for ECI or ECEF frames containing common logic and data for such frames.
@@ -107,16 +108,6 @@ public abstract class ECIorECEFFrame<T extends ECIorECEFFrame<?>> implements Fra
      */
     ECIorECEFFrame(final Class<T> c) {
         clazz = c;
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param c Body to ECI or ECEF coordinate transformation.
-     * @throws InvalidSourceAndDestinationFrameTypeException if source or destination frame types are invalid.
-     */
-    ECIorECEFFrame(final CoordinateTransformation c) throws InvalidSourceAndDestinationFrameTypeException {
-        setCoordinateTransformation(c);
     }
 
     /**
@@ -760,5 +751,194 @@ public abstract class ECIorECEFFrame<T extends ECIorECEFFrame<?>> implements Fra
      */
     final void setClazz(final Class<T> clazz) {
         this.clazz = clazz;
+    }
+
+    /**
+     * Base builder of ECI or ECEF frames.
+     * <p>
+     * Builder methods only store the provided values, and {@link #build()} creates a new frame and calls its setters in
+     * a fixed order, so the order of the calls to the builder is irrelevant. When the same value is provided more than
+     * once, the last call wins. The values are read when {@link #build()} is called.
+     *
+     * @param <F> type of the frame being built.
+     * @param <B> type of the concrete builder.
+     */
+    public abstract static class Builder<F extends ECIorECEFFrame<F>, B extends Builder<F, B>> {
+
+        /**
+         * Sets the position, or null if not provided.
+         */
+        private Consumer<F> position;
+
+        /**
+         * Sets the velocity, or null if not provided.
+         */
+        private Consumer<F> velocity;
+
+        /**
+         * Validated copy of the coordinate transformation, or null if not provided.
+         */
+        private CoordinateTransformation coordinateTransformation;
+
+        /**
+         * Constructor.
+         */
+        Builder() {
+        }
+
+        /**
+         * Sets the body position. It replaces any position previously provided to this builder.
+         *
+         * @param x cartesian x coordinate of body position expressed in meters (m).
+         * @param y cartesian y coordinate of body position expressed in meters (m).
+         * @param z cartesian z coordinate of body position expressed in meters (m).
+         * @return this builder.
+         */
+        public B position(final double x, final double y, final double z) {
+            position = frame -> frame.setCoordinates(x, y, z);
+            return self();
+        }
+
+        /**
+         * Sets the body position. It replaces any position previously provided to this builder.
+         *
+         * @param positionX cartesian x coordinate of body position.
+         * @param positionY cartesian y coordinate of body position.
+         * @param positionZ cartesian z coordinate of body position.
+         * @return this builder.
+         */
+        public B position(final Distance positionX, final Distance positionY, final Distance positionZ) {
+            position = frame -> frame.setPositionCoordinates(positionX, positionY, positionZ);
+            return self();
+        }
+
+        /**
+         * Sets the body position. It replaces any position previously provided to this builder.
+         *
+         * @param point body position.
+         * @return this builder.
+         */
+        public B position(final Point3D point) {
+            position = frame -> frame.setPosition(point);
+            return self();
+        }
+
+        /**
+         * Sets the body velocity. It replaces any velocity previously provided to this builder.
+         *
+         * @param vx x coordinate of velocity expressed in meters per second (m/s).
+         * @param vy y coordinate of velocity expressed in meters per second (m/s).
+         * @param vz z coordinate of velocity expressed in meters per second (m/s).
+         * @return this builder.
+         */
+        public B velocity(final double vx, final double vy, final double vz) {
+            velocity = frame -> frame.setVelocityCoordinates(vx, vy, vz);
+            return self();
+        }
+
+        /**
+         * Sets the body velocity. It replaces any velocity previously provided to this builder.
+         *
+         * @param speedX x coordinate of velocity.
+         * @param speedY y coordinate of velocity.
+         * @param speedZ z coordinate of velocity.
+         * @return this builder.
+         */
+        public B velocity(final Speed speedX, final Speed speedY, final Speed speedZ) {
+            velocity = frame -> frame.setSpeedCoordinates(speedX, speedY, speedZ);
+            return self();
+        }
+
+        /**
+         * Sets the coordinate transformation. This method validates the provided value and keeps a copy of it, so that
+         * later changes to the provided instance do not affect this builder, and every call to {@link #build()} sets a
+         * new copy into the built instance, so that instances built by this builder do not share it.
+         *
+         * @param c body to frame coordinate transformation.
+         * @return this builder.
+         * @throws InvalidSourceAndDestinationFrameTypeException if source or destination frame types are invalid.
+         * @throws NullPointerException if provided value is null.
+         */
+        public B coordinateTransformation(final CoordinateTransformation c)
+                throws InvalidSourceAndDestinationFrameTypeException {
+            if (!isValid(c)) {
+                throw new InvalidSourceAndDestinationFrameTypeException();
+            }
+
+            coordinateTransformation = new CoordinateTransformation(c);
+            return self();
+        }
+
+        /**
+         * Creates a new frame and sets the provided values into it. Values which have not been provided keep their
+         * default ones. This method can be called more than once, and each call returns a new instance.
+         * <p>
+         * Builders are meant for configuration code. Loops that create or refill instances for each sample should use
+         * the setters or the full constructor instead.
+         *
+         * @return a new frame.
+         * @throws NullPointerException if any of the provided values is null.
+         */
+        public F build() {
+            final var frame = create();
+            if (position != null) {
+                position.accept(frame);
+            }
+            if (velocity != null) {
+                velocity.accept(frame);
+            }
+            if (coordinateTransformation != null) {
+                try {
+                    frame.setCoordinateTransformation(new CoordinateTransformation(coordinateTransformation));
+                } catch (final InvalidSourceAndDestinationFrameTypeException ignore) {
+                    // never happens
+                }
+            }
+            return frame;
+        }
+
+        /**
+         * Sets the position setting.
+         *
+         * @param setting sets the position into the frame being built.
+         * @return this builder.
+         */
+        B positionSetting(final Consumer<F> setting) {
+            position = setting;
+            return self();
+        }
+
+        /**
+         * Sets the velocity setting.
+         *
+         * @param setting sets the velocity into the frame being built.
+         * @return this builder.
+         */
+        B velocitySetting(final Consumer<F> setting) {
+            velocity = setting;
+            return self();
+        }
+
+        /**
+         * Gets this builder.
+         *
+         * @return this builder.
+         */
+        abstract B self();
+
+        /**
+         * Creates a frame with default values.
+         *
+         * @return a new frame.
+         */
+        abstract F create();
+
+        /**
+         * Checks whether provided coordinate transformation is valid for the frame being built.
+         *
+         * @param c coordinate transformation to be checked.
+         * @return true if it is valid, false otherwise.
+         */
+        abstract boolean isValid(CoordinateTransformation c);
     }
 }

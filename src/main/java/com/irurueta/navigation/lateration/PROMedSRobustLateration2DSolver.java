@@ -15,7 +15,6 @@
  */
 package com.irurueta.navigation.lateration;
 
-import com.irurueta.geometry.Circle;
 import com.irurueta.geometry.Point2D;
 import com.irurueta.navigation.LockedException;
 import com.irurueta.navigation.NotReadyException;
@@ -100,152 +99,6 @@ public class PROMedSRobustLateration2DSolver extends RobustLateration2DSolver {
     /**
      * Constructor.
      *
-     * @param positions known positions of static nodes.
-     * @param distances euclidean distances from static nodes to mobile node to be
-     *                  estimated.
-     * @throws IllegalArgumentException if either positions or distances are null,
-     *                                  don't have the same length of their length is smaller than required (3 points).
-     */
-    public PROMedSRobustLateration2DSolver(final Point2D[] positions, final double[] distances) {
-        super(positions, distances);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param positions                  known positions of static nodes.
-     * @param distances                  euclidean distances from static nodes to mobile node to be
-     *                                   estimated.
-     * @param distanceStandardDeviations standard deviations of provided measured distances.
-     * @throws IllegalArgumentException if either positions or distances are null,
-     *                                  don't have the same length or their length is smaller than required (3 points).
-     */
-    public PROMedSRobustLateration2DSolver(final Point2D[] positions, final double[] distances,
-                                           final double[] distanceStandardDeviations) {
-        super(positions, distances, distanceStandardDeviations);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param positions                  known positions of static nodes.
-     * @param distances                  euclidean distances from static nodes to mobile node.
-     * @param distanceStandardDeviations standard deviations of provided measured distances.
-     * @param listener                   listener to be notified of events such as when estimation stats,
-     *                                   ends or its progress significantly changes.
-     * @throws IllegalArgumentException if either positions, distances or
-     *                                  standard deviations are null, don't have the same length or their length is
-     *                                  smaller than required (3 points).
-     */
-    public PROMedSRobustLateration2DSolver(
-            final Point2D[] positions, final double[] distances, final double[] distanceStandardDeviations,
-            final RobustLaterationSolverListener<Point2D> listener) {
-        super(positions, distances, distanceStandardDeviations, listener);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param positions known positions of static nodes.
-     * @param distances euclidean distances from static nodes to mobile node.
-     * @param listener  listener to be notified of events such as when estimation stats,
-     *                  ends or its progress significantly changes.
-     * @throws IllegalArgumentException if either positions or distances are null,
-     *                                  don't have the same length or their length is smaller than required (3 points).
-     */
-    public PROMedSRobustLateration2DSolver(
-            final Point2D[] positions, final double[] distances,
-            final RobustLaterationSolverListener<Point2D> listener) {
-        super(positions, distances, listener);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param circles circles defining positions and distances.
-     * @throws IllegalArgumentException if circles is null or if length or circles array
-     *                                  is less than required (3 points).
-     */
-    public PROMedSRobustLateration2DSolver(final Circle[] circles) {
-        super(circles);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param circles                    circles defining positions and distances.
-     * @param distanceStandardDeviations standard deviations of provided measured distances.
-     * @throws IllegalArgumentException if circles is null, length of circles array is less
-     *                                  than required (3 points) or don't have the same length.
-     */
-    public PROMedSRobustLateration2DSolver(final Circle[] circles, final double[] distanceStandardDeviations) {
-        super(circles, distanceStandardDeviations);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param circles  circles defining positions and distances.
-     * @param listener listener to be notified of events such as when estimation starts,
-     *                 ends or its progress significantly changes.
-     * @throws IllegalArgumentException if circles is null or if length of circles array
-     *                                  is less than required (3 points).
-     */
-    public PROMedSRobustLateration2DSolver(
-            final Circle[] circles, final RobustLaterationSolverListener<Point2D> listener) {
-        super(circles, listener);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param circles                    circles defining positions and distances.
-     * @param distanceStandardDeviations standard deviations of provided measured distances.
-     * @param listener                   listener to be notified of events such as when estimation starts,
-     *                                   ends or its progress significantly changes.
-     * @throws IllegalArgumentException if circles is null, length of circles array is less
-     *                                  than required (3 points) or don't have the same length.
-     */
-    public PROMedSRobustLateration2DSolver(
-            final Circle[] circles, final double[] distanceStandardDeviations,
-            final RobustLaterationSolverListener<Point2D> listener) {
-        super(circles, distanceStandardDeviations, listener);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param qualityScores quality scores corresponding to each provided
-     *                      sample. The larger the score value the better
-     *                      the quality of the sample.
-     * @throws IllegalArgumentException if quality scores is null, length
-     *                                  of quality scores is less than required minimum (3 samples).
-     */
-    public PROMedSRobustLateration2DSolver(final double[] qualityScores) {
-        super();
-        internalSetQualityScores(qualityScores);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param qualityScores quality scores corresponding to each provided
-     *                      sample. The larger the score value the better
-     *                      the quality of the sample.
-     * @param listener      listener to be notified of events such as when estimation
-     *                      starts, ends or its progress significantly changes.
-     * @throws IllegalArgumentException if quality scores is null, length
-     *                                  of quality scores is less than required minimum (3 samples).
-     */
-    public PROMedSRobustLateration2DSolver(
-            final double[] qualityScores, final RobustLaterationSolverListener<Point2D> listener) {
-        super(listener);
-        internalSetQualityScores(qualityScores);
-    }
-
-    /**
-     * Constructor.
-     *
      * @param qualityScores quality scores corresponding to each provided
      *                      sample. The larger the score value the better
      *                      the quality of the sample.
@@ -259,48 +112,6 @@ public class PROMedSRobustLateration2DSolver extends RobustLateration2DSolver {
     public PROMedSRobustLateration2DSolver(
             final double[] qualityScores, final Point2D[] positions, final double[] distances) {
         super(positions, distances);
-        internalSetQualityScores(qualityScores);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param qualityScores              quality scores corresponding to each provided
-     *                                   sample. The larger the score value the better
-     *                                   the quality of the sample.
-     * @param positions                  known positions of static nodes.
-     * @param distances                  euclidean distances from static nodes to mobile node to be
-     *                                   estimated.
-     * @param distanceStandardDeviations standard deviations of provided measured distances.
-     * @throws IllegalArgumentException if either positions, distances, quality scores or
-     *                                  standard deviations are null, don't have the same length or their length is
-     *                                  smaller than required (3 points).
-     */
-    public PROMedSRobustLateration2DSolver(final double[] qualityScores, final Point2D[] positions,
-                                           final double[] distances, final double[] distanceStandardDeviations) {
-        super(positions, distances, distanceStandardDeviations);
-        internalSetQualityScores(qualityScores);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param qualityScores              quality scores corresponding to each provided
-     *                                   sample. The larger the score value the better
-     *                                   the quality of the sample.
-     * @param positions                  known positions of static nodes.
-     * @param distances                  euclidean distances from static nodes to mobile node.
-     * @param distanceStandardDeviations standard deviations of provided measured distances.
-     * @param listener                   listener to be notified of events such as when estimation starts,
-     *                                   ends or its progress significantly changes.
-     * @throws IllegalArgumentException if either positions, distances or
-     *                                  standard deviations are null, don't have the same length or their length is
-     *                                  smaller than required (3 points).
-     */
-    public PROMedSRobustLateration2DSolver(
-            final double[] qualityScores, final Point2D[] positions, final double[] distances,
-            final double[] distanceStandardDeviations, final RobustLaterationSolverListener<Point2D> listener) {
-        super(positions, distances, distanceStandardDeviations, listener);
         internalSetQualityScores(qualityScores);
     }
 
@@ -322,81 +133,6 @@ public class PROMedSRobustLateration2DSolver extends RobustLateration2DSolver {
             final double[] qualityScores, final Point2D[] positions, final double[] distances,
             final RobustLaterationSolverListener<Point2D> listener) {
         super(positions, distances, listener);
-        internalSetQualityScores(qualityScores);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param qualityScores quality scores corresponding to each provided
-     *                      sample. The larger the score value the better
-     *                      the quality of the sample.
-     * @param circles       circles defining positions and distances.
-     * @throws IllegalArgumentException if either circles or quality scores
-     *                                  are null don't have the same length or their length is less than
-     *                                  required (3 points).
-     */
-    public PROMedSRobustLateration2DSolver(final double[] qualityScores, final Circle[] circles) {
-        super(circles);
-        internalSetQualityScores(qualityScores);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param qualityScores              quality scores corresponding to each provided
-     *                                   sample. The larger the score value the better
-     *                                   the quality of the sample.
-     * @param circles                    circles defining positions and distances.
-     * @param distanceStandardDeviations standard deviations of provided measured distances.
-     * @throws IllegalArgumentException if either circles, quality scores or
-     *                                  standard deviations are null, don't have the same length or their
-     *                                  length is less than required (3 points).
-     */
-    public PROMedSRobustLateration2DSolver(
-            final double[] qualityScores, final Circle[] circles, final double[] distanceStandardDeviations) {
-        super(circles, distanceStandardDeviations);
-        internalSetQualityScores(qualityScores);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param qualityScores quality scores corresponding to each provided
-     *                      sample. The larger the score value the better
-     *                      the quality of the sample.
-     * @param circles       circles defining positions and distances.
-     * @param listener      listener to be notified of events such as when estimation starts,
-     *                      ends or its progress significantly changes.
-     * @throws IllegalArgumentException if either circles or quality scores
-     *                                  are null, don't have the same length or their length is less than
-     *                                  required (3 points).
-     */
-    public PROMedSRobustLateration2DSolver(
-            final double[] qualityScores, final Circle[] circles,
-            final RobustLaterationSolverListener<Point2D> listener) {
-        super(circles, listener);
-        internalSetQualityScores(qualityScores);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param qualityScores              quality scores corresponding to each provided
-     *                                   sample. The larger the score value the better
-     *                                   the quality of the sample.
-     * @param circles                    circles defining positions and distances.
-     * @param distanceStandardDeviations standard deviations of provided measured distances.
-     * @param listener                   listener to be notified of events such as when estimation starts,
-     *                                   ends or its progress significantly changes.
-     * @throws IllegalArgumentException if either circles, quality scores
-     *                                  or standard deviations are null, don't have the same length or their
-     *                                  length is less than required (3 points).
-     */
-    public PROMedSRobustLateration2DSolver(
-            final double[] qualityScores, final Circle[] circles, final double[] distanceStandardDeviations,
-            final RobustLaterationSolverListener<Point2D> listener) {
-        super(circles, distanceStandardDeviations, listener);
         internalSetQualityScores(qualityScores);
     }
 
@@ -444,6 +180,7 @@ public class PROMedSRobustLateration2DSolver extends RobustLateration2DSolver {
      * @throws IllegalArgumentException if provided value is zero or negative.
      * @throws LockedException          if this solver is locked.
      */
+    @Override
     public void setStopThreshold(final double stopThreshold) throws LockedException {
         if (isLocked()) {
             throw new LockedException();

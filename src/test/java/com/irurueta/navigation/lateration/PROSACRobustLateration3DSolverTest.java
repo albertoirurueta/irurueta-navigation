@@ -146,447 +146,14 @@ class PROSACRobustLateration3DSolverTest implements RobustLaterationSolverListen
         assertNull(solver.getCovariance());
         assertNull(solver.getEstimatedPosition());
 
-        // constructor with positions and distances
         final var positions = new Point3D[4];
         positions[0] = new InhomogeneousPoint3D();
         positions[1] = new InhomogeneousPoint3D();
         positions[2] = new InhomogeneousPoint3D();
         positions[3] = new InhomogeneousPoint3D();
         final var distances = new double[4];
-        solver = new PROSACRobustLateration3DSolver(positions, distances);
 
-        // check correctness
-        assertEquals(PROSACRobustLateration3DSolver.DEFAULT_THRESHOLD, solver.getThreshold(), 0.0);
-        assertEquals(PROSACRobustLateration3DSolver.DEFAULT_COMPUTE_AND_KEEP_INLIERS,
-                solver.isComputeAndKeepInliersEnabled());
-        assertEquals(PROSACRobustLateration3DSolver.DEFAULT_COMPUTE_AND_KEEP_RESIDUALS,
-                solver.isComputeAndKeepResiduals());
-        assertEquals(RobustEstimatorMethod.PROSAC, solver.getMethod());
-        assertEquals(3, solver.getNumberOfDimensions());
-        assertEquals(4, solver.getMinRequiredPositionsAndDistances());
-        assertEquals(4, solver.getPreliminarySubsetSize());
-        assertNotNull(solver.getSpheres());
-        assertNull(solver.getListener());
-        assertNull(solver.getInitialPosition());
-        assertTrue(solver.isLinearSolverUsed());
-        assertFalse(solver.isHomogeneousLinearSolverUsed());
-        assertTrue(solver.isPreliminarySolutionRefined());
-        assertFalse(solver.isLocked());
-        assertEquals(RobustLaterationSolver.DEFAULT_PROGRESS_DELTA, solver.getProgressDelta(), 0.0);
-        assertEquals(RobustLaterationSolver.DEFAULT_CONFIDENCE, solver.getConfidence(), 0.0);
-        assertEquals(RobustLaterationSolver.DEFAULT_MAX_ITERATIONS, solver.getMaxIterations());
-        assertNull(solver.getInliersData());
-        assertEquals(RobustLaterationSolver.DEFAULT_REFINE_RESULT, solver.isResultRefined());
-        assertEquals(RobustLaterationSolver.DEFAULT_KEEP_COVARIANCE, solver.isCovarianceKept());
-        assertSame(positions, solver.getPositions());
-        assertSame(distances, solver.getDistances());
-        assertNull(solver.getDistanceStandardDeviations());
-        assertFalse(solver.isReady());
-        assertNull(solver.getQualityScores());
-        assertNull(solver.getCovariance());
-        assertNull(solver.getEstimatedPosition());
-
-        // force IllegalArgumentException
-        final var wrong = new double[5];
-        final var shortPositions = new Point3D[1];
-        final var shortDistances = new double[1];
-        assertThrows(IllegalArgumentException.class, () -> new PROSACRobustLateration3DSolver((Point3D[]) null,
-                distances));
-        assertThrows(IllegalArgumentException.class, () -> new PROSACRobustLateration3DSolver(positions,
-                null));
-        assertThrows(IllegalArgumentException.class, () -> new PROSACRobustLateration3DSolver(positions, wrong));
-        assertThrows(IllegalArgumentException.class, () -> new PROSACRobustLateration3DSolver(shortPositions,
-                shortDistances));
-
-        // constructor with positions, distances and standard deviations
-        final var standardDeviations = new double[4];
-        solver = new PROSACRobustLateration3DSolver(positions, distances, standardDeviations);
-
-        // check correctness
-        assertEquals(PROSACRobustLateration3DSolver.DEFAULT_THRESHOLD, solver.getThreshold(), 0.0);
-        assertEquals(PROSACRobustLateration3DSolver.DEFAULT_COMPUTE_AND_KEEP_INLIERS,
-                solver.isComputeAndKeepInliersEnabled());
-        assertEquals(PROSACRobustLateration3DSolver.DEFAULT_COMPUTE_AND_KEEP_RESIDUALS,
-                solver.isComputeAndKeepResiduals());
-        assertEquals(RobustEstimatorMethod.PROSAC, solver.getMethod());
-        assertEquals(3, solver.getNumberOfDimensions());
-        assertEquals(4, solver.getMinRequiredPositionsAndDistances());
-        assertEquals(4, solver.getPreliminarySubsetSize());
-        assertNotNull(solver.getSpheres());
-        assertNull(solver.getListener());
-        assertNull(solver.getInitialPosition());
-        assertTrue(solver.isLinearSolverUsed());
-        assertFalse(solver.isHomogeneousLinearSolverUsed());
-        assertTrue(solver.isPreliminarySolutionRefined());
-        assertFalse(solver.isLocked());
-        assertEquals(RobustLaterationSolver.DEFAULT_PROGRESS_DELTA, solver.getProgressDelta(), 0.0);
-        assertEquals(RobustLaterationSolver.DEFAULT_CONFIDENCE, solver.getConfidence(), 0.0);
-        assertEquals(RobustLaterationSolver.DEFAULT_MAX_ITERATIONS, solver.getMaxIterations());
-        assertNull(solver.getInliersData());
-        assertEquals(RobustLaterationSolver.DEFAULT_REFINE_RESULT, solver.isResultRefined());
-        assertEquals(RobustLaterationSolver.DEFAULT_KEEP_COVARIANCE, solver.isCovarianceKept());
-        assertSame(positions, solver.getPositions());
-        assertSame(distances, solver.getDistances());
-        assertSame(standardDeviations, solver.getDistanceStandardDeviations());
-        assertFalse(solver.isReady());
-        assertNull(solver.getQualityScores());
-        assertNull(solver.getCovariance());
-        assertNull(solver.getEstimatedPosition());
-
-        // force IllegalArgumentException
-        assertThrows(IllegalArgumentException.class, () -> new PROSACRobustLateration3DSolver(null, distances,
-                standardDeviations));
-        assertThrows(IllegalArgumentException.class, () -> new PROSACRobustLateration3DSolver(positions, null,
-                standardDeviations));
-        assertThrows(IllegalArgumentException.class, () -> new PROSACRobustLateration3DSolver(positions, distances,
-                (double[]) null));
-        assertThrows(IllegalArgumentException.class, () -> new PROSACRobustLateration3DSolver(positions, wrong,
-                standardDeviations));
-        assertThrows(IllegalArgumentException.class, () -> new PROSACRobustLateration3DSolver(positions, distances,
-                wrong));
-        assertThrows(IllegalArgumentException.class, () -> new PROSACRobustLateration3DSolver(shortPositions,
-                shortDistances, standardDeviations));
-
-        // constructor with positions, distances, standard deviations and listener
-        solver = new PROSACRobustLateration3DSolver(positions, distances, standardDeviations, this);
-
-        // check correctness
-        assertEquals(PROSACRobustLateration3DSolver.DEFAULT_THRESHOLD, solver.getThreshold(), 0.0);
-        assertEquals(PROSACRobustLateration3DSolver.DEFAULT_COMPUTE_AND_KEEP_INLIERS,
-                solver.isComputeAndKeepInliersEnabled());
-        assertEquals(PROSACRobustLateration3DSolver.DEFAULT_COMPUTE_AND_KEEP_RESIDUALS,
-                solver.isComputeAndKeepResiduals());
-        assertEquals(RobustEstimatorMethod.PROSAC, solver.getMethod());
-        assertEquals(3, solver.getNumberOfDimensions());
-        assertEquals(4, solver.getMinRequiredPositionsAndDistances());
-        assertEquals(4, solver.getPreliminarySubsetSize());
-        assertNotNull(solver.getSpheres());
-        assertSame(this, solver.getListener());
-        assertNull(solver.getInitialPosition());
-        assertTrue(solver.isLinearSolverUsed());
-        assertFalse(solver.isHomogeneousLinearSolverUsed());
-        assertTrue(solver.isPreliminarySolutionRefined());
-        assertFalse(solver.isLocked());
-        assertEquals(RobustLaterationSolver.DEFAULT_PROGRESS_DELTA, solver.getProgressDelta(), 0.0);
-        assertEquals(RobustLaterationSolver.DEFAULT_CONFIDENCE, solver.getConfidence(), 0.0);
-        assertEquals(RobustLaterationSolver.DEFAULT_MAX_ITERATIONS, solver.getMaxIterations());
-        assertNull(solver.getInliersData());
-        assertEquals(RobustLaterationSolver.DEFAULT_REFINE_RESULT, solver.isResultRefined());
-        assertEquals(RobustLaterationSolver.DEFAULT_KEEP_COVARIANCE, solver.isCovarianceKept());
-        assertSame(positions, solver.getPositions());
-        assertSame(distances, solver.getDistances());
-        assertSame(standardDeviations, solver.getDistanceStandardDeviations());
-        assertFalse(solver.isReady());
-        assertNull(solver.getQualityScores());
-        assertNull(solver.getCovariance());
-        assertNull(solver.getEstimatedPosition());
-
-        // force IllegalArgumentException
-        assertThrows(IllegalArgumentException.class, () -> new PROSACRobustLateration3DSolver(null, distances,
-                standardDeviations, this));
-        assertThrows(IllegalArgumentException.class, () -> new PROSACRobustLateration3DSolver(positions, null,
-                standardDeviations, this));
-        assertThrows(IllegalArgumentException.class, () -> new PROSACRobustLateration3DSolver(positions, distances,
-                null, this));
-        assertThrows(IllegalArgumentException.class, () -> new PROSACRobustLateration3DSolver(positions, wrong,
-                standardDeviations, this));
-        assertThrows(IllegalArgumentException.class, () -> new PROSACRobustLateration3DSolver(positions, distances,
-                wrong, this));
-        assertThrows(IllegalArgumentException.class, () -> new PROSACRobustLateration3DSolver(shortPositions,
-                shortDistances, standardDeviations, this));
-
-        // constructor with positions, distances and listener
-        solver = new PROSACRobustLateration3DSolver(positions, distances, this);
-
-        // check correctness
-        assertEquals(PROSACRobustLateration3DSolver.DEFAULT_THRESHOLD, solver.getThreshold(), 0.0);
-        assertEquals(PROSACRobustLateration3DSolver.DEFAULT_COMPUTE_AND_KEEP_INLIERS,
-                solver.isComputeAndKeepInliersEnabled());
-        assertEquals(PROSACRobustLateration3DSolver.DEFAULT_COMPUTE_AND_KEEP_RESIDUALS,
-                solver.isComputeAndKeepResiduals());
-        assertEquals(RobustEstimatorMethod.PROSAC, solver.getMethod());
-        assertEquals(3, solver.getNumberOfDimensions());
-        assertEquals(4, solver.getMinRequiredPositionsAndDistances());
-        assertEquals(4, solver.getPreliminarySubsetSize());
-        assertNotNull(solver.getSpheres());
-        assertSame(this, solver.getListener());
-        assertNull(solver.getInitialPosition());
-        assertTrue(solver.isLinearSolverUsed());
-        assertFalse(solver.isHomogeneousLinearSolverUsed());
-        assertTrue(solver.isPreliminarySolutionRefined());
-        assertFalse(solver.isLocked());
-        assertEquals(RobustLaterationSolver.DEFAULT_PROGRESS_DELTA, solver.getProgressDelta(), 0.0);
-        assertEquals(RobustLaterationSolver.DEFAULT_CONFIDENCE, solver.getConfidence(), 0.0);
-        assertEquals(RobustLaterationSolver.DEFAULT_MAX_ITERATIONS, solver.getMaxIterations());
-        assertNull(solver.getInliersData());
-        assertEquals(RobustLaterationSolver.DEFAULT_REFINE_RESULT, solver.isResultRefined());
-        assertEquals(RobustLaterationSolver.DEFAULT_KEEP_COVARIANCE, solver.isCovarianceKept());
-        assertSame(positions, solver.getPositions());
-        assertSame(distances, solver.getDistances());
-        assertNull(solver.getDistanceStandardDeviations());
-        assertFalse(solver.isReady());
-        assertNull(solver.getQualityScores());
-        assertNull(solver.getCovariance());
-        assertNull(solver.getEstimatedPosition());
-
-        // force IllegalArgumentException
-        assertThrows(IllegalArgumentException.class, () -> new PROSACRobustLateration3DSolver((Point3D[]) null,
-                distances, this));
-        assertThrows(IllegalArgumentException.class, () -> new PROSACRobustLateration3DSolver(positions, null,
-                this));
-        assertThrows(IllegalArgumentException.class, () -> new PROSACRobustLateration3DSolver(positions, wrong,
-                this));
-        assertThrows(IllegalArgumentException.class, () -> new PROSACRobustLateration3DSolver(shortPositions,
-                shortDistances, this));
-
-        // constructor with spheres
-        final var spheres = new Sphere[4];
-        spheres[0] = new Sphere(positions[0], distances[0]);
-        spheres[1] = new Sphere(positions[1], distances[1]);
-        spheres[2] = new Sphere(positions[2], distances[2]);
-        spheres[3] = new Sphere(positions[3], distances[3]);
-        solver = new PROSACRobustLateration3DSolver(spheres);
-
-        // check correctness
-        assertEquals(PROSACRobustLateration3DSolver.DEFAULT_THRESHOLD, solver.getThreshold(), 0.0);
-        assertEquals(PROSACRobustLateration3DSolver.DEFAULT_COMPUTE_AND_KEEP_INLIERS,
-                solver.isComputeAndKeepInliersEnabled());
-        assertEquals(PROSACRobustLateration3DSolver.DEFAULT_COMPUTE_AND_KEEP_RESIDUALS,
-                solver.isComputeAndKeepResiduals());
-        assertEquals(RobustEstimatorMethod.PROSAC, solver.getMethod());
-        assertEquals(3, solver.getNumberOfDimensions());
-        assertEquals(4, solver.getMinRequiredPositionsAndDistances());
-        assertEquals(4, solver.getPreliminarySubsetSize());
-        assertNotNull(solver.getSpheres());
-        assertNull(solver.getListener());
-        assertNull(solver.getInitialPosition());
-        assertTrue(solver.isLinearSolverUsed());
-        assertFalse(solver.isHomogeneousLinearSolverUsed());
-        assertTrue(solver.isPreliminarySolutionRefined());
-        assertFalse(solver.isLocked());
-        assertEquals(RobustLaterationSolver.DEFAULT_PROGRESS_DELTA, solver.getProgressDelta(), 0.0);
-        assertEquals(RobustLaterationSolver.DEFAULT_CONFIDENCE, solver.getConfidence(), 0.0);
-        assertEquals(RobustLaterationSolver.DEFAULT_MAX_ITERATIONS, solver.getMaxIterations());
-        assertNull(solver.getInliersData());
-        assertEquals(RobustLaterationSolver.DEFAULT_REFINE_RESULT, solver.isResultRefined());
-        assertEquals(RobustLaterationSolver.DEFAULT_KEEP_COVARIANCE, solver.isCovarianceKept());
-        assertNotNull(solver.getPositions());
-        assertNotNull(solver.getDistances());
-        assertNull(solver.getDistanceStandardDeviations());
-        assertFalse(solver.isReady());
-        assertNull(solver.getQualityScores());
-        assertNull(solver.getCovariance());
-        assertNull(solver.getEstimatedPosition());
-
-        // force IllegalArgumentException
-        final var shortSpheres = new Sphere[1];
-        assertThrows(IllegalArgumentException.class, () -> new PROSACRobustLateration3DSolver((Sphere[]) null));
-        assertThrows(IllegalArgumentException.class, () -> new PROSACRobustLateration3DSolver(shortSpheres));
-
-        // constructor with spheres and standard deviations
-        solver = new PROSACRobustLateration3DSolver(spheres, standardDeviations);
-
-        // check correctness
-        assertEquals(PROSACRobustLateration3DSolver.DEFAULT_THRESHOLD, solver.getThreshold(), 0.0);
-        assertEquals(PROSACRobustLateration3DSolver.DEFAULT_COMPUTE_AND_KEEP_INLIERS,
-                solver.isComputeAndKeepInliersEnabled());
-        assertEquals(PROSACRobustLateration3DSolver.DEFAULT_COMPUTE_AND_KEEP_RESIDUALS,
-                solver.isComputeAndKeepResiduals());
-        assertEquals(RobustEstimatorMethod.PROSAC, solver.getMethod());
-        assertEquals(3, solver.getNumberOfDimensions());
-        assertEquals(4, solver.getMinRequiredPositionsAndDistances());
-        assertEquals(4, solver.getPreliminarySubsetSize());
-        assertNotNull(solver.getSpheres());
-        assertNull(solver.getListener());
-        assertNull(solver.getInitialPosition());
-        assertTrue(solver.isLinearSolverUsed());
-        assertFalse(solver.isHomogeneousLinearSolverUsed());
-        assertTrue(solver.isPreliminarySolutionRefined());
-        assertFalse(solver.isLocked());
-        assertEquals(RobustLaterationSolver.DEFAULT_PROGRESS_DELTA, solver.getProgressDelta(), 0.0);
-        assertEquals(RobustLaterationSolver.DEFAULT_CONFIDENCE, solver.getConfidence(), 0.0);
-        assertEquals(RobustLaterationSolver.DEFAULT_MAX_ITERATIONS, solver.getMaxIterations());
-        assertNull(solver.getInliersData());
-        assertEquals(RobustLaterationSolver.DEFAULT_REFINE_RESULT, solver.isResultRefined());
-        assertEquals(RobustLaterationSolver.DEFAULT_KEEP_COVARIANCE, solver.isCovarianceKept());
-        assertNotNull(solver.getPositions());
-        assertNotNull(solver.getDistances());
-        assertSame(standardDeviations, solver.getDistanceStandardDeviations());
-        assertFalse(solver.isReady());
-        assertNull(solver.getQualityScores());
-        assertNull(solver.getCovariance());
-        assertNull(solver.getEstimatedPosition());
-
-        // force IllegalArgumentException
-        assertThrows(IllegalArgumentException.class, () -> new PROSACRobustLateration3DSolver((Sphere[]) null,
-                standardDeviations));
-        assertThrows(IllegalArgumentException.class, () -> new PROSACRobustLateration3DSolver(spheres,
-                (double[]) null));
-        assertThrows(IllegalArgumentException.class, () -> new PROSACRobustLateration3DSolver(shortSpheres,
-                standardDeviations));
-        assertThrows(IllegalArgumentException.class, () -> new PROSACRobustLateration3DSolver(spheres, wrong));
-
-        // constructor with spheres and listener
-        solver = new PROSACRobustLateration3DSolver(spheres, this);
-
-        // check correctness
-        assertEquals(PROSACRobustLateration3DSolver.DEFAULT_THRESHOLD, solver.getThreshold(), 0.0);
-        assertEquals(PROSACRobustLateration3DSolver.DEFAULT_COMPUTE_AND_KEEP_INLIERS,
-                solver.isComputeAndKeepInliersEnabled());
-        assertEquals(PROSACRobustLateration3DSolver.DEFAULT_COMPUTE_AND_KEEP_RESIDUALS,
-                solver.isComputeAndKeepResiduals());
-        assertEquals(RobustEstimatorMethod.PROSAC, solver.getMethod());
-        assertEquals(3, solver.getNumberOfDimensions());
-        assertEquals(4, solver.getMinRequiredPositionsAndDistances());
-        assertEquals(4, solver.getPreliminarySubsetSize());
-        assertNotNull(solver.getSpheres());
-        assertSame(this, solver.getListener());
-        assertNull(solver.getInitialPosition());
-        assertTrue(solver.isLinearSolverUsed());
-        assertFalse(solver.isHomogeneousLinearSolverUsed());
-        assertTrue(solver.isPreliminarySolutionRefined());
-        assertFalse(solver.isLocked());
-        assertEquals(RobustLaterationSolver.DEFAULT_PROGRESS_DELTA, solver.getProgressDelta(), 0.0);
-        assertEquals(RobustLaterationSolver.DEFAULT_CONFIDENCE, solver.getConfidence(), 0.0);
-        assertEquals(RobustLaterationSolver.DEFAULT_MAX_ITERATIONS, solver.getMaxIterations());
-        assertNull(solver.getInliersData());
-        assertEquals(RobustLaterationSolver.DEFAULT_REFINE_RESULT, solver.isResultRefined());
-        assertEquals(RobustLaterationSolver.DEFAULT_KEEP_COVARIANCE, solver.isCovarianceKept());
-        assertNotNull(solver.getPositions());
-        assertNotNull(solver.getDistances());
-        assertNull(solver.getDistanceStandardDeviations());
-        assertFalse(solver.isReady());
-        assertNull(solver.getQualityScores());
-        assertNull(solver.getCovariance());
-        assertNull(solver.getEstimatedPosition());
-
-        // force IllegalArgumentException
-        assertThrows(IllegalArgumentException.class, () -> new PROSACRobustLateration3DSolver((Sphere[]) null,
-                this));
-        assertThrows(IllegalArgumentException.class, () -> new PROSACRobustLateration3DSolver(shortSpheres,
-                this));
-
-        // constructor with spheres, standard deviation and listener
-        solver = new PROSACRobustLateration3DSolver(spheres, standardDeviations, this);
-
-        // check correctness
-        assertEquals(PROSACRobustLateration2DSolver.DEFAULT_THRESHOLD, solver.getThreshold(), 0.0);
-        assertEquals(PROSACRobustLateration2DSolver.DEFAULT_COMPUTE_AND_KEEP_INLIERS,
-                solver.isComputeAndKeepInliersEnabled());
-        assertEquals(PROSACRobustLateration2DSolver.DEFAULT_COMPUTE_AND_KEEP_RESIDUALS,
-                solver.isComputeAndKeepResiduals());
-        assertEquals(RobustEstimatorMethod.PROSAC, solver.getMethod());
-        assertEquals(3, solver.getNumberOfDimensions());
-        assertEquals(4, solver.getMinRequiredPositionsAndDistances());
-        assertEquals(4, solver.getPreliminarySubsetSize());
-        assertNotNull(solver.getSpheres());
-        assertSame(this, solver.getListener());
-        assertNull(solver.getInitialPosition());
-        assertTrue(solver.isLinearSolverUsed());
-        assertFalse(solver.isHomogeneousLinearSolverUsed());
-        assertTrue(solver.isPreliminarySolutionRefined());
-        assertFalse(solver.isLocked());
-        assertEquals(RobustLaterationSolver.DEFAULT_PROGRESS_DELTA, solver.getProgressDelta(), 0.0);
-        assertEquals(RobustLaterationSolver.DEFAULT_CONFIDENCE, solver.getConfidence(), 0.0);
-        assertEquals(RobustLaterationSolver.DEFAULT_MAX_ITERATIONS, solver.getMaxIterations());
-        assertNull(solver.getInliersData());
-        assertEquals(RobustLaterationSolver.DEFAULT_REFINE_RESULT, solver.isResultRefined());
-        assertEquals(RobustLaterationSolver.DEFAULT_KEEP_COVARIANCE, solver.isCovarianceKept());
-        assertNotNull(solver.getPositions());
-        assertNotNull(solver.getDistances());
-        assertSame(standardDeviations, solver.getDistanceStandardDeviations());
-        assertFalse(solver.isReady());
-        assertNull(solver.getQualityScores());
-        assertNull(solver.getCovariance());
-        assertNull(solver.getEstimatedPosition());
-
-        // force IllegalArgumentException
-        assertThrows(IllegalArgumentException.class, () -> new PROSACRobustLateration3DSolver((Sphere[]) null,
-                standardDeviations, this));
-        assertThrows(IllegalArgumentException.class, () -> new PROSACRobustLateration3DSolver(spheres,
-                null, this));
-        assertThrows(IllegalArgumentException.class, () -> new PROSACRobustLateration3DSolver(shortSpheres,
-                standardDeviations, this));
-        assertThrows(IllegalArgumentException.class, () -> new PROSACRobustLateration3DSolver(spheres, wrong, this));
-
-        // constructor with quality scores
         final var qualityScores = new double[4];
-        solver = new PROSACRobustLateration3DSolver(qualityScores);
-
-        // check correctness
-        assertEquals(PROSACRobustLateration3DSolver.DEFAULT_THRESHOLD, solver.getThreshold(), 0.0);
-        assertEquals(PROSACRobustLateration3DSolver.DEFAULT_COMPUTE_AND_KEEP_INLIERS,
-                solver.isComputeAndKeepInliersEnabled());
-        assertEquals(PROSACRobustLateration3DSolver.DEFAULT_COMPUTE_AND_KEEP_RESIDUALS,
-                solver.isComputeAndKeepResiduals());
-        assertEquals(RobustEstimatorMethod.PROSAC, solver.getMethod());
-        assertEquals(3, solver.getNumberOfDimensions());
-        assertEquals(4, solver.getMinRequiredPositionsAndDistances());
-        assertEquals(4, solver.getPreliminarySubsetSize());
-        assertNull(solver.getSpheres());
-        assertNull(solver.getListener());
-        assertNull(solver.getInitialPosition());
-        assertTrue(solver.isLinearSolverUsed());
-        assertFalse(solver.isHomogeneousLinearSolverUsed());
-        assertTrue(solver.isPreliminarySolutionRefined());
-        assertFalse(solver.isLocked());
-        assertEquals(RobustLaterationSolver.DEFAULT_PROGRESS_DELTA, solver.getProgressDelta(), 0.0);
-        assertEquals(RobustLaterationSolver.DEFAULT_CONFIDENCE, solver.getConfidence(), 0.0);
-        assertEquals(RobustLaterationSolver.DEFAULT_MAX_ITERATIONS, solver.getMaxIterations());
-        assertNull(solver.getInliersData());
-        assertEquals(RobustLaterationSolver.DEFAULT_REFINE_RESULT, solver.isResultRefined());
-        assertEquals(RobustLaterationSolver.DEFAULT_KEEP_COVARIANCE, solver.isCovarianceKept());
-        assertNull(solver.getPositions());
-        assertNull(solver.getDistances());
-        assertNull(solver.getDistanceStandardDeviations());
-        assertFalse(solver.isReady());
-        assertSame(qualityScores, solver.getQualityScores());
-        assertNull(solver.getCovariance());
-        assertNull(solver.getEstimatedPosition());
-
-        // force IllegalArgumentException
-        assertThrows(IllegalArgumentException.class, () -> new PROSACRobustLateration3DSolver((double[]) null));
-        assertThrows(IllegalArgumentException.class, () -> new PROSACRobustLateration3DSolver(new double[2]));
-
-        // constructor with quality scores and listener
-        solver = new PROSACRobustLateration3DSolver(qualityScores, this);
-
-        // check correctness
-        assertEquals(PROSACRobustLateration3DSolver.DEFAULT_THRESHOLD, solver.getThreshold(), 0.0);
-        assertEquals(PROSACRobustLateration3DSolver.DEFAULT_COMPUTE_AND_KEEP_INLIERS,
-                solver.isComputeAndKeepInliersEnabled());
-        assertEquals(PROSACRobustLateration3DSolver.DEFAULT_COMPUTE_AND_KEEP_RESIDUALS,
-                solver.isComputeAndKeepResiduals());
-        assertEquals(RobustEstimatorMethod.PROSAC, solver.getMethod());
-        assertEquals(3, solver.getNumberOfDimensions());
-        assertEquals(4, solver.getMinRequiredPositionsAndDistances());
-        assertEquals(4, solver.getPreliminarySubsetSize());
-        assertNull(solver.getSpheres());
-        assertSame(this, solver.getListener());
-        assertNull(solver.getInitialPosition());
-        assertTrue(solver.isLinearSolverUsed());
-        assertFalse(solver.isHomogeneousLinearSolverUsed());
-        assertTrue(solver.isPreliminarySolutionRefined());
-        assertFalse(solver.isLocked());
-        assertEquals(RobustLaterationSolver.DEFAULT_PROGRESS_DELTA, solver.getProgressDelta(), 0.0);
-        assertEquals(RobustLaterationSolver.DEFAULT_CONFIDENCE, solver.getConfidence(), 0.0);
-        assertEquals(RobustLaterationSolver.DEFAULT_MAX_ITERATIONS, solver.getMaxIterations());
-        assertNull(solver.getInliersData());
-        assertEquals(RobustLaterationSolver.DEFAULT_REFINE_RESULT, solver.isResultRefined());
-        assertEquals(RobustLaterationSolver.DEFAULT_KEEP_COVARIANCE, solver.isCovarianceKept());
-        assertNull(solver.getPositions());
-        assertNull(solver.getDistances());
-        assertNull(solver.getDistanceStandardDeviations());
-        assertFalse(solver.isReady());
-        assertSame(qualityScores, solver.getQualityScores());
-        assertNull(solver.getCovariance());
-        assertNull(solver.getEstimatedPosition());
-
-        // force IllegalArgumentException
-        assertThrows(IllegalArgumentException.class, () -> new PROSACRobustLateration3DSolver((double[]) null,
-                this));
-        assertThrows(IllegalArgumentException.class, () -> new PROSACRobustLateration3DSolver(new double[2],
-                this));
 
         // constructor with quality scores, positions and distances
         solver = new PROSACRobustLateration3DSolver(qualityScores, positions, distances);
@@ -624,6 +191,9 @@ class PROSACRobustLateration3DSolverTest implements RobustLaterationSolverListen
 
         // force IllegalArgumentException
         final var shortQualityScores = new double[1];
+        final var wrong = new double[5];
+        final var shortPositions = new Point3D[1];
+        final var shortDistances = new double[1];
         assertThrows(IllegalArgumentException.class, () -> new PROSACRobustLateration3DSolver(null,
                 positions, distances));
         assertThrows(IllegalArgumentException.class, () -> new PROSACRobustLateration3DSolver(qualityScores,
@@ -636,112 +206,6 @@ class PROSACRobustLateration3DSolverTest implements RobustLaterationSolverListen
                 positions, distances));
         assertThrows(IllegalArgumentException.class, () -> new PROSACRobustLateration3DSolver(qualityScores,
                 shortPositions, shortDistances));
-
-        // constructor with quality scores, positions and distances
-        solver = new PROSACRobustLateration3DSolver(qualityScores, positions, distances, standardDeviations);
-
-        // check correctness
-        assertEquals(PROSACRobustLateration3DSolver.DEFAULT_THRESHOLD, solver.getThreshold(), 0.0);
-        assertEquals(PROSACRobustLateration3DSolver.DEFAULT_COMPUTE_AND_KEEP_INLIERS,
-                solver.isComputeAndKeepInliersEnabled());
-        assertEquals(PROSACRobustLateration3DSolver.DEFAULT_COMPUTE_AND_KEEP_RESIDUALS,
-                solver.isComputeAndKeepResiduals());
-        assertEquals(RobustEstimatorMethod.PROSAC, solver.getMethod());
-        assertEquals(3, solver.getNumberOfDimensions());
-        assertEquals(4, solver.getMinRequiredPositionsAndDistances());
-        assertEquals(4, solver.getPreliminarySubsetSize());
-        assertNotNull(solver.getSpheres());
-        assertNull(solver.getListener());
-        assertNull(solver.getInitialPosition());
-        assertTrue(solver.isLinearSolverUsed());
-        assertFalse(solver.isHomogeneousLinearSolverUsed());
-        assertTrue(solver.isPreliminarySolutionRefined());
-        assertFalse(solver.isLocked());
-        assertEquals(RobustLaterationSolver.DEFAULT_PROGRESS_DELTA, solver.getProgressDelta(), 0.0);
-        assertEquals(RobustLaterationSolver.DEFAULT_CONFIDENCE, solver.getConfidence(), 0.0);
-        assertEquals(RobustLaterationSolver.DEFAULT_MAX_ITERATIONS, solver.getMaxIterations());
-        assertNull(solver.getInliersData());
-        assertEquals(RobustLaterationSolver.DEFAULT_REFINE_RESULT, solver.isResultRefined());
-        assertEquals(RobustLaterationSolver.DEFAULT_KEEP_COVARIANCE, solver.isCovarianceKept());
-        assertSame(solver.getPositions(), positions);
-        assertSame(solver.getDistances(), distances);
-        assertSame(standardDeviations, solver.getDistanceStandardDeviations());
-        assertTrue(solver.isReady());
-        assertSame(qualityScores, solver.getQualityScores());
-        assertNull(solver.getCovariance());
-        assertNull(solver.getEstimatedPosition());
-
-        // force IllegalArgumentException
-        assertThrows(IllegalArgumentException.class, () -> new PROSACRobustLateration3DSolver(null,
-                positions, distances, standardDeviations));
-        assertThrows(IllegalArgumentException.class, () -> new PROSACRobustLateration3DSolver(qualityScores,
-                null, distances, standardDeviations));
-        assertThrows(IllegalArgumentException.class, () -> new PROSACRobustLateration3DSolver(qualityScores,
-                positions, null, standardDeviations));
-        assertThrows(IllegalArgumentException.class, () -> new PROSACRobustLateration3DSolver(qualityScores,
-                positions, distances, (double[]) null));
-        assertThrows(IllegalArgumentException.class, () -> new PROSACRobustLateration3DSolver(qualityScores, positions,
-                wrong, standardDeviations));
-        assertThrows(IllegalArgumentException.class, () -> new PROSACRobustLateration3DSolver(qualityScores, positions,
-                distances, wrong));
-        assertThrows(IllegalArgumentException.class, () -> new PROSACRobustLateration3DSolver(shortQualityScores,
-                positions, distances, standardDeviations));
-        assertThrows(IllegalArgumentException.class, () -> new PROSACRobustLateration3DSolver(qualityScores,
-                shortPositions, shortDistances, standardDeviations));
-
-        // constructor with quality scores, positions, distances,
-        // standard deviations and listener
-        solver = new PROSACRobustLateration3DSolver(qualityScores, positions, distances, standardDeviations,
-                this);
-
-        // check correctness
-        assertEquals(PROSACRobustLateration3DSolver.DEFAULT_THRESHOLD, solver.getThreshold(), 0.0);
-        assertEquals(PROSACRobustLateration3DSolver.DEFAULT_COMPUTE_AND_KEEP_INLIERS,
-                solver.isComputeAndKeepInliersEnabled());
-        assertEquals(PROSACRobustLateration3DSolver.DEFAULT_COMPUTE_AND_KEEP_RESIDUALS,
-                solver.isComputeAndKeepResiduals());
-        assertEquals(RobustEstimatorMethod.PROSAC, solver.getMethod());
-        assertEquals(3, solver.getNumberOfDimensions());
-        assertEquals(4, solver.getMinRequiredPositionsAndDistances());
-        assertEquals(4, solver.getPreliminarySubsetSize());
-        assertNotNull(solver.getSpheres());
-        assertSame(this, solver.getListener());
-        assertNull(solver.getInitialPosition());
-        assertTrue(solver.isLinearSolverUsed());
-        assertFalse(solver.isHomogeneousLinearSolverUsed());
-        assertTrue(solver.isPreliminarySolutionRefined());
-        assertFalse(solver.isLocked());
-        assertEquals(RobustLaterationSolver.DEFAULT_PROGRESS_DELTA, solver.getProgressDelta(), 0.0);
-        assertEquals(RobustLaterationSolver.DEFAULT_CONFIDENCE, solver.getConfidence(), 0.0);
-        assertEquals(RobustLaterationSolver.DEFAULT_MAX_ITERATIONS, solver.getMaxIterations());
-        assertNull(solver.getInliersData());
-        assertEquals(RobustLaterationSolver.DEFAULT_REFINE_RESULT, solver.isResultRefined());
-        assertEquals(RobustLaterationSolver.DEFAULT_KEEP_COVARIANCE, solver.isCovarianceKept());
-        assertSame(positions, solver.getPositions());
-        assertSame(distances, solver.getDistances());
-        assertSame(standardDeviations, solver.getDistanceStandardDeviations());
-        assertTrue(solver.isReady());
-        assertSame(qualityScores, solver.getQualityScores());
-        assertNull(solver.getCovariance());
-        assertNull(solver.getEstimatedPosition());
-
-        // force IllegalArgumentException
-        assertThrows(IllegalArgumentException.class, () -> new PROSACRobustLateration3DSolver(null,
-                positions, distances, standardDeviations, this));
-        assertThrows(IllegalArgumentException.class, () -> new PROSACRobustLateration3DSolver(qualityScores,
-                null, distances, standardDeviations, this));
-        assertThrows(IllegalArgumentException.class, () -> new PROSACRobustLateration3DSolver(qualityScores,
-                positions, null, standardDeviations, this));
-        assertThrows(IllegalArgumentException.class, () -> new PROSACRobustLateration3DSolver(qualityScores,
-                positions, distances, null, this));
-        assertThrows(IllegalArgumentException.class, () -> new PROSACRobustLateration3DSolver(qualityScores,
-                positions, wrong, standardDeviations, this));
-        assertThrows(IllegalArgumentException.class, () -> new PROSACRobustLateration3DSolver(qualityScores,
-                positions, distances, wrong, this));
-        assertThrows(IllegalArgumentException.class, () -> new PROSACRobustLateration3DSolver(shortQualityScores,
-                positions, distances, standardDeviations, this));
-        assertThrows(IllegalArgumentException.class, () -> new PROSACRobustLateration3DSolver(qualityScores,
-                shortPositions, shortDistances, standardDeviations, this));
 
         // constructor with quality scores, positions, distances
         // and listener
@@ -791,190 +255,6 @@ class PROSACRobustLateration3DSolverTest implements RobustLaterationSolverListen
                 positions, distances, this));
         assertThrows(IllegalArgumentException.class, () -> new PROSACRobustLateration3DSolver(qualityScores,
                 shortPositions, shortDistances, this));
-
-        // constructor with quality scores and spheres
-        solver = new PROSACRobustLateration3DSolver(qualityScores, spheres);
-
-        // check correctness
-        assertEquals(PROSACRobustLateration3DSolver.DEFAULT_THRESHOLD, solver.getThreshold(), 0.0);
-        assertEquals(PROSACRobustLateration3DSolver.DEFAULT_COMPUTE_AND_KEEP_INLIERS,
-                solver.isComputeAndKeepInliersEnabled());
-        assertEquals(PROSACRobustLateration3DSolver.DEFAULT_COMPUTE_AND_KEEP_RESIDUALS,
-                solver.isComputeAndKeepResiduals());
-        assertEquals(RobustEstimatorMethod.PROSAC, solver.getMethod());
-        assertEquals(3, solver.getNumberOfDimensions());
-        assertEquals(4, solver.getMinRequiredPositionsAndDistances());
-        assertEquals(4, solver.getPreliminarySubsetSize());
-        assertNotNull(solver.getSpheres());
-        assertNull(solver.getListener());
-        assertNull(solver.getInitialPosition());
-        assertTrue(solver.isLinearSolverUsed());
-        assertFalse(solver.isHomogeneousLinearSolverUsed());
-        assertTrue(solver.isPreliminarySolutionRefined());
-        assertFalse(solver.isLocked());
-        assertEquals(RobustLaterationSolver.DEFAULT_PROGRESS_DELTA, solver.getProgressDelta(), 0.0);
-        assertEquals(RobustLaterationSolver.DEFAULT_CONFIDENCE, solver.getConfidence(), 0.0);
-        assertEquals(RobustLaterationSolver.DEFAULT_MAX_ITERATIONS, solver.getMaxIterations());
-        assertNull(solver.getInliersData());
-        assertEquals(RobustLaterationSolver.DEFAULT_REFINE_RESULT, solver.isResultRefined());
-        assertEquals(RobustLaterationSolver.DEFAULT_KEEP_COVARIANCE, solver.isCovarianceKept());
-        assertNotNull(solver.getPositions());
-        assertNotNull(solver.getDistances());
-        assertNull(solver.getDistanceStandardDeviations());
-        assertTrue(solver.isReady());
-        assertSame(qualityScores, solver.getQualityScores());
-        assertNull(solver.getCovariance());
-        assertNull(solver.getEstimatedPosition());
-
-        // force IllegalArgumentException
-        assertThrows(IllegalArgumentException.class, () -> new PROSACRobustLateration3DSolver(null,
-                spheres));
-        assertThrows(IllegalArgumentException.class, () -> new PROSACRobustLateration3DSolver(qualityScores,
-                (Sphere[]) null));
-        assertThrows(IllegalArgumentException.class, () -> new PROSACRobustLateration3DSolver(shortQualityScores,
-                spheres));
-        assertThrows(IllegalArgumentException.class, () -> new PROSACRobustLateration3DSolver(qualityScores,
-                shortSpheres));
-
-        // constructor with quality scores, circles and standard deviations
-        solver = new PROSACRobustLateration3DSolver(qualityScores, spheres, standardDeviations);
-
-        // check correctness
-        assertEquals(PROSACRobustLateration3DSolver.DEFAULT_THRESHOLD, solver.getThreshold(), 0.0);
-        assertEquals(PROSACRobustLateration3DSolver.DEFAULT_COMPUTE_AND_KEEP_INLIERS,
-                solver.isComputeAndKeepInliersEnabled());
-        assertEquals(PROSACRobustLateration3DSolver.DEFAULT_COMPUTE_AND_KEEP_RESIDUALS,
-                solver.isComputeAndKeepResiduals());
-        assertEquals(RobustEstimatorMethod.PROSAC, solver.getMethod());
-        assertEquals(3, solver.getNumberOfDimensions());
-        assertEquals(4, solver.getMinRequiredPositionsAndDistances());
-        assertEquals(4, solver.getPreliminarySubsetSize());
-        assertNotNull(solver.getSpheres());
-        assertNull(solver.getListener());
-        assertNull(solver.getInitialPosition());
-        assertTrue(solver.isLinearSolverUsed());
-        assertFalse(solver.isHomogeneousLinearSolverUsed());
-        assertTrue(solver.isPreliminarySolutionRefined());
-        assertFalse(solver.isLocked());
-        assertEquals(RobustLaterationSolver.DEFAULT_PROGRESS_DELTA, solver.getProgressDelta(), 0.0);
-        assertEquals(RobustLaterationSolver.DEFAULT_CONFIDENCE, solver.getConfidence(), 0.0);
-        assertEquals(RobustLaterationSolver.DEFAULT_MAX_ITERATIONS, solver.getMaxIterations());
-        assertNull(solver.getInliersData());
-        assertEquals(RobustLaterationSolver.DEFAULT_REFINE_RESULT, solver.isResultRefined());
-        assertEquals(RobustLaterationSolver.DEFAULT_KEEP_COVARIANCE, solver.isCovarianceKept());
-        assertNotNull(solver.getPositions());
-        assertNotNull(solver.getDistances());
-        assertSame(standardDeviations, solver.getDistanceStandardDeviations());
-        assertTrue(solver.isReady());
-        assertSame(qualityScores, solver.getQualityScores());
-        assertNull(solver.getCovariance());
-        assertNull(solver.getEstimatedPosition());
-
-        // force IllegalArgumentException
-        assertThrows(IllegalArgumentException.class, () -> new PROSACRobustLateration3DSolver(null, spheres,
-                standardDeviations));
-        assertThrows(IllegalArgumentException.class, () -> new PROSACRobustLateration3DSolver(qualityScores,
-                (Sphere[]) null, standardDeviations));
-        assertThrows(IllegalArgumentException.class, () -> new PROSACRobustLateration3DSolver(qualityScores, spheres,
-                (double[]) null));
-        assertThrows(IllegalArgumentException.class, () -> new PROSACRobustLateration3DSolver(shortQualityScores,
-                spheres, standardDeviations));
-        assertThrows(IllegalArgumentException.class, () -> new PROSACRobustLateration3DSolver(qualityScores,
-                shortSpheres, standardDeviations));
-        assertThrows(IllegalArgumentException.class, () -> new PROSACRobustLateration3DSolver(qualityScores, spheres,
-                wrong));
-
-        // constructor with quality scores, circles and listener
-        solver = new PROSACRobustLateration3DSolver(qualityScores, spheres, this);
-
-        // check correctness
-        assertEquals(PROSACRobustLateration3DSolver.DEFAULT_THRESHOLD, solver.getThreshold(), 0.0);
-        assertEquals(PROSACRobustLateration3DSolver.DEFAULT_COMPUTE_AND_KEEP_INLIERS,
-                solver.isComputeAndKeepInliersEnabled());
-        assertEquals(PROSACRobustLateration3DSolver.DEFAULT_COMPUTE_AND_KEEP_RESIDUALS,
-                solver.isComputeAndKeepResiduals());
-        assertEquals(RobustEstimatorMethod.PROSAC, solver.getMethod());
-        assertEquals(3, solver.getNumberOfDimensions());
-        assertEquals(4, solver.getMinRequiredPositionsAndDistances());
-        assertEquals(4, solver.getPreliminarySubsetSize());
-        assertNotNull(solver.getSpheres());
-        assertSame(this, solver.getListener());
-        assertNull(solver.getInitialPosition());
-        assertTrue(solver.isLinearSolverUsed());
-        assertFalse(solver.isHomogeneousLinearSolverUsed());
-        assertTrue(solver.isPreliminarySolutionRefined());
-        assertFalse(solver.isLocked());
-        assertEquals(RobustLaterationSolver.DEFAULT_PROGRESS_DELTA, solver.getProgressDelta(), 0.0);
-        assertEquals(RobustLaterationSolver.DEFAULT_CONFIDENCE, solver.getConfidence(), 0.0);
-        assertEquals(RobustLaterationSolver.DEFAULT_MAX_ITERATIONS, solver.getMaxIterations());
-        assertNull(solver.getInliersData());
-        assertEquals(RobustLaterationSolver.DEFAULT_REFINE_RESULT, solver.isResultRefined());
-        assertEquals(RobustLaterationSolver.DEFAULT_KEEP_COVARIANCE, solver.isCovarianceKept());
-        assertNotNull(solver.getPositions());
-        assertNotNull(solver.getDistances());
-        assertNull(solver.getDistanceStandardDeviations());
-        assertTrue(solver.isReady());
-        assertSame(qualityScores, solver.getQualityScores());
-        assertNull(solver.getCovariance());
-        assertNull(solver.getEstimatedPosition());
-
-        // force IllegalArgumentException
-        assertThrows(IllegalArgumentException.class, () -> new PROSACRobustLateration3DSolver(null, spheres,
-                this));
-        assertThrows(IllegalArgumentException.class, () -> new PROSACRobustLateration3DSolver(qualityScores,
-                null, this));
-        assertThrows(IllegalArgumentException.class, () -> new PROSACRobustLateration3DSolver(shortQualityScores,
-                spheres, this));
-        assertThrows(IllegalArgumentException.class, () -> new PROSACRobustLateration3DSolver(qualityScores,
-                shortSpheres, this));
-
-        // constructor with quality scores, spheres, standard deviations and listener
-        solver = new PROSACRobustLateration3DSolver(qualityScores, spheres, standardDeviations, this);
-
-        // check correctness
-        assertEquals(PROSACRobustLateration3DSolver.DEFAULT_THRESHOLD, solver.getThreshold(), 0.0);
-        assertEquals(PROSACRobustLateration3DSolver.DEFAULT_COMPUTE_AND_KEEP_INLIERS,
-                solver.isComputeAndKeepInliersEnabled());
-        assertEquals(PROSACRobustLateration3DSolver.DEFAULT_COMPUTE_AND_KEEP_RESIDUALS,
-                solver.isComputeAndKeepResiduals());
-        assertEquals(RobustEstimatorMethod.PROSAC, solver.getMethod());
-        assertEquals(3, solver.getNumberOfDimensions());
-        assertEquals(4, solver.getMinRequiredPositionsAndDistances());
-        assertEquals(4, solver.getPreliminarySubsetSize());
-        assertNotNull(solver.getSpheres());
-        assertSame(this, solver.getListener());
-        assertNull(solver.getInitialPosition());
-        assertTrue(solver.isLinearSolverUsed());
-        assertFalse(solver.isHomogeneousLinearSolverUsed());
-        assertTrue(solver.isPreliminarySolutionRefined());
-        assertFalse(solver.isLocked());
-        assertEquals(RobustLaterationSolver.DEFAULT_PROGRESS_DELTA, solver.getProgressDelta(), 0.0);
-        assertEquals(RobustLaterationSolver.DEFAULT_CONFIDENCE, solver.getConfidence(), 0.0);
-        assertEquals(RobustLaterationSolver.DEFAULT_MAX_ITERATIONS, solver.getMaxIterations());
-        assertNull(solver.getInliersData());
-        assertEquals(RobustLaterationSolver.DEFAULT_REFINE_RESULT, solver.isResultRefined());
-        assertEquals(RobustLaterationSolver.DEFAULT_KEEP_COVARIANCE, solver.isCovarianceKept());
-        assertNotNull(solver.getPositions());
-        assertNotNull(solver.getDistances());
-        assertSame(standardDeviations, solver.getDistanceStandardDeviations());
-        assertTrue(solver.isReady());
-        assertSame(qualityScores, solver.getQualityScores());
-        assertNull(solver.getCovariance());
-        assertNull(solver.getEstimatedPosition());
-
-        // force IllegalArgumentException
-        assertThrows(IllegalArgumentException.class, () -> new PROSACRobustLateration3DSolver(null,
-                spheres, standardDeviations, this));
-        assertThrows(IllegalArgumentException.class, () -> new PROSACRobustLateration3DSolver(qualityScores,
-                (Sphere[]) null, standardDeviations, this));
-        assertThrows(IllegalArgumentException.class, () -> new PROSACRobustLateration3DSolver(qualityScores,
-                spheres, null, this));
-        assertThrows(IllegalArgumentException.class, () -> new PROSACRobustLateration3DSolver(shortQualityScores,
-                spheres, standardDeviations, this));
-        assertThrows(IllegalArgumentException.class, () -> new PROSACRobustLateration3DSolver(qualityScores,
-                shortSpheres, standardDeviations, this));
-        assertThrows(IllegalArgumentException.class, () -> new PROSACRobustLateration3DSolver(qualityScores, spheres,
-                wrong, this));
     }
 
     @Test
@@ -1311,6 +591,22 @@ class PROSACRobustLateration3DSolverTest implements RobustLaterationSolverListen
 
         // check
         assertSame(qualityScores, solver.getQualityScores());
+
+        // force IllegalArgumentException
+        assertThrows(IllegalArgumentException.class, () -> solver.setQualityScores(null));
+        assertThrows(IllegalArgumentException.class, () -> solver.setQualityScores(new double[1]));
+
+        // the solver is only ready when there is one quality score per sample
+        final var ready = new PROSACRobustLateration3DSolver();
+        ready.setPositionsAndDistances(new Point3D[]{
+                new InhomogeneousPoint3D(), new InhomogeneousPoint3D(), new InhomogeneousPoint3D(),
+                new InhomogeneousPoint3D()
+        }, new double[4]);
+        assertFalse(ready.isReady());
+        ready.setQualityScores(new double[5]);
+        assertFalse(ready.isReady());
+        ready.setQualityScores(qualityScores);
+        assertTrue(ready.isReady());
     }
 
     @Test
@@ -1449,7 +745,9 @@ class PROSACRobustLateration3DSolverTest implements RobustLaterationSolverListen
                 spheres[i] = new Sphere(center, radius);
             }
 
-            var solver = new PROSACRobustLateration3DSolver(qualityScores, spheres, this);
+            var solver = new PROSACRobustLateration3DSolver(this);
+            solver.setQualityScores(qualityScores);
+            solver.setSpheres(spheres);
             solver.setResultRefined(false);
             solver.setComputeAndKeepInliersEnabled(false);
             solver.setComputeAndKeepResidualsEnabled(false);
@@ -1528,7 +826,9 @@ class PROSACRobustLateration3DSolverTest implements RobustLaterationSolverListen
                 spheres[i] = new Sphere(center, radius);
             }
 
-            var solver = new PROSACRobustLateration3DSolver(qualityScores, spheres, this);
+            var solver = new PROSACRobustLateration3DSolver(this);
+            solver.setQualityScores(qualityScores);
+            solver.setSpheres(spheres);
             solver.setResultRefined(false);
             solver.setComputeAndKeepInliersEnabled(false);
             solver.setComputeAndKeepResidualsEnabled(true);
@@ -1608,7 +908,9 @@ class PROSACRobustLateration3DSolverTest implements RobustLaterationSolverListen
                 spheres[i] = new Sphere(center, radius);
             }
 
-            var solver = new PROSACRobustLateration3DSolver(qualityScores, spheres, this);
+            var solver = new PROSACRobustLateration3DSolver(this);
+            solver.setQualityScores(qualityScores);
+            solver.setSpheres(spheres);
             solver.setResultRefined(false);
             solver.setComputeAndKeepInliersEnabled(true);
             solver.setComputeAndKeepResidualsEnabled(false);
@@ -1688,7 +990,9 @@ class PROSACRobustLateration3DSolverTest implements RobustLaterationSolverListen
                 spheres[i] = new Sphere(center, radius);
             }
 
-            var solver = new PROSACRobustLateration3DSolver(qualityScores, spheres, this);
+            var solver = new PROSACRobustLateration3DSolver(this);
+            solver.setQualityScores(qualityScores);
+            solver.setSpheres(spheres);
             solver.setResultRefined(false);
             solver.setComputeAndKeepInliersEnabled(true);
             solver.setComputeAndKeepResidualsEnabled(true);
@@ -1767,7 +1071,9 @@ class PROSACRobustLateration3DSolverTest implements RobustLaterationSolverListen
                 spheres[i] = new Sphere(center, radius);
             }
 
-            var solver = new PROSACRobustLateration3DSolver(qualityScores, spheres, this);
+            var solver = new PROSACRobustLateration3DSolver(this);
+            solver.setQualityScores(qualityScores);
+            solver.setSpheres(spheres);
             solver.setResultRefined(true);
             solver.setComputeAndKeepInliersEnabled(false);
             solver.setComputeAndKeepResidualsEnabled(false);
@@ -1847,7 +1153,9 @@ class PROSACRobustLateration3DSolverTest implements RobustLaterationSolverListen
                 spheres[i] = new Sphere(center, radius);
             }
 
-            var solver = new PROSACRobustLateration3DSolver(qualityScores, spheres, this);
+            var solver = new PROSACRobustLateration3DSolver(this);
+            solver.setQualityScores(qualityScores);
+            solver.setSpheres(spheres);
             solver.setResultRefined(true);
             solver.setComputeAndKeepInliersEnabled(false);
             solver.setComputeAndKeepResidualsEnabled(true);
@@ -1927,7 +1235,9 @@ class PROSACRobustLateration3DSolverTest implements RobustLaterationSolverListen
                 spheres[i] = new Sphere(center, radius);
             }
 
-            var solver = new PROSACRobustLateration3DSolver(qualityScores, spheres, this);
+            var solver = new PROSACRobustLateration3DSolver(this);
+            solver.setQualityScores(qualityScores);
+            solver.setSpheres(spheres);
             solver.setResultRefined(true);
             solver.setComputeAndKeepInliersEnabled(true);
             solver.setComputeAndKeepResidualsEnabled(true);
@@ -2008,7 +1318,9 @@ class PROSACRobustLateration3DSolverTest implements RobustLaterationSolverListen
                 spheres[i] = new Sphere(center, radius);
             }
 
-            var solver = new PROSACRobustLateration3DSolver(qualityScores, spheres, this);
+            var solver = new PROSACRobustLateration3DSolver(this);
+            solver.setQualityScores(qualityScores);
+            solver.setSpheres(spheres);
             solver.setResultRefined(true);
             solver.setComputeAndKeepInliersEnabled(true);
             solver.setComputeAndKeepResidualsEnabled(true);
@@ -2097,7 +1409,9 @@ class PROSACRobustLateration3DSolverTest implements RobustLaterationSolverListen
                 spheres[i] = new Sphere(center, radius);
             }
 
-            var solver = new PROSACRobustLateration3DSolver(qualityScores, spheres, standardDeviations, this);
+            var solver = new PROSACRobustLateration3DSolver(this);
+            solver.setQualityScores(qualityScores);
+            solver.setSpheresAndStandardDeviations(spheres, standardDeviations);
             solver.setResultRefined(true);
             solver.setComputeAndKeepInliersEnabled(true);
             solver.setComputeAndKeepResidualsEnabled(true);
@@ -2178,7 +1492,9 @@ class PROSACRobustLateration3DSolverTest implements RobustLaterationSolverListen
                 spheres[i] = new Sphere(center, radius);
             }
 
-            var solver = new PROSACRobustLateration3DSolver(qualityScores, spheres, this);
+            var solver = new PROSACRobustLateration3DSolver(this);
+            solver.setQualityScores(qualityScores);
+            solver.setSpheres(spheres);
             solver.setResultRefined(true);
             solver.setComputeAndKeepInliersEnabled(true);
             solver.setComputeAndKeepResidualsEnabled(true);
@@ -2259,7 +1575,9 @@ class PROSACRobustLateration3DSolverTest implements RobustLaterationSolverListen
                 spheres[i] = new Sphere(center, radius);
             }
 
-            var solver = new PROSACRobustLateration3DSolver(qualityScores, spheres, this);
+            var solver = new PROSACRobustLateration3DSolver(this);
+            solver.setQualityScores(qualityScores);
+            solver.setSpheres(spheres);
             solver.setResultRefined(true);
             solver.setComputeAndKeepInliersEnabled(true);
             solver.setComputeAndKeepResidualsEnabled(true);
@@ -2341,7 +1659,9 @@ class PROSACRobustLateration3DSolverTest implements RobustLaterationSolverListen
                 spheres[i] = new Sphere(center, radius);
             }
 
-            var solver = new PROSACRobustLateration3DSolver(qualityScores, spheres, this);
+            var solver = new PROSACRobustLateration3DSolver(this);
+            solver.setQualityScores(qualityScores);
+            solver.setSpheres(spheres);
             solver.setResultRefined(true);
             solver.setComputeAndKeepInliersEnabled(true);
             solver.setComputeAndKeepResidualsEnabled(true);
@@ -2423,7 +1743,9 @@ class PROSACRobustLateration3DSolverTest implements RobustLaterationSolverListen
                 spheres[i] = new Sphere(center, radius);
             }
 
-            var solver = new PROSACRobustLateration3DSolver(qualityScores, spheres, this);
+            var solver = new PROSACRobustLateration3DSolver(this);
+            solver.setQualityScores(qualityScores);
+            solver.setSpheres(spheres);
             solver.setResultRefined(true);
             solver.setComputeAndKeepInliersEnabled(true);
             solver.setComputeAndKeepResidualsEnabled(true);
@@ -2505,7 +1827,9 @@ class PROSACRobustLateration3DSolverTest implements RobustLaterationSolverListen
                 spheres[i] = new Sphere(center, radius);
             }
 
-            var solver = new PROSACRobustLateration3DSolver(qualityScores, spheres, this);
+            var solver = new PROSACRobustLateration3DSolver(this);
+            solver.setQualityScores(qualityScores);
+            solver.setSpheres(spheres);
             solver.setResultRefined(true);
             solver.setComputeAndKeepInliersEnabled(true);
             solver.setComputeAndKeepResidualsEnabled(true);
@@ -2587,7 +1911,9 @@ class PROSACRobustLateration3DSolverTest implements RobustLaterationSolverListen
                 spheres[i] = new Sphere(center, radius);
             }
 
-            var solver = new PROSACRobustLateration3DSolver(qualityScores, spheres, this);
+            var solver = new PROSACRobustLateration3DSolver(this);
+            solver.setQualityScores(qualityScores);
+            solver.setSpheres(spheres);
             solver.setResultRefined(true);
             solver.setComputeAndKeepInliersEnabled(true);
             solver.setComputeAndKeepResidualsEnabled(true);
@@ -2669,7 +1995,9 @@ class PROSACRobustLateration3DSolverTest implements RobustLaterationSolverListen
                 spheres[i] = new Sphere(center, radius);
             }
 
-            var solver = new PROSACRobustLateration3DSolver(qualityScores, spheres, this);
+            var solver = new PROSACRobustLateration3DSolver(this);
+            solver.setQualityScores(qualityScores);
+            solver.setSpheres(spheres);
             solver.setResultRefined(true);
             solver.setComputeAndKeepInliersEnabled(true);
             solver.setComputeAndKeepResidualsEnabled(true);
@@ -2751,7 +2079,9 @@ class PROSACRobustLateration3DSolverTest implements RobustLaterationSolverListen
                 spheres[i] = new Sphere(center, radius);
             }
 
-            var solver = new PROSACRobustLateration3DSolver(qualityScores, spheres, this);
+            var solver = new PROSACRobustLateration3DSolver(this);
+            solver.setQualityScores(qualityScores);
+            solver.setSpheres(spheres);
             solver.setResultRefined(false);
             solver.setComputeAndKeepInliersEnabled(false);
             solver.setComputeAndKeepResidualsEnabled(false);

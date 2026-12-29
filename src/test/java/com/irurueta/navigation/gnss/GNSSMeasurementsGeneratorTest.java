@@ -115,8 +115,14 @@ class GNSSMeasurementsGeneratorTest {
             final var userVy = userVelocity.getVy();
             final var userVz = userVelocity.getVz();
 
-            final var satellitePositionAndVelocity = new ECEFPositionAndVelocity(satellitePosition, satelliteVelocity);
-            final var userPositionAndVelocity = new ECEFPositionAndVelocity(userPosition, userVelocity);
+            final var satellitePositionAndVelocity = ECEFPositionAndVelocity.builder()
+                    .position(satellitePosition)
+                    .velocity(satelliteVelocity)
+                    .build();
+            final var userPositionAndVelocity = ECEFPositionAndVelocity.builder()
+                    .position(userPosition)
+                    .velocity(userVelocity)
+                    .build();
 
             final var config = generateConfig();
 
@@ -211,7 +217,10 @@ class GNSSMeasurementsGeneratorTest {
         final var userVy = userVelocity.getVy();
         final var userVz = userVelocity.getVz();
 
-        final var userPositionAndVelocity = new ECEFPositionAndVelocity(userPosition, userVelocity);
+        final var userPositionAndVelocity = ECEFPositionAndVelocity.builder()
+                .position(userPosition)
+                .velocity(userVelocity)
+                .build();
 
         final var config = generateConfig();
 
@@ -228,7 +237,10 @@ class GNSSMeasurementsGeneratorTest {
                     randomizer.nextDouble(MIN_SAT_VELOCITY_VALUE, MAX_SAT_VELOCITY_VALUE),
                     randomizer.nextDouble(MIN_SAT_VELOCITY_VALUE, MAX_SAT_VELOCITY_VALUE));
 
-            final var satellitePositionAndVelocity = new ECEFPositionAndVelocity(satellitePosition, satelliteVelocity);
+            final var satellitePositionAndVelocity = ECEFPositionAndVelocity.builder()
+                    .position(satellitePosition)
+                    .velocity(satelliteVelocity)
+                    .build();
 
             final var bias = GNSSBiasesGenerator.generateBias(satellitePosition, userPosition, config, random);
 
@@ -316,11 +328,13 @@ class GNSSMeasurementsGeneratorTest {
         final var initialReceiverClockOffset = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
         final var initialReceiverClockDrift = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
 
-        return new GNSSConfig(epochInterval, initialEstimatedEcefPositionX, initialEstimatedEcefPositionY,
+        final var config = new GNSSConfig();
+        config.setValues(epochInterval, initialEstimatedEcefPositionX, initialEstimatedEcefPositionY,
                 initialEstimatedEcefPositionZ, numberOfSatellites, orbitalRadiusOfSatellites,
                 satellitesInclinationDegrees, constellationLongitudeOffsetDegrees, constellationTimingOffset,
                 maskAngleDegrees, sisErrorSD, zenithIonosphereErrorSD, zenithTroposphereErrorSD, codeTrackingErrorSD,
                 rangeRateTrackingErrorSD, initialReceiverClockOffset, initialReceiverClockDrift);
+        return config;
     }
 
     private static GNSSMeasurement generate(
@@ -376,7 +390,11 @@ class GNSSMeasurementsGeneratorTest {
             final var pseudoRangeRate = rangeRate + config.getInitialReceiverClockDrift()
                     + config.getRangeRateTrackingErrorSD() * random.nextGaussian();
 
-            return new GNSSMeasurement(pseudoRange, pseudoRangeRate, satPosAndVel);
+            return GNSSMeasurement.builder()
+                    .pseudoRange(pseudoRange)
+                    .pseudoRate(pseudoRangeRate)
+                    .positionAndVelocity(satPosAndVel)
+                    .build();
         } else {
             return null;
         }

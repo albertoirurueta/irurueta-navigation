@@ -30,6 +30,7 @@ import com.irurueta.units.SpeedUnit;
 
 import java.io.Serializable;
 import java.util.Objects;
+import java.util.function.Consumer;
 
 /**
  * Contains GNSS state estimation, which contains user
@@ -111,132 +112,6 @@ public class GNSSEstimation implements Serializable, Cloneable {
                           final double clockOffset, final double clockDrift) {
         setPositionCoordinates(x, y, z);
         setVelocityCoordinates(vx, vy, vz);
-        setClockOffset(clockOffset);
-        setClockDrift(clockDrift);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param x           x coordinate of estimated ECEF user position.
-     * @param y           y coordinate of estimated ECEF user position.
-     * @param z           z coordinate of estimated ECEF user position.
-     * @param vx          x coordinate of estimated ECEF user velocity.
-     * @param vy          y coordinate of estimated ECEF user velocity.
-     * @param vz          z coordinate of estimated ECEF user velocity.
-     * @param clockOffset estimated receiver clock offset.
-     * @param clockDrift  estimated receiver clock drift.
-     */
-    public GNSSEstimation(final Distance x, final Distance y, final Distance z,
-                          final Speed vx, final Speed vy, final Speed vz,
-                          final Distance clockOffset, final Speed clockDrift) {
-        setPositionCoordinates(x, y, z);
-        setVelocityCoordinates(vx, vy, vz);
-        setClockOffset(clockOffset);
-        setClockDrift(clockDrift);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param position    estimated ECEF user position.
-     * @param vx          x coordinate of estimated ECEF user velocity
-     *                    expressed in meters per second (m/s).
-     * @param vy          y coordinate of estimated ECEF user velocity
-     *                    expressed in meters per second (m/s).
-     * @param vz          z coordinate of estimated ECEF user velocity
-     *                    expressed in meters per second (m/s).
-     * @param clockOffset estimated receiver clock offset expressed in
-     *                    meters (m).
-     * @param clockDrift  estimated receiver clock drift expressed in
-     *                    meters per second (m/s).
-     */
-    public GNSSEstimation(final Point3D position, final double vx, final double vy, final double vz,
-                          final double clockOffset, final double clockDrift) {
-        setPosition(position);
-        setVelocityCoordinates(vx, vy, vz);
-        setClockOffset(clockOffset);
-        setClockDrift(clockDrift);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param position    estimated ECEF user position.
-     * @param vx          x coordinate of estimated ECEF user velocity.
-     * @param vy          y coordinate of estimated ECEF user velocity.
-     * @param vz          z coordinate of estimated ECEF user velocity.
-     * @param clockOffset estimated receiver clock offset.
-     * @param clockDrift  estimated receiver clock drift.
-     *                    8
-     */
-    public GNSSEstimation(final Point3D position, final Speed vx, final Speed vy, final Speed vz,
-                          final Distance clockOffset, final Speed clockDrift) {
-        setPosition(position);
-        setVelocityCoordinates(vx, vy, vz);
-        setClockOffset(clockOffset);
-        setClockDrift(clockDrift);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param position    estimated ECEF user position.
-     * @param velocity    estimated ECEF user velocity.
-     * @param clockOffset estimated receiver clock offset expressed in meters (m).
-     * @param clockDrift  estimated receiver clock drift expressed in meters per
-     *                    second (m/s).
-     */
-    public GNSSEstimation(final ECEFPosition position, final ECEFVelocity velocity,
-                          final double clockOffset, final double clockDrift) {
-        setEcefPosition(position);
-        setEcefVelocity(velocity);
-        setClockOffset(clockOffset);
-        setClockDrift(clockDrift);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param position    estimated ECEF user position.
-     * @param velocity    estimated ECEF user velocity.
-     * @param clockOffset estimated receiver clock offset.
-     * @param clockDrift  estimated receiver clock drift.
-     */
-    public GNSSEstimation(final ECEFPosition position, final ECEFVelocity velocity, final Distance clockOffset,
-                          final Speed clockDrift) {
-        setEcefPosition(position);
-        setEcefVelocity(velocity);
-        setClockOffset(clockOffset);
-        setClockDrift(clockDrift);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param positionAndVelocity estimated ECEF user position and velocity.
-     * @param clockOffset         estimated receiver clock offset expressed in
-     *                            meters (m).
-     * @param clockDrift          estimated receiver clock drift expressed in
-     *                            meters per second (m/s).
-     */
-    public GNSSEstimation(final ECEFPositionAndVelocity positionAndVelocity, final double clockOffset,
-                          final double clockDrift) {
-        setPositionAndVelocity(positionAndVelocity);
-        setClockOffset(clockOffset);
-        setClockDrift(clockDrift);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param positionAndVelocity estimated ECEF user position and velocity.
-     * @param clockOffset         estimated receiver clock offset.
-     * @param clockDrift          estimated receiver clock drift.
-     */
-    public GNSSEstimation(final ECEFPositionAndVelocity positionAndVelocity, final Distance clockOffset,
-                          final Speed clockDrift) {
-        setPositionAndVelocity(positionAndVelocity);
         setClockOffset(clockOffset);
         setClockDrift(clockDrift);
     }
@@ -1012,6 +887,15 @@ public class GNSSEstimation implements Serializable, Cloneable {
     }
 
     /**
+     * Creates a builder of {@link GNSSEstimation} instances.
+     *
+     * @return a new builder.
+     */
+    public static Builder builder() {
+        return new Builder();
+    }
+
+    /**
      * Makes a copy of this instance.
      *
      * @return a copy of this instance.
@@ -1041,5 +925,212 @@ public class GNSSEstimation implements Serializable, Cloneable {
 
         output.clockOffset = clockOffset;
         output.clockDrift = clockDrift;
+    }
+
+    /**
+     * Builder of {@link GNSSEstimation} instances.
+     * <p>
+     * Builder methods only store the provided values, and {@link #build()} creates a new instance and calls its setters
+     * in a fixed order, so the order of the calls to the builder is irrelevant. When the same value is provided more
+     * than once, the last call wins. The values are read when {@link #build()} is called.
+     */
+    public static final class Builder {
+
+        /**
+         * Sets the position, or null if not provided.
+         */
+        private Consumer<GNSSEstimation> position;
+
+        /**
+         * Sets the velocity, or null if not provided.
+         */
+        private Consumer<GNSSEstimation> velocity;
+
+        /**
+         * Sets the clock offset, or null if not provided.
+         */
+        private Consumer<GNSSEstimation> clockOffset;
+
+        /**
+         * Sets the clock drift, or null if not provided.
+         */
+        private Consumer<GNSSEstimation> clockDrift;
+
+        /**
+         * Constructor.
+         */
+        private Builder() {
+        }
+
+        /**
+         * Sets the position. It replaces any position previously provided to this builder.
+         *
+         * @param x x coordinate of position expressed in meters (m).
+         * @param y y coordinate of position expressed in meters (m).
+         * @param z z coordinate of position expressed in meters (m).
+         * @return this builder.
+         */
+        public Builder position(final double x, final double y, final double z) {
+            position = instance -> instance.setPositionCoordinates(x, y, z);
+            return this;
+        }
+
+        /**
+         * Sets the position. It replaces any position previously provided to this builder.
+         *
+         * @param x x coordinate of position.
+         * @param y y coordinate of position.
+         * @param z z coordinate of position.
+         * @return this builder.
+         */
+        public Builder position(final Distance x, final Distance y, final Distance z) {
+            position = instance -> instance.setPositionCoordinates(x, y, z);
+            return this;
+        }
+
+        /**
+         * Sets the position. It replaces any position previously provided to this builder.
+         *
+         * @param point position.
+         * @return this builder.
+         */
+        public Builder position(final Point3D point) {
+            position = instance -> instance.setPosition(point);
+            return this;
+        }
+
+        /**
+         * Sets the position. It replaces any position previously provided to this builder.
+         *
+         * @param ecefPosition position.
+         * @return this builder.
+         */
+        public Builder position(final ECEFPosition ecefPosition) {
+            position = instance -> instance.setEcefPosition(ecefPosition);
+            return this;
+        }
+
+        /**
+         * Sets the velocity. It replaces any velocity previously provided to this builder.
+         *
+         * @param vx x coordinate of velocity expressed in meters per second (m/s).
+         * @param vy y coordinate of velocity expressed in meters per second (m/s).
+         * @param vz z coordinate of velocity expressed in meters per second (m/s).
+         * @return this builder.
+         */
+        public Builder velocity(final double vx, final double vy, final double vz) {
+            velocity = instance -> instance.setVelocityCoordinates(vx, vy, vz);
+            return this;
+        }
+
+        /**
+         * Sets the velocity. It replaces any velocity previously provided to this builder.
+         *
+         * @param speedX x coordinate of velocity.
+         * @param speedY y coordinate of velocity.
+         * @param speedZ z coordinate of velocity.
+         * @return this builder.
+         */
+        public Builder velocity(final Speed speedX, final Speed speedY, final Speed speedZ) {
+            velocity = instance -> instance.setVelocityCoordinates(speedX, speedY, speedZ);
+            return this;
+        }
+
+        /**
+         * Sets the velocity. It replaces any velocity previously provided to this builder.
+         *
+         * @param ecefVelocity velocity.
+         * @return this builder.
+         */
+        public Builder velocity(final ECEFVelocity ecefVelocity) {
+            velocity = instance -> instance.setEcefVelocity(ecefVelocity);
+            return this;
+        }
+
+        /**
+         * Sets the position and velocity. It replaces any position and velocity previously provided to this builder. A
+         * later call setting only the position or the velocity replaces only that part.
+         *
+         * @param positionAndVelocity position and velocity.
+         * @return this builder.
+         */
+        public Builder positionAndVelocity(final ECEFPositionAndVelocity positionAndVelocity) {
+            position = instance -> instance.setPositionCoordinates(
+                    positionAndVelocity.getX(), positionAndVelocity.getY(), positionAndVelocity.getZ());
+            velocity = instance -> instance.setVelocityCoordinates(
+                    positionAndVelocity.getVx(), positionAndVelocity.getVy(), positionAndVelocity.getVz());
+            return this;
+        }
+
+        /**
+         * Sets the clock offset. It replaces any clock offset previously provided to this builder.
+         *
+         * @param clockOffset clock offset expressed in meters (m).
+         * @return this builder.
+         */
+        public Builder clockOffset(final double clockOffset) {
+            this.clockOffset = instance -> instance.setClockOffset(clockOffset);
+            return this;
+        }
+
+        /**
+         * Sets the clock offset. It replaces any clock offset previously provided to this builder.
+         *
+         * @param clockOffset clock offset.
+         * @return this builder.
+         */
+        public Builder clockOffset(final Distance clockOffset) {
+            this.clockOffset = instance -> instance.setClockOffset(clockOffset);
+            return this;
+        }
+
+        /**
+         * Sets the clock drift. It replaces any clock drift previously provided to this builder.
+         *
+         * @param clockDrift clock drift expressed in meters per second (m/s).
+         * @return this builder.
+         */
+        public Builder clockDrift(final double clockDrift) {
+            this.clockDrift = instance -> instance.setClockDrift(clockDrift);
+            return this;
+        }
+
+        /**
+         * Sets the clock drift. It replaces any clock drift previously provided to this builder.
+         *
+         * @param clockDrift clock drift.
+         * @return this builder.
+         */
+        public Builder clockDrift(final Speed clockDrift) {
+            this.clockDrift = instance -> instance.setClockDrift(clockDrift);
+            return this;
+        }
+
+        /**
+         * Creates a new instance and sets the provided values into it. Values which have not been provided keep their
+         * default ones. This method can be called more than once, and each call returns a new instance.
+         * <p>
+         * Builders are meant for configuration code. Loops that create or refill instances for each sample should use
+         * the setters or the full constructor instead.
+         *
+         * @return a new instance.
+         * @throws NullPointerException if any of the provided values is null.
+         */
+        public GNSSEstimation build() {
+            final var instance = new GNSSEstimation();
+            if (position != null) {
+                position.accept(instance);
+            }
+            if (velocity != null) {
+                velocity.accept(instance);
+            }
+            if (clockOffset != null) {
+                clockOffset.accept(instance);
+            }
+            if (clockDrift != null) {
+                clockDrift.accept(instance);
+            }
+            return instance;
+        }
     }
 }

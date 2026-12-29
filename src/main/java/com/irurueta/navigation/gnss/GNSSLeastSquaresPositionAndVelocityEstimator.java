@@ -294,45 +294,6 @@ public class GNSSLeastSquaresPositionAndVelocityEstimator {
     /**
      * Constructor.
      *
-     * @param measurements             GNSS measurements of a collection of satellites.
-     * @param priorPositionAndVelocity previously predicted ECEF user position and
-     *                                 velocity.
-     * @throws IllegalArgumentException if less than 4 measurements are provided.
-     */
-    public GNSSLeastSquaresPositionAndVelocityEstimator(
-            final Collection<GNSSMeasurement> measurements,
-            final ECEFPositionAndVelocity priorPositionAndVelocity) {
-        this();
-        try {
-            setMeasurements(measurements);
-            setPriorPositionAndVelocity(priorPositionAndVelocity);
-        } catch (final LockedException ignore) {
-            // never happens
-        }
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param measurements GNSS measurement of a collection of satellites.
-     * @param priorEstimation  previously predicted GNSS estimation.
-     * @throws IllegalArgumentException if less than 4 measurements are provided.
-     */
-    public GNSSLeastSquaresPositionAndVelocityEstimator(
-            final Collection<GNSSMeasurement> measurements,
-            final GNSSEstimation priorEstimation) {
-        this();
-        try {
-            setMeasurements(measurements);
-            setPriorPositionAndVelocityFromEstimation(priorEstimation);
-        } catch (final LockedException ignore) {
-            // never happens
-        }
-    }
-
-    /**
-     * Constructor.
-     *
      * @param listener listener notifying events raised by this instance.
      */
     public GNSSLeastSquaresPositionAndVelocityEstimator(
@@ -356,48 +317,6 @@ public class GNSSLeastSquaresPositionAndVelocityEstimator {
             final Collection<GNSSMeasurement> measurements,
             final GNSSLeastSquaresPositionAndVelocityEstimatorListener listener) {
         this(measurements);
-        try {
-            setListener(listener);
-        } catch (final LockedException ignore) {
-            // never happens
-        }
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param measurements             GNSS measurements of a collection of satellites.
-     * @param priorPositionAndVelocity previously predicted ECEF user position and
-     *                                 velocity.
-     * @param listener                 listener notifying events raised by this
-     *                                 instance.
-     * @throws IllegalArgumentException if less than 4 measurements are provided.
-     */
-    public GNSSLeastSquaresPositionAndVelocityEstimator(
-            final Collection<GNSSMeasurement> measurements,
-            final ECEFPositionAndVelocity priorPositionAndVelocity,
-            final GNSSLeastSquaresPositionAndVelocityEstimatorListener listener) {
-        this(measurements, priorPositionAndVelocity);
-        try {
-            setListener(listener);
-        } catch (final LockedException ignore) {
-            // never happens
-        }
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param measurements GNSS measurement of a collection of satellites.
-     * @param priorEstimation  previously predicted GNSS estimation.
-     * @param listener     listener notifying events raised by this instance.
-     * @throws IllegalArgumentException if less than 4 measurements are provided.
-     */
-    public GNSSLeastSquaresPositionAndVelocityEstimator(
-            final Collection<GNSSMeasurement> measurements,
-            final GNSSEstimation priorEstimation,
-            final GNSSLeastSquaresPositionAndVelocityEstimatorListener listener) {
-        this(measurements, priorEstimation);
         try {
             setListener(listener);
         } catch (final LockedException ignore) {
@@ -833,6 +752,15 @@ public class GNSSLeastSquaresPositionAndVelocityEstimator {
     }
 
     /**
+     * Creates a builder of {@link GNSSLeastSquaresPositionAndVelocityEstimator} instances.
+     *
+     * @return a new builder.
+     */
+    public static Builder builder() {
+        return new Builder();
+    }
+
+    /**
      * Initializes prior position and velocity if not set, assuming that
      * user is located at the average latitude, longitude of all provided
      * satellite measurements, at Earth's surface (height = 0) and with zero velocity.
@@ -868,7 +796,9 @@ public class GNSSLeastSquaresPositionAndVelocityEstimator {
 
         NEDtoECEFPositionVelocityConverter.convertNEDtoECEF(nedPosition, nedVelocity, ecefPosition, ecefVelocity);
 
-        priorPositionAndVelocity = new ECEFPositionAndVelocity(ecefPosition, ecefVelocity);
+        priorPositionAndVelocity = new ECEFPositionAndVelocity(
+                ecefPosition.getX(), ecefPosition.getY(), ecefPosition.getZ(),
+                ecefVelocity.getVx(), ecefVelocity.getVy(), ecefVelocity.getVz());
     }
 
     /**
@@ -896,5 +826,129 @@ public class GNSSLeastSquaresPositionAndVelocityEstimator {
             sqrPredictionError += diff * diff;
         }
         return Math.sqrt(sqrPredictionError);
+    }
+
+    /**
+     * Builder of {@link GNSSLeastSquaresPositionAndVelocityEstimator} instances.
+     * <p>
+     * Builder methods only store the provided values, and {@link #build()} creates a new estimator and calls its
+     * setters in a fixed order, so the order of the calls to the builder is irrelevant. When the same value is provided
+     * more than once, the last call wins. The values are read when {@link #build()} is called.
+     */
+    public static final class Builder {
+
+        /**
+         * Sets the measurements, or null if not provided.
+         */
+        private BuilderSetting<GNSSLeastSquaresPositionAndVelocityEstimator> measurements;
+
+        /**
+         * Sets the prior position and velocity, or null if not provided.
+         */
+        private BuilderSetting<GNSSLeastSquaresPositionAndVelocityEstimator> prior;
+
+        /**
+         * Sets the convergence threshold, or null if not provided.
+         */
+        private BuilderSetting<GNSSLeastSquaresPositionAndVelocityEstimator> convergenceThreshold;
+
+        /**
+         * Sets the listener, or null if not provided.
+         */
+        private BuilderSetting<GNSSLeastSquaresPositionAndVelocityEstimator> listener;
+
+        /**
+         * Constructor.
+         */
+        private Builder() {
+        }
+
+        /**
+         * Sets the GNSS measurements.
+         *
+         * @param measurements GNSS measurements of a collection of satellites.
+         * @return this builder.
+         */
+        public Builder measurements(final Collection<GNSSMeasurement> measurements) {
+            this.measurements = estimator -> estimator.setMeasurements(measurements);
+            return this;
+        }
+
+        /**
+         * Sets the previously predicted position and velocity. It replaces any prior value previously provided to this
+         * builder, including the one of {@link #priorEstimation(GNSSEstimation)}.
+         *
+         * @param priorPositionAndVelocity previously predicted ECEF user position and velocity.
+         * @return this builder.
+         */
+        public Builder priorPositionAndVelocity(final ECEFPositionAndVelocity priorPositionAndVelocity) {
+            this.prior = estimator -> estimator.setPriorPositionAndVelocity(priorPositionAndVelocity);
+            return this;
+        }
+
+        /**
+         * Sets the previously predicted position and velocity from a previous estimation. It replaces any prior value
+         * previously provided to this builder, including the one of {@link
+         * #priorPositionAndVelocity(ECEFPositionAndVelocity)}.
+         *
+         * @param priorEstimation previously predicted GNSS estimation.
+         * @return this builder.
+         */
+        public Builder priorEstimation(final GNSSEstimation priorEstimation) {
+            this.prior = estimator -> estimator.setPriorPositionAndVelocityFromEstimation(priorEstimation);
+            return this;
+        }
+
+        /**
+         * Sets the convergence threshold.
+         *
+         * @param convergenceThreshold convergence threshold.
+         * @return this builder.
+         */
+        public Builder convergenceThreshold(final double convergenceThreshold) {
+            this.convergenceThreshold = estimator -> estimator.setConvergenceThreshold(convergenceThreshold);
+            return this;
+        }
+
+        /**
+         * Sets the listener.
+         *
+         * @param listener listener to notify events raised by the estimator.
+         * @return this builder.
+         */
+        public Builder listener(final GNSSLeastSquaresPositionAndVelocityEstimatorListener listener) {
+            this.listener = estimator -> estimator.setListener(listener);
+            return this;
+        }
+
+        /**
+         * Creates a new estimator and sets the provided values into it. Values which have not been provided keep their
+         * default ones. This method can be called more than once, and each call returns a new instance.
+         *
+         * @return a new estimator.
+         * @throws IllegalArgumentException if less than {@link
+         * GNSSLeastSquaresPositionAndVelocityEstimator#MIN_MEASUREMENTS}
+         * measurements or null measurements were provided, or if the convergence threshold is zero or negative.
+         */
+        public GNSSLeastSquaresPositionAndVelocityEstimator build() {
+            final var estimator = new GNSSLeastSquaresPositionAndVelocityEstimator();
+            try {
+                if (measurements != null) {
+                    measurements.applyTo(estimator);
+                }
+                if (prior != null) {
+                    prior.applyTo(estimator);
+                }
+                if (convergenceThreshold != null) {
+                    convergenceThreshold.applyTo(estimator);
+                }
+                if (listener != null) {
+                    listener.applyTo(estimator);
+                }
+            } catch (final LockedException ignore) {
+                // never happens
+            }
+            return estimator;
+        }
     }
 }

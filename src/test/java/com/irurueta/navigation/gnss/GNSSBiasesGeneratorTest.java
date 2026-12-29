@@ -169,10 +169,12 @@ class GNSSBiasesGeneratorTest {
         final var initialReceiverClockOffset = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
         final var initialReceiverClockDrift = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
 
-        return new GNSSConfig(epochInterval, initialEstimatedEcefPositionX, initialEstimatedEcefPositionY,
+        final var config = new GNSSConfig();
+        config.setValues(epochInterval, initialEstimatedEcefPositionX, initialEstimatedEcefPositionY,
                 initialEstimatedEcefPositionZ, numberOfSatellites, orbitalRadiusOfSatellites,
                 satellitesInclinationDegrees, constellationLongitudeOffsetDegrees, constellationTimingOffset,
                 maskAngleDegrees, sisErrorSD, zenithIonosphereErrorSD, zenithTroposphereErrorSD, codeTrackingErrorSD,
                 rangeRateTrackingErrorSD, initialReceiverClockOffset, initialReceiverClockDrift);
+        return config;
     }
 }

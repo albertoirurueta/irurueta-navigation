@@ -70,27 +70,12 @@ public class HomogeneousLinearLeastSquaresLateration3DSolver extends
     }
 
     /**
-     * Constructor.
+     * Creates a builder of this solver.
      *
-     * @param spheres spheres defining positions and distances.
-     * @throws IllegalArgumentException if spheres is null or if length of spheres array is less than 4.
+     * @return a new builder.
      */
-    public HomogeneousLinearLeastSquaresLateration3DSolver(final Sphere[] spheres) {
-        super();
-        internalSetSpheres(spheres);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param spheres  spheres defining positions and distances.
-     * @param listener listener to be notified of events raised by this instance.
-     * @throws IllegalArgumentException if spheres is null or if length of spheres array is less than 4.
-     */
-    public HomogeneousLinearLeastSquaresLateration3DSolver(
-            final Sphere[] spheres, final LaterationSolverListener<Point3D> listener) {
-        super(listener);
-        internalSetSpheres(spheres);
+    public static Builder builder() {
+        return new Builder();
     }
 
     /**
@@ -166,5 +151,49 @@ public class HomogeneousLinearLeastSquaresLateration3DSolver extends
         final var distances = LaterationConversions.radii(spheres);
 
         internalSetPositionsAndDistances(positions, distances);
+    }
+
+    /**
+     * Builder of {@link HomogeneousLinearLeastSquaresLateration3DSolver}.
+     */
+    public static final class Builder extends
+            LaterationSolver.Builder<Point3D, HomogeneousLinearLeastSquaresLateration3DSolver, Builder> {
+
+        /**
+         * Constructor.
+         */
+        private Builder() {
+        }
+
+        /**
+         * Sets spheres defining positions and Euclidean distances.
+         * The last call setting spheres or positions and distances wins.
+         *
+         * @param spheres spheres defining positions and distances.
+         * @return this builder.
+         */
+        public Builder spheres(final Sphere[] spheres) {
+            return samples(solver -> solver.setSpheres(spheres));
+        }
+
+        /**
+         * Gets this builder.
+         *
+         * @return this builder.
+         */
+        @Override
+        Builder self() {
+            return this;
+        }
+
+        /**
+         * Creates a solver with default settings.
+         *
+         * @return a new solver.
+         */
+        @Override
+        HomogeneousLinearLeastSquaresLateration3DSolver create() {
+            return new HomogeneousLinearLeastSquaresLateration3DSolver();
+        }
     }
 }

@@ -413,7 +413,10 @@ class FrameToLocalTangentPlaneTransformationConverterTest {
         final var nedC = new CoordinateTransformation(roll, pitch, yaw, FrameType.BODY_FRAME,
                 FrameType.LOCAL_NAVIGATION_FRAME);
 
-        return new NEDFrame(nedPosition, nedC);
+        return NEDFrame.builder()
+                .position(nedPosition)
+                .coordinateTransformation(nedC)
+                .build();
     }
 
     private static ECEFFrame convertFrame(final NEDFrame nedFrame) {
@@ -456,6 +459,9 @@ class FrameToLocalTangentPlaneTransformationConverterTest {
         final var c = new CoordinateTransformation(rotationMatrix, FrameType.BODY_FRAME,
                 FrameType.EARTH_CENTERED_EARTH_FIXED_FRAME);
 
-        return new ECEFFrame(x, y, z, c);
+        return ECEFFrame.builder()
+                .position(x, y, z)
+                .coordinateTransformation(c)
+                .build();
     }
 }

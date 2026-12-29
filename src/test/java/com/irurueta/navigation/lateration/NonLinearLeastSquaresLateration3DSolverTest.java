@@ -124,55 +124,6 @@ class NonLinearLeastSquaresLateration3DSolverTest implements LaterationSolverLis
         assertThrows(IllegalArgumentException.class, () -> new NonLinearLeastSquaresLateration3DSolver(shortPositions,
                 shortDistances));
 
-        // constructor with initial position
-        final var initialPosition = new InhomogeneousPoint3D();
-        solver = new NonLinearLeastSquaresLateration3DSolver(initialPosition);
-
-        // check correctness
-        assertNull(solver.getListener());
-        assertNull(solver.getPositions());
-        assertNull(solver.getDistances());
-        assertFalse(solver.isReady());
-        assertNull(solver.getEstimatedPositionCoordinates());
-        assertNull(solver.getEstimatedPosition());
-        assertEquals(3, solver.getNumberOfDimensions());
-        assertNull(solver.getDistanceStandardDeviations());
-        assertNull(solver.getCovariance());
-        assertEquals(0.0, solver.getChiSq(), 0.0);
-        assertSame(initialPosition, solver.getInitialPosition());
-        assertNull(solver.getSpheres());
-        assertEquals(LaterationSolverType.NON_LINEAR_TRILATERATION_SOLVER, solver.getType());
-        assertEquals(4, solver.getMinRequiredPositionsAndDistances());
-
-        // constructor with positions, distances and initial position
-        solver = new NonLinearLeastSquaresLateration3DSolver(positions, distances, initialPosition);
-
-        // check correctness
-        assertNull(solver.getListener());
-        assertSame(positions, solver.getPositions());
-        assertSame(distances, solver.getDistances());
-        assertTrue(solver.isReady());
-        assertNull(solver.getEstimatedPositionCoordinates());
-        assertNull(solver.getEstimatedPosition());
-        assertEquals(3, solver.getNumberOfDimensions());
-        assertNotNull(solver.getDistanceStandardDeviations());
-        assertNull(solver.getCovariance());
-        assertEquals(0.0, solver.getChiSq(), 0.0);
-        assertSame(initialPosition, solver.getInitialPosition());
-        assertNotNull(solver.getSpheres());
-        assertEquals(LaterationSolverType.NON_LINEAR_TRILATERATION_SOLVER, solver.getType());
-        assertEquals(4, solver.getMinRequiredPositionsAndDistances());
-
-        // Force IllegalArgumentException
-        assertThrows(IllegalArgumentException.class, () -> new NonLinearLeastSquaresLateration3DSolver((Point3D[]) null,
-                distances, initialPosition));
-        assertThrows(IllegalArgumentException.class, () -> new NonLinearLeastSquaresLateration3DSolver(positions,
-                null, initialPosition));
-        assertThrows(IllegalArgumentException.class, () -> new NonLinearLeastSquaresLateration3DSolver(positions, wrong,
-                initialPosition));
-        assertThrows(IllegalArgumentException.class, () -> new NonLinearLeastSquaresLateration3DSolver(shortPositions,
-                shortDistances, initialPosition));
-
         // constructor with listener
         // noinspection unchecked
         final LaterationSolverListener<Point3D> listener = mock(LaterationSolverListener.class);
@@ -222,393 +173,6 @@ class NonLinearLeastSquaresLateration3DSolverTest implements LaterationSolverLis
                 listener));
         assertThrows(IllegalArgumentException.class, () -> new NonLinearLeastSquaresLateration3DSolver(shortPositions,
                 shortDistances, listener));
-
-        // constructor with initial position and listener
-        solver = new NonLinearLeastSquaresLateration3DSolver(initialPosition, listener);
-
-        // check correctness
-        assertSame(listener, solver.getListener());
-        assertNull(solver.getPositions());
-        assertNull(solver.getDistances());
-        assertFalse(solver.isReady());
-        assertNull(solver.getEstimatedPositionCoordinates());
-        assertNull(solver.getEstimatedPosition());
-        assertEquals(3, solver.getNumberOfDimensions());
-        assertNull(solver.getDistanceStandardDeviations());
-        assertNull(solver.getCovariance());
-        assertEquals(0.0, solver.getChiSq(), 0.0);
-        assertSame(initialPosition, solver.getInitialPosition());
-        assertNull(solver.getSpheres());
-        assertEquals(LaterationSolverType.NON_LINEAR_TRILATERATION_SOLVER, solver.getType());
-        assertEquals(4, solver.getMinRequiredPositionsAndDistances());
-
-        // constructor with positions, distances, initial position and listener
-        solver = new NonLinearLeastSquaresLateration3DSolver(positions, distances, initialPosition, listener);
-
-        // check correctness
-        assertSame(listener, solver.getListener());
-        assertSame(positions, solver.getPositions());
-        assertSame(distances, solver.getDistances());
-        assertTrue(solver.isReady());
-        assertNull(solver.getEstimatedPositionCoordinates());
-        assertNull(solver.getEstimatedPosition());
-        assertEquals(3, solver.getNumberOfDimensions());
-        assertNotNull(solver.getDistanceStandardDeviations());
-        assertNull(solver.getCovariance());
-        assertEquals(0.0, solver.getChiSq(), 0.0);
-        assertSame(initialPosition, solver.getInitialPosition());
-        assertNotNull(solver.getSpheres());
-        assertEquals(LaterationSolverType.NON_LINEAR_TRILATERATION_SOLVER, solver.getType());
-        assertEquals(4, solver.getMinRequiredPositionsAndDistances());
-
-        // Force IllegalArgumentException
-        assertThrows(IllegalArgumentException.class, () -> new NonLinearLeastSquaresLateration3DSolver((Point3D[]) null,
-                distances, initialPosition, listener));
-        assertThrows(IllegalArgumentException.class, () -> new NonLinearLeastSquaresLateration3DSolver(positions,
-                null, initialPosition, listener));
-        assertThrows(IllegalArgumentException.class, () -> new NonLinearLeastSquaresLateration3DSolver(positions, wrong,
-                initialPosition, listener));
-        assertThrows(IllegalArgumentException.class, () -> new NonLinearLeastSquaresLateration3DSolver(shortPositions,
-                shortDistances, initialPosition, listener));
-
-        // constructor with spheres
-        final var spheres = new Sphere[4];
-        spheres[0] = new Sphere(positions[0], distances[0]);
-        spheres[1] = new Sphere(positions[1], distances[1]);
-        spheres[2] = new Sphere(positions[2], distances[2]);
-        spheres[3] = new Sphere(positions[3], distances[3]);
-        solver = new NonLinearLeastSquaresLateration3DSolver(spheres);
-
-        // check correctness
-        assertNull(solver.getListener());
-        assertNotNull(solver.getPositions());
-        assertNotNull(solver.getDistances());
-        assertTrue(solver.isReady());
-        assertNull(solver.getEstimatedPositionCoordinates());
-        assertNull(solver.getEstimatedPosition());
-        assertEquals(3, solver.getNumberOfDimensions());
-        assertNotNull(solver.getDistanceStandardDeviations());
-        assertNull(solver.getCovariance());
-        assertEquals(0.0, solver.getChiSq(), 0.0);
-        assertNull(solver.getInitialPosition());
-        assertNotNull(solver.getSpheres());
-        assertEquals(LaterationSolverType.NON_LINEAR_TRILATERATION_SOLVER, solver.getType());
-        assertEquals(4, solver.getMinRequiredPositionsAndDistances());
-
-        // Force IllegalArgumentException
-        final var shortSpheres = new Sphere[1];
-        assertThrows(IllegalArgumentException.class,
-                () -> new NonLinearLeastSquaresLateration3DSolver((Sphere[]) null));
-        assertThrows(IllegalArgumentException.class, () -> new NonLinearLeastSquaresLateration3DSolver(shortSpheres));
-
-        // constructor with spheres and initial position
-        solver = new NonLinearLeastSquaresLateration3DSolver(spheres, initialPosition);
-
-        // check correctness
-        assertNull(solver.getListener());
-        assertNotNull(solver.getPositions());
-        assertNotNull(solver.getDistances());
-        assertTrue(solver.isReady());
-        assertNull(solver.getEstimatedPositionCoordinates());
-        assertNull(solver.getEstimatedPosition());
-        assertEquals(3, solver.getNumberOfDimensions());
-        assertNotNull(solver.getDistanceStandardDeviations());
-        assertNull(solver.getCovariance());
-        assertEquals(0.0, solver.getChiSq(), 0.0);
-        assertSame(initialPosition, solver.getInitialPosition());
-        assertNotNull(solver.getSpheres());
-        assertEquals(LaterationSolverType.NON_LINEAR_TRILATERATION_SOLVER, solver.getType());
-        assertEquals(4, solver.getMinRequiredPositionsAndDistances());
-
-        // Force IllegalArgumentException
-        assertThrows(IllegalArgumentException.class, () -> new NonLinearLeastSquaresLateration3DSolver(null,
-                initialPosition));
-        assertThrows(IllegalArgumentException.class, () -> new NonLinearLeastSquaresLateration3DSolver(shortSpheres,
-                initialPosition));
-
-        // constructor with spheres and listener
-        solver = new NonLinearLeastSquaresLateration3DSolver(spheres, listener);
-
-        // check correctness
-        assertSame(listener, solver.getListener());
-        assertNotNull(solver.getPositions());
-        assertNotNull(solver.getDistances());
-        assertTrue(solver.isReady());
-        assertNull(solver.getEstimatedPositionCoordinates());
-        assertNull(solver.getEstimatedPosition());
-        assertEquals(3, solver.getNumberOfDimensions());
-        assertNotNull(solver.getDistanceStandardDeviations());
-        assertNull(solver.getCovariance());
-        assertEquals(0.0, solver.getChiSq(), 0.0);
-        assertNull(solver.getInitialPosition());
-        assertNotNull(solver.getSpheres());
-        assertEquals(LaterationSolverType.NON_LINEAR_TRILATERATION_SOLVER, solver.getType());
-        assertEquals(4, solver.getMinRequiredPositionsAndDistances());
-
-        // Force IllegalArgumentException
-        assertThrows(IllegalArgumentException.class, () -> new NonLinearLeastSquaresLateration3DSolver((Sphere[]) null,
-                listener));
-        assertThrows(IllegalArgumentException.class, () -> new NonLinearLeastSquaresLateration3DSolver(shortSpheres,
-                listener));
-
-        // constructor with circles, initial position and listener
-        solver = new NonLinearLeastSquaresLateration3DSolver(spheres, initialPosition, listener);
-
-        // check correctness
-        assertSame(listener, solver.getListener());
-        assertNotNull(solver.getPositions());
-        assertNotNull(solver.getDistances());
-        assertTrue(solver.isReady());
-        assertNull(solver.getEstimatedPositionCoordinates());
-        assertNull(solver.getEstimatedPosition());
-        assertEquals(3, solver.getNumberOfDimensions());
-        assertNotNull(solver.getDistanceStandardDeviations());
-        assertNull(solver.getCovariance());
-        assertEquals(0.0, solver.getChiSq(), 0.0);
-        assertSame(solver.getInitialPosition(), initialPosition);
-        assertNotNull(solver.getSpheres());
-        assertEquals(LaterationSolverType.NON_LINEAR_TRILATERATION_SOLVER, solver.getType());
-        assertEquals(4, solver.getMinRequiredPositionsAndDistances());
-
-        // Force IllegalArgumentException
-        assertThrows(IllegalArgumentException.class, () -> new NonLinearLeastSquaresLateration3DSolver(null,
-                initialPosition, listener));
-        assertThrows(IllegalArgumentException.class, () -> new NonLinearLeastSquaresLateration3DSolver(shortSpheres,
-                initialPosition, listener));
-
-        // constructor with positions, distances and standard deviations
-        final var standardDeviations = new double[4];
-        solver = new NonLinearLeastSquaresLateration3DSolver(positions, distances, standardDeviations);
-
-        // check correctness
-        assertNull(solver.getListener());
-        assertSame(positions, solver.getPositions());
-        assertSame(distances, solver.getDistances());
-        assertTrue(solver.isReady());
-        assertNull(solver.getEstimatedPositionCoordinates());
-        assertNull(solver.getEstimatedPosition());
-        assertEquals(3, solver.getNumberOfDimensions());
-        assertNotNull(solver.getDistanceStandardDeviations());
-        assertNull(solver.getCovariance());
-        assertEquals(0.0, solver.getChiSq(), 0.0);
-        assertNull(solver.getInitialPosition());
-        assertNotNull(solver.getSpheres());
-        assertEquals(LaterationSolverType.NON_LINEAR_TRILATERATION_SOLVER, solver.getType());
-        assertEquals(4, solver.getMinRequiredPositionsAndDistances());
-
-        // Force IllegalArgumentException
-        assertThrows(IllegalArgumentException.class, () -> new NonLinearLeastSquaresLateration3DSolver(null,
-                distances, standardDeviations));
-        assertThrows(IllegalArgumentException.class, () -> new NonLinearLeastSquaresLateration3DSolver(positions,
-                null, standardDeviations));
-        assertThrows(IllegalArgumentException.class, () -> new NonLinearLeastSquaresLateration3DSolver(positions,
-                distances, (double[]) null));
-        assertThrows(IllegalArgumentException.class, () -> new NonLinearLeastSquaresLateration3DSolver(positions, wrong,
-                standardDeviations));
-        assertThrows(IllegalArgumentException.class, () -> new NonLinearLeastSquaresLateration3DSolver(positions,
-                distances, wrong));
-        assertThrows(IllegalArgumentException.class, () -> new NonLinearLeastSquaresLateration3DSolver(shortPositions,
-                shortDistances, standardDeviations));
-
-        // constructor with positions, distances, standard deviations and initial position
-        solver = new NonLinearLeastSquaresLateration3DSolver(positions, distances, standardDeviations, initialPosition);
-
-        // check correctness
-        assertNull(solver.getListener());
-        assertSame(positions, solver.getPositions());
-        assertSame(distances, solver.getDistances());
-        assertTrue(solver.isReady());
-        assertNull(solver.getEstimatedPositionCoordinates());
-        assertNull(solver.getEstimatedPosition());
-        assertEquals(3, solver.getNumberOfDimensions());
-        assertNotNull(solver.getDistanceStandardDeviations());
-        assertNull(solver.getCovariance());
-        assertEquals(0.0, solver.getChiSq(), 0.0);
-        assertSame(initialPosition, solver.getInitialPosition());
-        assertNotNull(solver.getSpheres());
-        assertEquals(LaterationSolverType.NON_LINEAR_TRILATERATION_SOLVER, solver.getType());
-        assertEquals(4, solver.getMinRequiredPositionsAndDistances());
-
-        // Force IllegalArgumentException
-        assertThrows(IllegalArgumentException.class, () -> new NonLinearLeastSquaresLateration3DSolver(null,
-                distances, standardDeviations, initialPosition));
-        assertThrows(IllegalArgumentException.class, () -> new NonLinearLeastSquaresLateration3DSolver(positions,
-                null, standardDeviations, initialPosition));
-        assertThrows(IllegalArgumentException.class, () -> new NonLinearLeastSquaresLateration3DSolver(positions,
-                distances, null, initialPosition));
-        assertThrows(IllegalArgumentException.class, () -> new NonLinearLeastSquaresLateration3DSolver(positions, wrong,
-                standardDeviations, initialPosition));
-        assertThrows(IllegalArgumentException.class, () -> new NonLinearLeastSquaresLateration3DSolver(positions,
-                distances, wrong, initialPosition));
-        assertThrows(IllegalArgumentException.class, () -> new NonLinearLeastSquaresLateration3DSolver(shortPositions,
-                shortDistances, standardDeviations, initialPosition));
-
-        // check positions, distances, standard deviations and listener
-        solver = new NonLinearLeastSquaresLateration3DSolver(positions, distances, standardDeviations, this);
-
-        // check correctness
-        assertSame(this, solver.getListener());
-        assertSame(positions, solver.getPositions());
-        assertSame(distances, solver.getDistances());
-        assertTrue(solver.isReady());
-        assertNull(solver.getEstimatedPositionCoordinates());
-        assertNull(solver.getEstimatedPosition());
-        assertEquals(3, solver.getNumberOfDimensions());
-        assertNotNull(solver.getDistanceStandardDeviations());
-        assertNull(solver.getCovariance());
-        assertEquals(0.0, solver.getChiSq(), 0.0);
-        assertNull(solver.getInitialPosition());
-        assertNotNull(solver.getSpheres());
-        assertEquals(LaterationSolverType.NON_LINEAR_TRILATERATION_SOLVER, solver.getType());
-        assertEquals(4, solver.getMinRequiredPositionsAndDistances());
-
-        // Force IllegalArgumentException
-        assertThrows(IllegalArgumentException.class, () -> new NonLinearLeastSquaresLateration3DSolver(null,
-                distances, standardDeviations, this));
-        assertThrows(IllegalArgumentException.class, () -> new NonLinearLeastSquaresLateration3DSolver(positions,
-                null, standardDeviations, this));
-        assertThrows(IllegalArgumentException.class, () -> new NonLinearLeastSquaresLateration3DSolver(positions,
-                distances, (double[]) null, this));
-        assertThrows(IllegalArgumentException.class, () -> new NonLinearLeastSquaresLateration3DSolver(positions, wrong,
-                standardDeviations, this));
-        assertThrows(IllegalArgumentException.class, () -> new NonLinearLeastSquaresLateration3DSolver(positions,
-                distances, wrong, this));
-        assertThrows(IllegalArgumentException.class, () -> new NonLinearLeastSquaresLateration3DSolver(shortPositions,
-                shortDistances, standardDeviations, this));
-
-        // check positions, distances, standard deviations, initial position and listener
-        solver = new NonLinearLeastSquaresLateration3DSolver(positions, distances, standardDeviations, initialPosition,
-                this);
-
-        // check correctness
-        assertSame(this, solver.getListener());
-        assertSame(positions, solver.getPositions());
-        assertSame(distances, solver.getDistances());
-        assertTrue(solver.isReady());
-        assertNull(solver.getEstimatedPositionCoordinates());
-        assertNull(solver.getEstimatedPosition());
-        assertEquals(3, solver.getNumberOfDimensions());
-        assertNotNull(solver.getDistanceStandardDeviations());
-        assertNull(solver.getCovariance());
-        assertEquals(0.0, solver.getChiSq(), 0.0);
-        assertSame(initialPosition, solver.getInitialPosition());
-        assertNotNull(solver.getSpheres());
-        assertEquals(LaterationSolverType.NON_LINEAR_TRILATERATION_SOLVER, solver.getType());
-        assertEquals(4, solver.getMinRequiredPositionsAndDistances());
-
-        // Force IllegalArgumentException
-        assertThrows(IllegalArgumentException.class, () -> new NonLinearLeastSquaresLateration3DSolver(null,
-                distances, standardDeviations, initialPosition, this));
-        assertThrows(IllegalArgumentException.class, () -> new NonLinearLeastSquaresLateration3DSolver(positions,
-                null, standardDeviations, initialPosition, this));
-        assertThrows(IllegalArgumentException.class, () -> new NonLinearLeastSquaresLateration3DSolver(positions,
-                distances, null, initialPosition, this));
-        assertThrows(IllegalArgumentException.class, () -> new NonLinearLeastSquaresLateration3DSolver(positions, wrong,
-                standardDeviations, initialPosition, this));
-        assertThrows(IllegalArgumentException.class, () -> new NonLinearLeastSquaresLateration3DSolver(positions,
-                distances, wrong, initialPosition, this));
-        assertThrows(IllegalArgumentException.class, () -> new NonLinearLeastSquaresLateration3DSolver(shortPositions,
-                shortDistances, standardDeviations, initialPosition, this));
-
-        // constructor with spheres and standard deviations
-        solver = new NonLinearLeastSquaresLateration3DSolver(spheres, standardDeviations);
-
-        // check correctness
-        assertNull(solver.getListener());
-        assertNotNull(solver.getPositions());
-        assertNotNull(solver.getDistances());
-        assertTrue(solver.isReady());
-        assertNull(solver.getEstimatedPositionCoordinates());
-        assertNull(solver.getEstimatedPosition());
-        assertEquals(3, solver.getNumberOfDimensions());
-        assertNotNull(solver.getDistanceStandardDeviations());
-        assertNull(solver.getCovariance());
-        assertEquals(0.0, solver.getChiSq(), 0.0);
-        assertNull(solver.getInitialPosition());
-        assertNotNull(solver.getSpheres());
-        assertEquals(LaterationSolverType.NON_LINEAR_TRILATERATION_SOLVER, solver.getType());
-        assertEquals(4, solver.getMinRequiredPositionsAndDistances());
-
-        // Force IllegalArgumentException
-        assertThrows(IllegalArgumentException.class, () -> new NonLinearLeastSquaresLateration3DSolver((Sphere[]) null,
-                standardDeviations));
-        assertThrows(IllegalArgumentException.class, () -> new NonLinearLeastSquaresLateration3DSolver(shortSpheres,
-                standardDeviations));
-
-        // constructor with spheres, standard deviations and initial position
-        solver = new NonLinearLeastSquaresLateration3DSolver(spheres, standardDeviations, initialPosition);
-
-        // check correctness
-        assertNull(solver.getListener());
-        assertNotNull(solver.getPositions());
-        assertNotNull(solver.getDistances());
-        assertTrue(solver.isReady());
-        assertNull(solver.getEstimatedPositionCoordinates());
-        assertNull(solver.getEstimatedPosition());
-        assertEquals(3, solver.getNumberOfDimensions());
-        assertNotNull(solver.getDistanceStandardDeviations());
-        assertNull(solver.getCovariance());
-        assertEquals(0.0, solver.getChiSq(), 0.0);
-        assertSame(initialPosition, solver.getInitialPosition());
-        assertNotNull(solver.getSpheres());
-        assertEquals(LaterationSolverType.NON_LINEAR_TRILATERATION_SOLVER, solver.getType());
-        assertEquals(4, solver.getMinRequiredPositionsAndDistances());
-
-        // Force IllegalArgumentException
-        assertThrows(IllegalArgumentException.class, () -> new NonLinearLeastSquaresLateration3DSolver((Sphere[]) null,
-                standardDeviations, initialPosition));
-        assertThrows(IllegalArgumentException.class, () -> new NonLinearLeastSquaresLateration3DSolver(shortSpheres,
-                standardDeviations, initialPosition));
-
-        // constructor with spheres, standard deviations and listener
-        solver = new NonLinearLeastSquaresLateration3DSolver(spheres, standardDeviations, this);
-
-        // check correctness
-        assertSame(this, solver.getListener());
-        assertNotNull(solver.getPositions());
-        assertNotNull(solver.getDistances());
-        assertTrue(solver.isReady());
-        assertNull(solver.getEstimatedPositionCoordinates());
-        assertNull(solver.getEstimatedPosition());
-        assertEquals(3, solver.getNumberOfDimensions());
-        assertNotNull(solver.getDistanceStandardDeviations());
-        assertNull(solver.getCovariance());
-        assertEquals(0.0, solver.getChiSq(), 0.0);
-        assertNull(solver.getInitialPosition());
-        assertNotNull(solver.getSpheres());
-        assertEquals(LaterationSolverType.NON_LINEAR_TRILATERATION_SOLVER, solver.getType());
-        assertEquals(4, solver.getMinRequiredPositionsAndDistances());
-
-        // Force IllegalArgumentException
-        assertThrows(IllegalArgumentException.class, () -> new NonLinearLeastSquaresLateration3DSolver((Sphere[]) null,
-                standardDeviations, this));
-        assertThrows(IllegalArgumentException.class, () -> new NonLinearLeastSquaresLateration3DSolver(shortSpheres,
-                standardDeviations, this));
-
-        // constructor with spheres, standard deviations, initial position and listener
-        solver = new NonLinearLeastSquaresLateration3DSolver(spheres, standardDeviations, initialPosition, this);
-
-        // check correctness
-        assertSame(this, solver.getListener());
-        assertNotNull(solver.getPositions());
-        assertNotNull(solver.getDistances());
-        assertTrue(solver.isReady());
-        assertNull(solver.getEstimatedPositionCoordinates());
-        assertNull(solver.getEstimatedPosition());
-        assertEquals(3, solver.getNumberOfDimensions());
-        assertNotNull(solver.getDistanceStandardDeviations());
-        assertNull(solver.getCovariance());
-        assertEquals(0.0, solver.getChiSq(), 0.0);
-        assertSame(initialPosition, solver.getInitialPosition());
-        assertNotNull(solver.getSpheres());
-        assertEquals(LaterationSolverType.NON_LINEAR_TRILATERATION_SOLVER, solver.getType());
-        assertEquals(4, solver.getMinRequiredPositionsAndDistances());
-
-        // Force IllegalArgumentException
-        assertThrows(IllegalArgumentException.class, () -> new NonLinearLeastSquaresLateration3DSolver((Sphere[]) null,
-                standardDeviations, this));
-        assertThrows(IllegalArgumentException.class, () -> new NonLinearLeastSquaresLateration3DSolver(shortSpheres,
-                standardDeviations, this));
     }
 
     @Test
@@ -802,6 +366,18 @@ class NonLinearLeastSquaresLateration3DSolverTest implements LaterationSolverLis
         assertThrows(IllegalArgumentException.class, () -> solver.setPositionsAndDistances(positions, new double[3]));
         assertThrows(IllegalArgumentException.class, () -> solver.setPositionsAndDistances(new Point3D[1],
                 new double[1]));
+        assertThrows(IllegalArgumentException.class, () -> solver.setPositionsDistancesAndStandardDeviations(
+                null, distances, standardDeviations));
+        assertThrows(IllegalArgumentException.class, () -> solver.setPositionsDistancesAndStandardDeviations(
+                positions, null, standardDeviations));
+        assertThrows(IllegalArgumentException.class, () -> solver.setPositionsDistancesAndStandardDeviations(
+                positions, distances, null));
+        assertThrows(IllegalArgumentException.class, () -> solver.setPositionsDistancesAndStandardDeviations(
+                positions, new double[5], standardDeviations));
+        assertThrows(IllegalArgumentException.class, () -> solver.setPositionsDistancesAndStandardDeviations(
+                positions, distances, new double[5]));
+        assertThrows(IllegalArgumentException.class, () -> solver.setPositionsDistancesAndStandardDeviations(
+                new Point3D[1], new double[1], new double[1]));
     }
 
     @Test
@@ -843,7 +419,8 @@ class NonLinearLeastSquaresLateration3DSolverTest implements LaterationSolverLis
                 spheres[i] = new Sphere(center, radius);
             }
 
-            final var solver = new NonLinearLeastSquaresLateration3DSolver(spheres, this);
+            final var solver = new NonLinearLeastSquaresLateration3DSolver(this);
+            solver.setSpheres(spheres);
 
             reset();
             assertEquals(0, solveStart);
@@ -909,7 +486,9 @@ class NonLinearLeastSquaresLateration3DSolverTest implements LaterationSolverLis
                 spheres[i] = new Sphere(center, radius);
             }
 
-            final var solver = new NonLinearLeastSquaresLateration3DSolver(spheres, initialPosition, this);
+            final var solver = new NonLinearLeastSquaresLateration3DSolver(this);
+            solver.setSpheres(spheres);
+            solver.setInitialPosition(initialPosition);
 
             reset();
             assertEquals(0, solveStart);
@@ -1008,8 +587,8 @@ class NonLinearLeastSquaresLateration3DSolverTest implements LaterationSolverLis
                 distances[i] = distance + error;
             }
 
-            final var solver = new NonLinearLeastSquaresLateration3DSolver(positions, distances, initialPosition,
-                    this);
+            final var solver = new NonLinearLeastSquaresLateration3DSolver(positions, distances, this);
+            solver.setInitialPosition(initialPosition);
 
             reset();
             assertEquals(0, solveStart);
@@ -1057,7 +636,8 @@ class NonLinearLeastSquaresLateration3DSolverTest implements LaterationSolverLis
                 spheres[i] = new Sphere(center, radius);
             }
 
-            final var solver = new NonLinearLeastSquaresLateration3DSolver(spheres, this);
+            final var solver = new NonLinearLeastSquaresLateration3DSolver(this);
+            solver.setSpheres(spheres);
 
             reset();
             assertEquals(0, solveStart);

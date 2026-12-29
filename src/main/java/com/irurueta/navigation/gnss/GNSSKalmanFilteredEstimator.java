@@ -98,31 +98,6 @@ public class GNSSKalmanFilteredEstimator {
     /**
      * Constructor.
      *
-     * @param config GNSS Kalman filter configuration parameters (usually obtained
-     *               through calibration).
-     */
-    public GNSSKalmanFilteredEstimator(final GNSSKalmanConfig config) {
-        this.config = new GNSSKalmanConfig(config);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param epochInterval minimum epoch interval expressed in seconds (s) between
-     *                      consecutive propagations or measurements.
-     * @throws IllegalArgumentException if provided epoch interval is negative.
-     */
-    public GNSSKalmanFilteredEstimator(final double epochInterval) {
-        try {
-            setEpochInterval(epochInterval);
-        } catch (final LockedException ignore) {
-            // never happens
-        }
-    }
-
-    /**
-     * Constructor.
-     *
      * @param listener listener to notify events raised by this instance.
      */
     public GNSSKalmanFilteredEstimator(final GNSSKalmanFilteredEstimatorListener listener) {
@@ -139,35 +114,12 @@ public class GNSSKalmanFilteredEstimator {
      * @throws IllegalArgumentException if provided epoch interval is negative.
      */
     public GNSSKalmanFilteredEstimator(final GNSSKalmanConfig config, final double epochInterval) {
-        this(epochInterval);
+        try {
+            setEpochInterval(epochInterval);
+        } catch (final LockedException ignore) {
+            // never happens
+        }
         this.config = new GNSSKalmanConfig(config);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param config   GNSS Kalman filter configuration parameters (usually
-     *                 obtained through calibration).
-     * @param listener listener to notify events raised by this instance.
-     */
-    public GNSSKalmanFilteredEstimator(
-            final GNSSKalmanConfig config, final GNSSKalmanFilteredEstimatorListener listener) {
-        this(config);
-        this.listener = listener;
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param epochInterval minimum epoch interval expressed in seconds (s) between
-     *                      consecutive propagations or measurements.
-     * @param listener      listener to notify events raised by this instance.
-     * @throws IllegalArgumentException if provided epoch interval is negative.
-     */
-    public GNSSKalmanFilteredEstimator(
-            final double epochInterval, final GNSSKalmanFilteredEstimatorListener listener) {
-        this(epochInterval);
-        this.listener = listener;
     }
 
     /**
@@ -182,61 +134,6 @@ public class GNSSKalmanFilteredEstimator {
      */
     public GNSSKalmanFilteredEstimator(
             final GNSSKalmanConfig config, final double epochInterval,
-            final GNSSKalmanFilteredEstimatorListener listener) {
-        this(config, epochInterval);
-        this.listener = listener;
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param epochInterval minimum epoch interval between consecutive
-     *                      propagations or measurements.
-     * @throws IllegalArgumentException if provided epoch interval is negative.
-     */
-    public GNSSKalmanFilteredEstimator(final Time epochInterval) {
-        this(TimeConverter.convert(epochInterval.getValue().doubleValue(), epochInterval.getUnit(), TimeUnit.SECOND));
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param config        GNSS Kalman filter configuration parameters (usually
-     *                      obtained through calibration).
-     * @param epochInterval minimum epoch interval between consecutive propagations
-     *                      or measurements.
-     * @throws IllegalArgumentException if provided epoch interval is negative.
-     */
-    public GNSSKalmanFilteredEstimator(final GNSSKalmanConfig config, final Time epochInterval) {
-        this(config, TimeConverter.convert(epochInterval.getValue().doubleValue(), epochInterval.getUnit(),
-                TimeUnit.SECOND));
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param epochInterval minimum epoch interval between consecutive propagations
-     *                      or measurements.
-     * @param listener      listener to notify events raised by this instance.
-     * @throws IllegalArgumentException if provided epoch interval is negative.
-     */
-    public GNSSKalmanFilteredEstimator(final Time epochInterval, final GNSSKalmanFilteredEstimatorListener listener) {
-        this(epochInterval);
-        this.listener = listener;
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param config        GNSS Kalman filter configuration parameters (usually
-     *                      obtained through calibration).
-     * @param epochInterval minimum epoch interval between consecutive propagations
-     *                      or measurements.
-     * @param listener      listener to notify events raised by this instance.
-     * @throws IllegalArgumentException if provided epoch interval is negative.
-     */
-    public GNSSKalmanFilteredEstimator(
-            final GNSSKalmanConfig config, final Time epochInterval,
             final GNSSKalmanFilteredEstimatorListener listener) {
         this(config, epochInterval);
         this.listener = listener;
@@ -696,5 +593,116 @@ public class GNSSKalmanFilteredEstimator {
         }
 
         running = false;
+    }
+
+    /**
+     * Creates a builder of {@link GNSSKalmanFilteredEstimator} instances.
+     *
+     * @return a new builder.
+     */
+    public static Builder builder() {
+        return new Builder();
+    }
+
+    /**
+     * Builder of {@link GNSSKalmanFilteredEstimator} instances.
+     * <p>
+     * Builder methods only store the provided values, and {@link #build()} creates a new estimator and calls its
+     * setters in a fixed order, so the order of the calls to the builder is irrelevant. When the same value is provided
+     * more than once, the last call wins. The values are read when {@link #build()} is called.
+     */
+    public static final class Builder {
+
+        /**
+         * Sets the Kalman filter configuration, or null if not provided.
+         */
+        private BuilderSetting<GNSSKalmanFilteredEstimator> config;
+
+        /**
+         * Sets the epoch interval, or null if not provided.
+         */
+        private BuilderSetting<GNSSKalmanFilteredEstimator> epochInterval;
+
+        /**
+         * Sets the listener, or null if not provided.
+         */
+        private BuilderSetting<GNSSKalmanFilteredEstimator> listener;
+
+        /**
+         * Constructor.
+         */
+        private Builder() {
+        }
+
+        /**
+         * Sets the configuration of the Kalman filter.
+         *
+         * @param config configuration of the Kalman filter.
+         * @return this builder.
+         */
+        public Builder config(final GNSSKalmanConfig config) {
+            this.config = estimator -> estimator.setConfig(config);
+            return this;
+        }
+
+        /**
+         * Sets the minimum epoch interval. It replaces any interval previously provided to this builder.
+         *
+         * @param epochInterval minimum epoch interval between consecutive propagations or measurements
+         *                      expressed in seconds (s).
+         * @return this builder.
+         */
+        public Builder epochInterval(final double epochInterval) {
+            this.epochInterval = estimator -> estimator.setEpochInterval(epochInterval);
+            return this;
+        }
+
+        /**
+         * Sets the minimum epoch interval. It replaces any interval previously provided to this builder.
+         *
+         * @param epochInterval minimum epoch interval between consecutive propagations or measurements.
+         * @return this builder.
+         */
+        public Builder epochInterval(final Time epochInterval) {
+            this.epochInterval = estimator -> estimator.setEpochInterval(epochInterval);
+            return this;
+        }
+
+        /**
+         * Sets the listener.
+         *
+         * @param listener listener to notify events raised by the estimator.
+         * @return this builder.
+         */
+        public Builder listener(final GNSSKalmanFilteredEstimatorListener listener) {
+            this.listener = estimator -> estimator.setListener(listener);
+            return this;
+        }
+
+        /**
+         * Creates a new estimator and sets the provided values into it. Values which have not been provided keep their
+         * default ones. This method can be called more than once, and each call returns a new instance.
+         *
+         * @return a new estimator.
+         * @throws IllegalArgumentException if the epoch interval is negative.
+         * @throws NullPointerException if the configuration or the epoch interval provided as a {@link Time} is null.
+         */
+        public GNSSKalmanFilteredEstimator build() {
+            final var estimator = new GNSSKalmanFilteredEstimator();
+            try {
+                if (config != null) {
+                    config.applyTo(estimator);
+                }
+                if (epochInterval != null) {
+                    epochInterval.applyTo(estimator);
+                }
+                if (listener != null) {
+                    listener.applyTo(estimator);
+                }
+            } catch (final LockedException ignore) {
+                // never happens
+            }
+            return estimator;
+        }
     }
 }

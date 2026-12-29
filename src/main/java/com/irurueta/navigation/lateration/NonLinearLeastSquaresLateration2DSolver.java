@@ -47,29 +47,6 @@ public class NonLinearLeastSquaresLateration2DSolver extends NonLinearLeastSquar
     /**
      * Constructor.
      *
-     * @param initialPosition initial position to start lateration solving.
-     */
-    public NonLinearLeastSquaresLateration2DSolver(final Point2D initialPosition) {
-        super(initialPosition);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param positions       known positions of static nodes.
-     * @param distances       euclidean distances from static nodes to mobile node.
-     * @param initialPosition initial position to start lateration solving.
-     * @throws IllegalArgumentException if either positions or distances are null, don't have the same length or their
-     *                                  length is smaller than required (2 points).
-     */
-    public NonLinearLeastSquaresLateration2DSolver(
-            final Point2D[] positions, final double[] distances, final Point2D initialPosition) {
-        super(positions, distances, initialPosition);
-    }
-
-    /**
-     * Constructor.
-     *
      * @param listener listener to be notified of events raised by this instance.
      */
     public NonLinearLeastSquaresLateration2DSolver(final LaterationSolverListener<Point2D> listener) {
@@ -91,205 +68,12 @@ public class NonLinearLeastSquaresLateration2DSolver extends NonLinearLeastSquar
     }
 
     /**
-     * Constructor.
+     * Creates a builder of this solver.
      *
-     * @param initialPosition initial position to start lateration solving.
-     * @param listener        listener to be notified of events raised by this instance.
+     * @return a new builder.
      */
-    public NonLinearLeastSquaresLateration2DSolver(
-            final Point2D initialPosition, final LaterationSolverListener<Point2D> listener) {
-        super(initialPosition, listener);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param positions       known positions of static nodes.
-     * @param distances       euclidean distances from static nodes to mobile node.
-     * @param initialPosition initial position to start lateration solving.
-     * @param listener        listener to be notified of events raised by this instance.
-     * @throws IllegalArgumentException if either positions or distances are null, don't have the same length or their
-     *                                  length is smaller than required (2 points).
-     */
-    public NonLinearLeastSquaresLateration2DSolver(
-            final Point2D[] positions, final double[] distances, final Point2D initialPosition,
-            final LaterationSolverListener<Point2D> listener) {
-        super(positions, distances, initialPosition, listener);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param circles circles defining positions and distances.
-     * @throws IllegalArgumentException if circles is null or if length of circles array is less than 2.
-     */
-    public NonLinearLeastSquaresLateration2DSolver(final Circle[] circles) {
-        super();
-        internalSetCircles(circles);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param circles         circles defining positions and distances.
-     * @param initialPosition initial position to start lateration solving.
-     * @throws IllegalArgumentException if circles is null or if length of circles array is less than 2.
-     */
-    public NonLinearLeastSquaresLateration2DSolver(final Circle[] circles, final Point2D initialPosition) {
-        super(initialPosition);
-        internalSetCircles(circles);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param circles  circles defining positions and distances.
-     * @param listener listener to be notified of events raised by this instance.
-     * @throws IllegalArgumentException if circles is null or if length of circles array is less than 2.
-     */
-    public NonLinearLeastSquaresLateration2DSolver(
-            final Circle[] circles, final LaterationSolverListener<Point2D> listener) {
-        super(listener);
-        internalSetCircles(circles);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param circles         circles defining positions and distances.
-     * @param initialPosition initial position to start lateration solving.
-     * @param listener        listener to be notified of events raised by this instance.
-     * @throws IllegalArgumentException if circles is null or if length of circles array is less than 2.
-     */
-    public NonLinearLeastSquaresLateration2DSolver(
-            final Circle[] circles, final Point2D initialPosition, final LaterationSolverListener<Point2D> listener) {
-        super(initialPosition, listener);
-        internalSetCircles(circles);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param positions                  known positions of static nodes.
-     * @param distances                  euclidean distances from static nodes to mobile node.
-     * @param distanceStandardDeviations standard deviations of provided measured distances.
-     * @throws IllegalArgumentException if either positions, distances or standard deviations
-     *                                  are null, don't have the same length of their length is smaller than required
-     *                                  (2 points).
-     */
-    public NonLinearLeastSquaresLateration2DSolver(
-            final Point2D[] positions, final double[] distances, final double[] distanceStandardDeviations) {
-        super(positions, distances, distanceStandardDeviations);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param positions                  known positions of static nodes.
-     * @param distances                  euclidean distances from static nodes to mobile node.
-     * @param distanceStandardDeviations standard deviations of provided measured distances.
-     * @param initialPosition            initial position to start lateration solving.
-     * @throws IllegalArgumentException if either positions, distances or standard deviations
-     *                                  are null, don't have the same length of their length is smaller than required
-     *                                  (2 points).
-     */
-    public NonLinearLeastSquaresLateration2DSolver(
-            final Point2D[] positions, final double[] distances, final double[] distanceStandardDeviations,
-            final Point2D initialPosition) {
-        super(positions, distances, distanceStandardDeviations, initialPosition);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param positions                  known positions of static nodes.
-     * @param distances                  euclidean distances from static nodes to mobile node.
-     * @param distanceStandardDeviations standard deviations of provided measured distances.
-     * @param listener                   listener to be notified of events raised by this instance.
-     * @throws IllegalArgumentException if either positions, distances or standard deviations
-     *                                  are null, don't have the same length of their length is smaller than required
-     *                                  (2 points).
-     */
-    public NonLinearLeastSquaresLateration2DSolver(
-            final Point2D[] positions, final double[] distances, final double[] distanceStandardDeviations,
-            final LaterationSolverListener<Point2D> listener) {
-        super(positions, distances, distanceStandardDeviations, listener);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param positions                  known positions of static nodes.
-     * @param distances                  euclidean distances from static nodes to mobile node.
-     * @param distanceStandardDeviations standard deviations of provided measured distances.
-     * @param initialPosition            initial position to start lateration solving.
-     * @param listener                   listener to be notified of events raised by this instance.
-     * @throws IllegalArgumentException if either positions, distances or standard deviations
-     *                                  are null, don't have the same length of their length is smaller than required
-     *                                  (2 points).
-     */
-    public NonLinearLeastSquaresLateration2DSolver(
-            final Point2D[] positions, final double[] distances, final double[] distanceStandardDeviations,
-            final Point2D initialPosition, final LaterationSolverListener<Point2D> listener) {
-        super(positions, distances, distanceStandardDeviations, initialPosition, listener);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param circles                    circles defining positions and distances.
-     * @param distanceStandardDeviations standard deviations of provided measured distances.
-     * @throws IllegalArgumentException if circles is null or if length of circles array is less than 2.
-     */
-    public NonLinearLeastSquaresLateration2DSolver(
-            final Circle[] circles, final double[] distanceStandardDeviations) {
-        super();
-        internalSetCirclesAndStandardDeviations(circles, distanceStandardDeviations);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param circles                    circles defining positions and distances.
-     * @param distanceStandardDeviations standard deviations of provided measured distances.
-     * @param initialPosition            initial position to start lateration solving.
-     * @throws IllegalArgumentException if circles is null or if length of circles array is less than 2.
-     */
-    public NonLinearLeastSquaresLateration2DSolver(
-            final Circle[] circles, final double[] distanceStandardDeviations, final Point2D initialPosition) {
-        super(initialPosition);
-        internalSetCirclesAndStandardDeviations(circles, distanceStandardDeviations);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param circles                    circles defining positions and distances.
-     * @param distanceStandardDeviations standard deviations of provided measured distances.
-     * @param listener                   listener to be notified of events raised by this instance.
-     * @throws IllegalArgumentException if circles is null or if length of circles array is less than 2.
-     */
-    public NonLinearLeastSquaresLateration2DSolver(
-            final Circle[] circles, final double[] distanceStandardDeviations,
-            final LaterationSolverListener<Point2D> listener) {
-        super(listener);
-        internalSetCirclesAndStandardDeviations(circles, distanceStandardDeviations);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param circles                    circles defining positions and distances.
-     * @param distanceStandardDeviations standard deviations of provided measured distances.
-     * @param initialPosition            initial position to start lateration solving.
-     * @param listener                   listener to be notified of events raised by this instance.
-     * @throws IllegalArgumentException if circles is null or if length of circles array is less than 2.
-     */
-    public NonLinearLeastSquaresLateration2DSolver(
-            final Circle[] circles, final double[] distanceStandardDeviations, final Point2D initialPosition,
-            final LaterationSolverListener<Point2D> listener) {
-        super(initialPosition, listener);
-        internalSetCirclesAndStandardDeviations(circles, distanceStandardDeviations);
+    public static Builder builder() {
+        return new Builder();
     }
 
     /**
@@ -403,5 +187,51 @@ public class NonLinearLeastSquaresLateration2DSolver extends NonLinearLeastSquar
         final var distances = LaterationConversions.radii(circles);
 
         internalSetPositionsDistancesAndStandardDeviations(positions, distances, radiusStandardDeviations);
+    }
+
+    /**
+     * Builder of {@link NonLinearLeastSquaresLateration2DSolver}.
+     */
+    public static final class Builder extends
+            NonLinearLeastSquaresLaterationSolver.Builder<Point2D, NonLinearLeastSquaresLateration2DSolver, Builder> {
+
+        /**
+         * Constructor.
+         */
+        private Builder() {
+        }
+
+        /**
+         * Sets circles defining positions and Euclidean distances.
+         * The last call setting circles or positions and distances wins.
+         *
+         * @param circles circles defining positions and distances.
+         * @return this builder.
+         */
+        public Builder circles(final Circle[] circles) {
+            return samples(
+                    solver -> solver.setCircles(circles),
+                    deviations -> solver -> solver.setCirclesAndStandardDeviations(circles, deviations));
+        }
+
+        /**
+         * Gets this builder.
+         *
+         * @return this builder.
+         */
+        @Override
+        Builder self() {
+            return this;
+        }
+
+        /**
+         * Creates a solver with default settings.
+         *
+         * @return a new solver.
+         */
+        @Override
+        NonLinearLeastSquaresLateration2DSolver create() {
+            return new NonLinearLeastSquaresLateration2DSolver();
+        }
     }
 }

@@ -133,9 +133,14 @@ state/covariance pair from a least-squares solution.
 ----
 var kalmanConfig = new GNSSKalmanConfig(
         initialPositionUncertainty, initialVelocityUncertainty, initialClockOffsetUncertainty,
-        initialClockDriftUncertainty, accelerationPSD, clockFrequencyPSD, clockPhasePSD);
+        initialClockDriftUncertainty, accelerationPSD, clockFrequencyPSD, clockPhasePSD,
+        pseudoRangeSD, rangeRateSD);
 
-var estimator = new GNSSKalmanFilteredEstimator(kalmanConfig, epochInterval, listener);
+var estimator = GNSSKalmanFilteredEstimator.builder()
+        .config(kalmanConfig)
+        .epochInterval(new Time(1.0, TimeUnit.SECOND))
+        .listener(listener)
+        .build();
 estimator.updateMeasurements(measurements, timestamp);
 
 var state = estimator.getState(); // GNSSKalmanState: GNSSEstimation + error covariance
@@ -149,7 +154,22 @@ link:{github-base}/GNSSKalmanFilteredEstimator.java[source]) +
 == Synthesizing satellites, measurements, and biases
 
 Three generator classes produce synthetic data for testing and simulation, all driven by a `GNSSConfig`
-(number of satellites, orbital radius, inclination, mask angle, error standard deviations, and so on):
+(number of satellites, orbital radius, inclination, mask angle, error standard deviations, and so on).
+`GNSSConfig.builder()` has one method per property, accepting plain values or units; angles given as `double` are in
+degrees, and their methods end in `Degrees`:
+
+[source,java]
+----
+var config = GNSSConfig.builder()
+        .epochInterval(1.0) // seconds
+        .numberOfSatellites(30)
+        .orbitalRadiusOfSatellites(new Distance(26561.75, DistanceUnit.KILOMETER))
+        .satellitesInclinationDegrees(55.0)
+        .maskAngleDegrees(10.0)
+        .build();
+----
+
+Properties not given to the builder keep the value of `new GNSSConfig()`.
 
 `SatelliteECEFPositionAndVelocityGenerator` places each satellite on a circular orbit. The orbital angular rate
 follows Kepler's third law (8.8), and the satellite's position/velocity in the (rotating) orbital plane —
@@ -172,10 +192,18 @@ stem:[k = 0.998] (troposphere) and stem:[\theta] the elevation from (8.57).
 
 [source,java]
 ----
-var satellites = SatelliteECEFPositionAndVelocityGenerator.generateSatellitesPositionAndVelocity(time, config);
+var satellites = new ArrayList<>(
+        SatelliteECEFPositionAndVelocityGenerator.generateSatellitesPositionAndVelocity(time, config));
 
-var measurements = GNSSMeasurementsGenerator.generateMeasurements(
-        time, satellites, userPositionAndVelocity, config, random);
+var satellitePositions = satellites.stream()
+        .map(s -> new ECEFPosition(s.getX(), s.getY(), s.getZ()))
+        .toList();
+var userPosition = new ECEFPosition(
+        userPositionAndVelocity.getX(), userPositionAndVelocity.getY(), userPositionAndVelocity.getZ());
+var biases = GNSSBiasesGenerator.generateBiases(satellitePositions, userPosition, config, random);
+
+var measurements = GNSSMeasurementsGenerator.generate(
+        time, satellites, userPositionAndVelocity, biases, config, random);
 ----
 
 _API reference:_ `SatelliteECEFPositionAndVelocityGenerator`

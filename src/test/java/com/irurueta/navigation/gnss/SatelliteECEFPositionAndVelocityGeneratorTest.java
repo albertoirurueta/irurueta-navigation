@@ -75,7 +75,8 @@ class SatelliteECEFPositionAndVelocityGeneratorTest {
             final var initialReceiverClockOffset = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
             final var initialReceiverClockDrift = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
 
-            final var config = new GNSSConfig(epochInterval, initialEstimatedEcefPositionX,
+            final var config = new GNSSConfig();
+            config.setValues(epochInterval, initialEstimatedEcefPositionX,
                     initialEstimatedEcefPositionY, initialEstimatedEcefPositionZ, numberOfSatellites,
                     orbitalRadiusOfSatellites, satellitesInclinationDegrees, constellationLongitudeOffsetDegrees,
                     constellationTimingOffset, maskAngleDegrees, sisErrorSD, zenithIonosphereErrorSD,
@@ -143,7 +144,8 @@ class SatelliteECEFPositionAndVelocityGeneratorTest {
             final var initialReceiverClockOffset = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
             final var initialReceiverClockDrift = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
 
-            final var config = new GNSSConfig(epochInterval, initialEstimatedEcefPositionX,
+            final var config = new GNSSConfig();
+            config.setValues(epochInterval, initialEstimatedEcefPositionX,
                     initialEstimatedEcefPositionY, initialEstimatedEcefPositionZ, numberOfSatellites,
                     orbitalRadiusOfSatellites, satellitesInclinationDegrees, constellationLongitudeOffsetDegrees,
                     constellationTimingOffset, maskAngleDegrees, sisErrorSD, zenithIonosphereErrorSD,
@@ -218,6 +220,9 @@ class SatelliteECEFPositionAndVelocityGeneratorTest {
                         - Constants.EARTH_ROTATION_RATE * position.getX(),
                 voso[1] * Math.sin(inclination));
 
-        return new ECEFPositionAndVelocity(position, velocity);
+        return ECEFPositionAndVelocity.builder()
+                .position(position)
+                .velocity(velocity)
+                .build();
     }
 }

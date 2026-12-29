@@ -152,54 +152,6 @@ class InhomogeneousLinearLeastSquaresLateration3DSolverTest implements Lateratio
                 () -> new InhomogeneousLinearLeastSquaresLateration3DSolver(positions, wrong, listener));
         assertThrows(IllegalArgumentException.class,
                 () -> new InhomogeneousLinearLeastSquaresLateration3DSolver(shortPositions, shortDistances, listener));
-
-        // constructor with spheres
-        final var spheres = new Sphere[4];
-        spheres[0] = new Sphere(positions[0], distances[0]);
-        spheres[1] = new Sphere(positions[1], distances[1]);
-        spheres[2] = new Sphere(positions[1], distances[1]);
-        spheres[3] = new Sphere(positions[1], distances[1]);
-        solver = new InhomogeneousLinearLeastSquaresLateration3DSolver(spheres);
-
-        // check correctness
-        assertNull(solver.getListener());
-        assertNotNull(solver.getPositions());
-        assertNotNull(solver.getDistances());
-        assertTrue(solver.isReady());
-        assertNull(solver.getEstimatedPositionCoordinates());
-        assertNull(solver.getEstimatedPosition());
-        assertEquals(3, solver.getNumberOfDimensions());
-        assertNotNull(solver.getSpheres());
-        assertEquals(LaterationSolverType.INHOMOGENEOUS_LINEAR_TRILATERATION_SOLVER, solver.getType());
-        assertEquals(4, solver.getMinRequiredPositionsAndDistances());
-
-        // Force IllegalArgumentException
-        final var shortSpheres = new Sphere[1];
-        assertThrows(IllegalArgumentException.class,
-                () -> new InhomogeneousLinearLeastSquaresLateration3DSolver((Sphere[]) null));
-        assertThrows(IllegalArgumentException.class,
-                () -> new InhomogeneousLinearLeastSquaresLateration3DSolver(shortSpheres));
-
-        // constructor with spheres and listener
-        solver = new InhomogeneousLinearLeastSquaresLateration3DSolver(spheres, listener);
-
-        // check correctness
-        assertSame(listener, solver.getListener());
-        assertNotNull(solver.getPositions());
-        assertNotNull(solver.getDistances());
-        assertTrue(solver.isReady());
-        assertNull(solver.getEstimatedPositionCoordinates());
-        assertNull(solver.getEstimatedPosition());
-        assertEquals(3, solver.getNumberOfDimensions());
-        assertNotNull(solver.getSpheres());
-        assertEquals(LaterationSolverType.INHOMOGENEOUS_LINEAR_TRILATERATION_SOLVER, solver.getType());
-        assertEquals(4, solver.getMinRequiredPositionsAndDistances());
-
-        // Force IllegalArgumentException
-        assertThrows(IllegalArgumentException.class,
-                () -> new InhomogeneousLinearLeastSquaresLateration3DSolver(null, listener));
-        assertThrows(IllegalArgumentException.class,
-                () -> new InhomogeneousLinearLeastSquaresLateration3DSolver(shortSpheres, listener));
     }
 
     @Test
@@ -318,7 +270,8 @@ class InhomogeneousLinearLeastSquaresLateration3DSolverTest implements Lateratio
                 spheres[i] = new Sphere(center, radius);
             }
 
-            final var solver = new InhomogeneousLinearLeastSquaresLateration3DSolver(spheres, this);
+            final var solver = new InhomogeneousLinearLeastSquaresLateration3DSolver(this);
+            solver.setSpheres(spheres);
 
             reset();
             assertEquals(0, solveStart);
@@ -431,7 +384,8 @@ class InhomogeneousLinearLeastSquaresLateration3DSolverTest implements Lateratio
                 spheres[i] = new Sphere(center, radius);
             }
 
-            final var solver = new InhomogeneousLinearLeastSquaresLateration3DSolver(spheres, this);
+            final var solver = new InhomogeneousLinearLeastSquaresLateration3DSolver(this);
+            solver.setSpheres(spheres);
 
             reset();
             assertEquals(0, solveStart);

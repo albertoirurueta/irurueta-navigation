@@ -28,6 +28,7 @@ import com.irurueta.units.SpeedUnit;
 
 import java.io.Serializable;
 import java.util.Objects;
+import java.util.function.Consumer;
 
 /**
  * Contains position and velocity resolved in ECEF axes.
@@ -85,252 +86,23 @@ public class ECEFPositionAndVelocity implements Serializable, Cloneable {
     /**
      * Constructor.
      *
-     * @param x cartesian x coordinate of ECEF position expressed in
-     *          meters (m).
-     * @param y cartesian y coordinate of ECEF position expressed in
-     *          meters (m).
-     * @param z cartesian z coordinate of ECEF position expressed in
-     *          meters (m).
+     * @param x  cartesian x coordinate of ECEF position expressed in
+     *           meters (m).
+     * @param y  cartesian y coordinate of ECEF position expressed in
+     *           meters (m).
+     * @param z  cartesian z coordinate of ECEF position expressed in
+     *           meters (m).
+     * @param vx x coordinate of velocity resolved in ECEF axes and expressed
+     *           in meters per second (m/s).
+     * @param vy y coordinate of velocity resolved in ECEF axes and expressed
+     *           in meters per second (m/s).
+     * @param vz z coordinate of velocity resolved in ECEF axes and expressed
+     *           in meters per second (m/s).
      */
-    public ECEFPositionAndVelocity(final double x, final double y, final double z) {
+    public ECEFPositionAndVelocity(final double x, final double y, final double z,
+                                   final double vx, final double vy, final double vz) {
         setPositionCoordinates(x, y, z);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param x cartesian x coordinate of ECEF position.
-     * @param y cartesian y coordinate of ECEF position.
-     * @param z cartesian z coordinate of ECEF position.
-     */
-    public ECEFPositionAndVelocity(final Distance x, final Distance y, final Distance z) {
-        setPositionDistanceCoordinates(x, y, z);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param ecefPosition ECEF position.
-     */
-    public ECEFPositionAndVelocity(final ECEFPosition ecefPosition) {
-        setEcefPosition(ecefPosition);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param position position to be set.
-     */
-    public ECEFPositionAndVelocity(final Point3D position) {
-        setPosition(position);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param vx x coordinate of velocity resolved in ECEF axes.
-     * @param vy y coordinate of velocity resolved in ECEF axes.
-     * @param vz z coordinate of velocity resolved in ECEF axes.
-     */
-    public ECEFPositionAndVelocity(final Speed vx, final Speed vy, final Speed vz) {
-        setSpeedCoordinates(vx, vy, vz);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param ecefVelocity velocity to be set.
-     */
-    public ECEFPositionAndVelocity(final ECEFVelocity ecefVelocity) {
-        setEcefVelocity(ecefVelocity);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param x  cartesian x coordinate of ECEF position expressed in
-     *           meters (m).
-     * @param y  cartesian y coordinate of ECEF position expressed in
-     *           meters (m).
-     * @param z  cartesian z coordinate of ECEF position expressed in
-     *           meters (m).
-     * @param vx x coordinate of velocity resolved in ECEF axes and expressed
-     *           in meters per second (m/s).
-     * @param vy y coordinate of velocity resolved in ECEF axes and expressed
-     *           in meters per second (m/s).
-     * @param vz z coordinate of velocity resolved in ECEF axes and expressed
-     *           in meters per second (m/s).
-     */
-    public ECEFPositionAndVelocity(final double x, final double y, final double z,
-                                   final double vx, final double vy, final double vz) {
-        this(x, y, z);
         setVelocityCoordinates(vx, vy, vz);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param x  cartesian x coordinate of ECEF position expressed in
-     *           meters (m).
-     * @param y  cartesian y coordinate of ECEF position expressed in
-     *           meters (m).
-     * @param z  cartesian z coordinate of ECEF position expressed in
-     *           meters (m).
-     * @param vx x coordinate of velocity resolved in ECEF axes.
-     * @param vy y coordinate of velocity resolved in ECEF axes.
-     * @param vz z coordinate of velocity resolved in ECEF axes.
-     */
-    public ECEFPositionAndVelocity(final double x, final double y, final double z,
-                                   final Speed vx, final Speed vy, final Speed vz) {
-        this(x, y, z);
-        setSpeedCoordinates(vx, vy, vz);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param x            cartesian x coordinate of ECEF position expressed in
-     *                     meters (m).
-     * @param y            cartesian y coordinate of ECEF position expressed in
-     *                     meters (m).
-     * @param z            cartesian z coordinate of ECEF position expressed in
-     *                     meters (m).
-     * @param ecefVelocity satellite velocity.
-     */
-    public ECEFPositionAndVelocity(final double x, final double y, final double z, final ECEFVelocity ecefVelocity) {
-        this(x, y, z);
-        setEcefVelocity(ecefVelocity);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param x  cartesian x coordinate of ECEF position.
-     * @param y  cartesian y coordinate of ECEF position.
-     * @param z  cartesian z coordinate of ECEF position.
-     * @param vx x coordinate of velocity resolved in ECEF axes and expressed
-     *           in meters per second (m/s).
-     * @param vy y coordinate of velocity resolved in ECEF axes and expressed
-     *           in meters per second (m/s).
-     * @param vz z coordinate of velocity resolved in ECEF axes and expressed
-     *           in meters per second (m/s).
-     */
-    public ECEFPositionAndVelocity(final Distance x, final Distance y, final Distance z,
-                                   final double vx, final double vy, final double vz) {
-        this(x, y, z);
-        setVelocityCoordinates(vx, vy, vz);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param x  cartesian x coordinate of ECEF position.
-     * @param y  cartesian y coordinate of ECEF position.
-     * @param z  cartesian z coordinate of ECEF position.
-     * @param vx x coordinate of velocity resolved in ECEF axes.
-     * @param vy y coordinate of velocity resolved in ECEF axes.
-     * @param vz z coordinate of velocity resolved in ECEF axes.
-     */
-    public ECEFPositionAndVelocity(final Distance x, final Distance y, final Distance z,
-                                   final Speed vx, final Speed vy, final Speed vz) {
-        this(x, y, z);
-        setSpeedCoordinates(vx, vy, vz);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param x            cartesian x coordinate of ECEF position.
-     * @param y            cartesian y coordinate of ECEF position.
-     * @param z            cartesian z coordinate of ECEF position.
-     * @param ecefVelocity satellite velocity.
-     */
-    public ECEFPositionAndVelocity(final Distance x, final Distance y, final Distance z,
-                                   final ECEFVelocity ecefVelocity) {
-        this(x, y, z);
-        setEcefVelocity(ecefVelocity);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param ecefPosition ECEF position to be set.
-     * @param vx           x coordinate of velocity resolved in ECEF axes and expressed
-     *                     in meters per second (m/s).
-     * @param vy           y coordinate of velocity resolved in ECEF axes and expressed
-     *                     in meters per second (m/s).
-     * @param vz           z coordinate of velocity resolved in ECEF axes and expressed
-     *                     in meters per second (m/s).
-     */
-    public ECEFPositionAndVelocity(final ECEFPosition ecefPosition,
-                                   final double vx, final double vy, final double vz) {
-        this(ecefPosition);
-        setVelocityCoordinates(vx, vy, vz);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param ecefPosition ECEF position to be set.
-     * @param vx           x coordinate of velocity resolved in ECEF axes.
-     * @param vy           y coordinate of velocity resolved in ECEF axes.
-     * @param vz           z coordinate of velocity resolved in ECEF axes.
-     */
-    public ECEFPositionAndVelocity(final ECEFPosition ecefPosition,
-                                   final Speed vx, final Speed vy, final Speed vz) {
-        this(ecefPosition);
-        setSpeedCoordinates(vx, vy, vz);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param ecefPosition ECEF position to be set.
-     * @param ecefVelocity velocity to be set.
-     */
-    public ECEFPositionAndVelocity(final ECEFPosition ecefPosition, final ECEFVelocity ecefVelocity) {
-        this(ecefPosition);
-        setEcefVelocity(ecefVelocity);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param position position to be set.
-     * @param vx       x coordinate of velocity resolved in ECEF axes and expressed
-     *                 in meters per second (m/s).
-     * @param vy       y coordinate of velocity resolved in ECEF axes and expressed
-     *                 in meters per second (m/s).
-     * @param vz       z coordinate of velocity resolved in ECEF axes and expressed
-     *                 in meters per second (m/s).
-     */
-    public ECEFPositionAndVelocity(final Point3D position, final double vx, final double vy, final double vz) {
-        this(position);
-        setVelocityCoordinates(vx, vy, vz);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param position position to be set.
-     * @param vx       x coordinate of velocity resolved in ECEF axes.
-     * @param vy       y coordinate of velocity resolved in ECEF axes.
-     * @param vz       z coordinate of velocity resolved in ECEF axes.
-     */
-    public ECEFPositionAndVelocity(final Point3D position, final Speed vx, final Speed vy, final Speed vz) {
-        this(position);
-        setSpeedCoordinates(vx, vy, vz);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param position     position to be set.
-     * @param ecefVelocity velocity to be set.
-     */
-    public ECEFPositionAndVelocity(final Point3D position, final ECEFVelocity ecefVelocity) {
-        this(position);
-        setEcefVelocity(ecefVelocity);
     }
 
     /**
@@ -868,6 +640,15 @@ public class ECEFPositionAndVelocity implements Serializable, Cloneable {
     }
 
     /**
+     * Creates a builder of {@link ECEFPositionAndVelocity} instances.
+     *
+     * @return a new builder.
+     */
+    public static Builder builder() {
+        return new Builder();
+    }
+
+    /**
      * Makes a copy of this instance.
      *
      * @return a copy of this instance.
@@ -894,5 +675,137 @@ public class ECEFPositionAndVelocity implements Serializable, Cloneable {
         output.vx = vx;
         output.vy = vy;
         output.vz = vz;
+    }
+
+    /**
+     * Builder of {@link ECEFPositionAndVelocity} instances.
+     * <p>
+     * Builder methods only store the provided values, and {@link #build()} creates a new instance and calls its setters
+     * in a fixed order, so the order of the calls to the builder is irrelevant. When the same value is provided more
+     * than once, the last call wins. The values are read when {@link #build()} is called.
+     */
+    public static final class Builder {
+
+        /**
+         * Sets the position, or null if not provided.
+         */
+        private Consumer<ECEFPositionAndVelocity> position;
+
+        /**
+         * Sets the velocity, or null if not provided.
+         */
+        private Consumer<ECEFPositionAndVelocity> velocity;
+
+        /**
+         * Constructor.
+         */
+        private Builder() {
+        }
+
+        /**
+         * Sets the position. It replaces any position previously provided to this builder.
+         *
+         * @param x x coordinate of position expressed in meters (m).
+         * @param y y coordinate of position expressed in meters (m).
+         * @param z z coordinate of position expressed in meters (m).
+         * @return this builder.
+         */
+        public Builder position(final double x, final double y, final double z) {
+            position = instance -> instance.setPositionCoordinates(x, y, z);
+            return this;
+        }
+
+        /**
+         * Sets the position. It replaces any position previously provided to this builder.
+         *
+         * @param x x coordinate of position.
+         * @param y y coordinate of position.
+         * @param z z coordinate of position.
+         * @return this builder.
+         */
+        public Builder position(final Distance x, final Distance y, final Distance z) {
+            position = instance -> instance.setPositionDistanceCoordinates(x, y, z);
+            return this;
+        }
+
+        /**
+         * Sets the position. It replaces any position previously provided to this builder.
+         *
+         * @param point position.
+         * @return this builder.
+         */
+        public Builder position(final Point3D point) {
+            position = instance -> instance.setPosition(point);
+            return this;
+        }
+
+        /**
+         * Sets the position. It replaces any position previously provided to this builder.
+         *
+         * @param ecefPosition position.
+         * @return this builder.
+         */
+        public Builder position(final ECEFPosition ecefPosition) {
+            position = instance -> instance.setEcefPosition(ecefPosition);
+            return this;
+        }
+
+        /**
+         * Sets the velocity. It replaces any velocity previously provided to this builder.
+         *
+         * @param vx x coordinate of velocity expressed in meters per second (m/s).
+         * @param vy y coordinate of velocity expressed in meters per second (m/s).
+         * @param vz z coordinate of velocity expressed in meters per second (m/s).
+         * @return this builder.
+         */
+        public Builder velocity(final double vx, final double vy, final double vz) {
+            velocity = instance -> instance.setVelocityCoordinates(vx, vy, vz);
+            return this;
+        }
+
+        /**
+         * Sets the velocity. It replaces any velocity previously provided to this builder.
+         *
+         * @param speedX x coordinate of velocity.
+         * @param speedY y coordinate of velocity.
+         * @param speedZ z coordinate of velocity.
+         * @return this builder.
+         */
+        public Builder velocity(final Speed speedX, final Speed speedY, final Speed speedZ) {
+            velocity = instance -> instance.setSpeedCoordinates(speedX, speedY, speedZ);
+            return this;
+        }
+
+        /**
+         * Sets the velocity. It replaces any velocity previously provided to this builder.
+         *
+         * @param ecefVelocity velocity.
+         * @return this builder.
+         */
+        public Builder velocity(final ECEFVelocity ecefVelocity) {
+            velocity = instance -> instance.setEcefVelocity(ecefVelocity);
+            return this;
+        }
+
+        /**
+         * Creates a new instance and sets the provided values into it. Values which have not been provided keep their
+         * default ones. This method can be called more than once, and each call returns a new instance.
+         * <p>
+         * Builders are meant for configuration code. Loops that create or refill instances for each sample should use
+         * the setters or the full constructor instead.
+         *
+         * @return a new instance.
+         * @throws NullPointerException if any of the provided values is null.
+         */
+        public ECEFPositionAndVelocity build() {
+            final var instance = new ECEFPositionAndVelocity();
+            if (position != null) {
+                position.accept(instance);
+            }
+            if (velocity != null) {
+                velocity.accept(instance);
+            }
+            return instance;
+        }
     }
 }

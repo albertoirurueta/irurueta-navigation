@@ -28,6 +28,7 @@ import com.irurueta.units.SpeedUnit;
 
 import java.io.Serializable;
 import java.util.Objects;
+import java.util.function.Consumer;
 
 /**
  * Contains GNSS measurement data of a satellite.
@@ -105,105 +106,6 @@ public class GNSSMeasurement implements Serializable, Cloneable {
         setPseudoRate(pseudoRate);
         setPositionCoordinates(x, y, z);
         setVelocityCoordinates(vx, vy, vz);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param pseudoRange pseudo-range measurement.
-     * @param pseudoRate  pseudo-range rate measurement.
-     * @param x           x coordinate of satellite ECEF position.
-     * @param y           y coordinate of satellite ECEF position.
-     * @param z           z coordinate of satellite ECEF position.
-     * @param vx          x coordinate of satellite ECEF velocity.
-     * @param vy          y coordinate of satellite ECEF velocity.
-     * @param vz          z coordinate of satellite ECEF velocity.
-     */
-    public GNSSMeasurement(final Distance pseudoRange, final Speed pseudoRate,
-                           final Distance x, final Distance y, final Distance z,
-                           final Speed vx, final Speed vy, final Speed vz) {
-        setPseudoRangeDistance(pseudoRange);
-        setPseudoRateSpeed(pseudoRate);
-        setPositionCoordinates(x, y, z);
-        setVelocityCoordinates(vx, vy, vz);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param pseudoRange pseudo-range measurement.
-     * @param pseudoRate  pseudo-range rate measurement.
-     * @param position    satellite ECEF position expressed in meters (m).
-     * @param vx          x coordinate of satellite ECEF velocity.
-     * @param vy          y coordinate of satellite ECEF velocity.
-     * @param vz          z coordinate of satellite ECEF velocity.
-     */
-    public GNSSMeasurement(final Distance pseudoRange, final Speed pseudoRate, final Point3D position,
-                           final Speed vx, final Speed vy, final Speed vz) {
-        setPseudoRangeDistance(pseudoRange);
-        setPseudoRateSpeed(pseudoRate);
-        setPosition(position);
-        setVelocityCoordinates(vx, vy, vz);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param pseudoRange pseudo-range measurement expressed in meters (m).
-     * @param pseudoRate  pseudo-range rate measurement expressed in meters per second (m/s).
-     * @param position    satellite ECEF position.
-     * @param velocity    satellite ECEF velocity.
-     */
-    public GNSSMeasurement(final double pseudoRange, final double pseudoRate, final ECEFPosition position,
-                           final ECEFVelocity velocity) {
-        setPseudoRange(pseudoRange);
-        setPseudoRate(pseudoRate);
-        setEcefPosition(position);
-        setEcefVelocity(velocity);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param pseudoRange         pseudo-range measurement expressed in meters (m).
-     * @param pseudoRate          pseudo-range rate measurement expressed in meters per second (m/s).
-     * @param positionAndVelocity satellite ECEF position and velocity.
-     */
-    public GNSSMeasurement(final double pseudoRange, final double pseudoRate,
-                           final ECEFPositionAndVelocity positionAndVelocity) {
-        setPseudoRange(pseudoRange);
-        setPseudoRate(pseudoRate);
-        setPositionAndVelocity(positionAndVelocity);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param pseudoRange pseudo-range measurement.
-     * @param pseudoRate  pseudo-range rate measurement.
-     * @param position    satellite ECEF position.
-     * @param velocity    satellite ECEF velocity.
-     */
-    public GNSSMeasurement(final Distance pseudoRange, final Speed pseudoRate, final ECEFPosition position,
-                           final ECEFVelocity velocity) {
-        setPseudoRangeDistance(pseudoRange);
-        setPseudoRateSpeed(pseudoRate);
-        setEcefPosition(position);
-        setEcefVelocity(velocity);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param pseudoRange         pseudo-range measurement.
-     * @param pseudoRate          pseudo-range rate measurement.
-     * @param positionAndVelocity satellite ECEF position and velocity.
-     */
-    public GNSSMeasurement(final Distance pseudoRange, final Speed pseudoRate,
-                           final ECEFPositionAndVelocity positionAndVelocity) {
-        setPseudoRangeDistance(pseudoRange);
-        setPseudoRateSpeed(pseudoRate);
-        setPositionAndVelocity(positionAndVelocity);
     }
 
     /**
@@ -856,6 +758,15 @@ public class GNSSMeasurement implements Serializable, Cloneable {
     }
 
     /**
+     * Creates a builder of {@link GNSSMeasurement} instances.
+     *
+     * @return a new builder.
+     */
+    public static Builder builder() {
+        return new Builder();
+    }
+
+    /**
      * Makes a copy of this instance.
      *
      * @return a copy of this instance.
@@ -885,5 +796,212 @@ public class GNSSMeasurement implements Serializable, Cloneable {
         output.vx = vx;
         output.vy = vy;
         output.vz = vz;
+    }
+
+    /**
+     * Builder of {@link GNSSMeasurement} instances.
+     * <p>
+     * Builder methods only store the provided values, and {@link #build()} creates a new instance and calls its setters
+     * in a fixed order, so the order of the calls to the builder is irrelevant. When the same value is provided more
+     * than once, the last call wins. The values are read when {@link #build()} is called.
+     */
+    public static final class Builder {
+
+        /**
+         * Sets the position, or null if not provided.
+         */
+        private Consumer<GNSSMeasurement> position;
+
+        /**
+         * Sets the velocity, or null if not provided.
+         */
+        private Consumer<GNSSMeasurement> velocity;
+
+        /**
+         * Sets the pseudo-range, or null if not provided.
+         */
+        private Consumer<GNSSMeasurement> pseudoRange;
+
+        /**
+         * Sets the pseudo-rate, or null if not provided.
+         */
+        private Consumer<GNSSMeasurement> pseudoRate;
+
+        /**
+         * Constructor.
+         */
+        private Builder() {
+        }
+
+        /**
+         * Sets the position. It replaces any position previously provided to this builder.
+         *
+         * @param x x coordinate of position expressed in meters (m).
+         * @param y y coordinate of position expressed in meters (m).
+         * @param z z coordinate of position expressed in meters (m).
+         * @return this builder.
+         */
+        public Builder position(final double x, final double y, final double z) {
+            position = instance -> instance.setPositionCoordinates(x, y, z);
+            return this;
+        }
+
+        /**
+         * Sets the position. It replaces any position previously provided to this builder.
+         *
+         * @param x x coordinate of position.
+         * @param y y coordinate of position.
+         * @param z z coordinate of position.
+         * @return this builder.
+         */
+        public Builder position(final Distance x, final Distance y, final Distance z) {
+            position = instance -> instance.setPositionCoordinates(x, y, z);
+            return this;
+        }
+
+        /**
+         * Sets the position. It replaces any position previously provided to this builder.
+         *
+         * @param point position.
+         * @return this builder.
+         */
+        public Builder position(final Point3D point) {
+            position = instance -> instance.setPosition(point);
+            return this;
+        }
+
+        /**
+         * Sets the position. It replaces any position previously provided to this builder.
+         *
+         * @param ecefPosition position.
+         * @return this builder.
+         */
+        public Builder position(final ECEFPosition ecefPosition) {
+            position = instance -> instance.setEcefPosition(ecefPosition);
+            return this;
+        }
+
+        /**
+         * Sets the velocity. It replaces any velocity previously provided to this builder.
+         *
+         * @param vx x coordinate of velocity expressed in meters per second (m/s).
+         * @param vy y coordinate of velocity expressed in meters per second (m/s).
+         * @param vz z coordinate of velocity expressed in meters per second (m/s).
+         * @return this builder.
+         */
+        public Builder velocity(final double vx, final double vy, final double vz) {
+            velocity = instance -> instance.setVelocityCoordinates(vx, vy, vz);
+            return this;
+        }
+
+        /**
+         * Sets the velocity. It replaces any velocity previously provided to this builder.
+         *
+         * @param speedX x coordinate of velocity.
+         * @param speedY y coordinate of velocity.
+         * @param speedZ z coordinate of velocity.
+         * @return this builder.
+         */
+        public Builder velocity(final Speed speedX, final Speed speedY, final Speed speedZ) {
+            velocity = instance -> instance.setVelocityCoordinates(speedX, speedY, speedZ);
+            return this;
+        }
+
+        /**
+         * Sets the velocity. It replaces any velocity previously provided to this builder.
+         *
+         * @param ecefVelocity velocity.
+         * @return this builder.
+         */
+        public Builder velocity(final ECEFVelocity ecefVelocity) {
+            velocity = instance -> instance.setEcefVelocity(ecefVelocity);
+            return this;
+        }
+
+        /**
+         * Sets the position and velocity. It replaces any position and velocity previously provided to this builder. A
+         * later call setting only the position or the velocity replaces only that part.
+         *
+         * @param positionAndVelocity position and velocity.
+         * @return this builder.
+         */
+        public Builder positionAndVelocity(final ECEFPositionAndVelocity positionAndVelocity) {
+            position = instance -> instance.setPositionCoordinates(
+                    positionAndVelocity.getX(), positionAndVelocity.getY(), positionAndVelocity.getZ());
+            velocity = instance -> instance.setVelocityCoordinates(
+                    positionAndVelocity.getVx(), positionAndVelocity.getVy(), positionAndVelocity.getVz());
+            return this;
+        }
+
+        /**
+         * Sets the pseudo-range. It replaces any pseudo-range previously provided to this builder.
+         *
+         * @param pseudoRange pseudo-range expressed in meters (m).
+         * @return this builder.
+         */
+        public Builder pseudoRange(final double pseudoRange) {
+            this.pseudoRange = instance -> instance.setPseudoRange(pseudoRange);
+            return this;
+        }
+
+        /**
+         * Sets the pseudo-range. It replaces any pseudo-range previously provided to this builder.
+         *
+         * @param pseudoRange pseudo-range.
+         * @return this builder.
+         */
+        public Builder pseudoRange(final Distance pseudoRange) {
+            this.pseudoRange = instance -> instance.setPseudoRangeDistance(pseudoRange);
+            return this;
+        }
+
+        /**
+         * Sets the pseudo-rate. It replaces any pseudo-rate previously provided to this builder.
+         *
+         * @param pseudoRate pseudo-rate expressed in meters per second (m/s).
+         * @return this builder.
+         */
+        public Builder pseudoRate(final double pseudoRate) {
+            this.pseudoRate = instance -> instance.setPseudoRate(pseudoRate);
+            return this;
+        }
+
+        /**
+         * Sets the pseudo-rate. It replaces any pseudo-rate previously provided to this builder.
+         *
+         * @param pseudoRate pseudo-rate.
+         * @return this builder.
+         */
+        public Builder pseudoRate(final Speed pseudoRate) {
+            this.pseudoRate = instance -> instance.setPseudoRateSpeed(pseudoRate);
+            return this;
+        }
+
+        /**
+         * Creates a new instance and sets the provided values into it. Values which have not been provided keep their
+         * default ones. This method can be called more than once, and each call returns a new instance.
+         * <p>
+         * Builders are meant for configuration code. Loops that create or refill instances for each sample should use
+         * the setters or the full constructor instead.
+         *
+         * @return a new instance.
+         * @throws NullPointerException if any of the provided values is null.
+         */
+        public GNSSMeasurement build() {
+            final var instance = new GNSSMeasurement();
+            if (position != null) {
+                position.accept(instance);
+            }
+            if (velocity != null) {
+                velocity.accept(instance);
+            }
+            if (pseudoRange != null) {
+                pseudoRange.accept(instance);
+            }
+            if (pseudoRate != null) {
+                pseudoRate.accept(instance);
+            }
+            return instance;
+        }
     }
 }
