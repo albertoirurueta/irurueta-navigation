@@ -15,12 +15,15 @@
  */
 package com.irurueta.navigation.frames.converters;
 
+import com.irurueta.algebra.AlgebraException;
+import com.irurueta.algebra.Matrix;
 import com.irurueta.geometry.InvalidRotationMatrixException;
 import com.irurueta.geometry.Quaternion;
 import com.irurueta.navigation.frames.CoordinateTransformation;
 import com.irurueta.navigation.frames.ECEFFrame;
 import com.irurueta.navigation.frames.ECEFPosition;
 import com.irurueta.navigation.frames.ECEFVelocity;
+import com.irurueta.navigation.frames.ECIorECEFFrame;
 import com.irurueta.navigation.frames.FrameType;
 import com.irurueta.navigation.frames.InvalidSourceAndDestinationFrameTypeException;
 import com.irurueta.navigation.frames.NEDPosition;
@@ -179,5 +182,81 @@ class ECEFtoNEDPositionVelocityConverterTest {
         }
 
         assertEquals(TIMES, numValid);
+    }
+
+    /**
+     * Checks that velocity matches the one obtained with the ECEF to NED matrix.
+     *
+     * @throws AlgebraException never expected.
+     */
+    @Test
+    void convertECEFtoNED_whenRandomVelocity_matchesMatrixComputation() throws AlgebraException {
+        final var randomizer = new UniformRandomizer();
+        for (var t = 0; t < TIMES; t++) {
+            final var x = randomizer.nextDouble(-MAX_POSITION_VALUE, MAX_POSITION_VALUE);
+            final var y = randomizer.nextDouble(-MAX_POSITION_VALUE, MAX_POSITION_VALUE);
+            final var z = randomizer.nextDouble(-MAX_POSITION_VALUE, MAX_POSITION_VALUE);
+
+            final var velocity = new Matrix(ECIorECEFFrame.NUM_VELOCITY_COORDINATES, 1);
+            for (var i = 0; i < ECIorECEFFrame.NUM_VELOCITY_COORDINATES; i++) {
+                velocity.setElementAtIndex(i, randomizer.nextDouble(MIN_VELOCITY_VALUE, MAX_VELOCITY_VALUE));
+            }
+
+            final var position = new NEDPosition();
+            final var result = new NEDVelocity();
+            ECEFtoNEDPositionVelocityConverter.convertECEFtoNED(x, y, z, velocity.getElementAtIndex(0),
+                    velocity.getElementAtIndex(1), velocity.getElementAtIndex(2), position, result);
+
+            final var expected = CoordinateTransformation
+                    .ecefToNedMatrix(position.getLatitude(), position.getLongitude())
+                    .multiplyAndReturnNew(velocity);
+
+            assertEquals(expected.getElementAtIndex(0), result.getVn(), 0.0);
+            assertEquals(expected.getElementAtIndex(1), result.getVe(), 0.0);
+            assertEquals(expected.getElementAtIndex(2), result.getVd(), 0.0);
+        }
+    }
+
+    /**
+     * Checks that position and velocity are finite on the polar axis, preserving the velocity norm.
+     */
+    @Test
+    void convertECEFtoNED_whenOnPolarAxis_returnsFiniteResults() {
+        final var randomizer = new UniformRandomizer();
+        for (final var z : new double[]{MAX_POSITION_VALUE, -MAX_POSITION_VALUE, 0.0}) {
+            final var vx = randomizer.nextDouble(MIN_VELOCITY_VALUE, MAX_VELOCITY_VALUE);
+            final var vy = randomizer.nextDouble(MIN_VELOCITY_VALUE, MAX_VELOCITY_VALUE);
+            final var vz = randomizer.nextDouble(MIN_VELOCITY_VALUE, MAX_VELOCITY_VALUE);
+
+            final var position = new NEDPosition();
+            final var velocity = new NEDVelocity();
+            ECEFtoNEDPositionVelocityConverter.convertECEFtoNED(0.0, 0.0, z, vx, vy, vz, position, velocity);
+
+            assertTrue(Double.isFinite(position.getLatitude()));
+            assertTrue(Double.isFinite(position.getLongitude()));
+            assertTrue(Double.isFinite(position.getHeight()));
+            assertTrue(Double.isFinite(velocity.getVn()));
+            assertTrue(Double.isFinite(velocity.getVe()));
+            assertTrue(Double.isFinite(velocity.getVd()));
+            assertEquals(Math.sqrt(vx * vx + vy * vy + vz * vz), velocity.getNorm(), ABSOLUTE_ERROR);
+        }
+    }
+
+    /**
+     * Checks that conversions create no object.
+     */
+    @Test
+    void convertECEFtoNED_whenCalledRepeatedly_allocatesNothing() {
+        final var converter = new ECEFtoNEDPositionVelocityConverter();
+        final var sourcePosition = new ECEFPosition(MIN_POSITION_VALUE, MIN_POSITION_VALUE, MIN_POSITION_VALUE);
+        final var sourceVelocity = new ECEFVelocity(MAX_VELOCITY_VALUE, MIN_VELOCITY_VALUE, MAX_VELOCITY_VALUE);
+        final var position = new NEDPosition();
+        final var velocity = new NEDVelocity();
+
+        AllocationMeasurer.assertNoAllocationPerCall(
+                () -> converter.convert(sourcePosition, sourceVelocity, position, velocity));
+        AllocationMeasurer.assertNoAllocationPerCall(() -> ECEFtoNEDPositionVelocityConverter.convertECEFtoNED(
+                0.0, 0.0, MIN_POSITION_VALUE, MAX_VELOCITY_VALUE, MIN_VELOCITY_VALUE, MAX_VELOCITY_VALUE,
+                position, velocity));
     }
 }

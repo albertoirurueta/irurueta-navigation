@@ -15,12 +15,8 @@
  */
 package com.irurueta.navigation.frames.converters;
 
-import com.irurueta.algebra.Matrix;
-import com.irurueta.algebra.WrongSizeException;
-import com.irurueta.navigation.frames.CoordinateTransformation;
 import com.irurueta.navigation.frames.ECEFPosition;
 import com.irurueta.navigation.frames.ECEFVelocity;
-import com.irurueta.navigation.frames.NEDFrame;
 import com.irurueta.navigation.frames.NEDPosition;
 import com.irurueta.navigation.frames.NEDVelocity;
 import com.irurueta.navigation.geodesic.Constants;
@@ -115,6 +111,8 @@ public class NEDtoECEFPositionVelocityConverter {
     /**
      * Converts curvilinear to cartesian position and velocity resolving axes
      * from NED to ECEF.
+     * <p>
+     * Position is converted by {@link NEDtoECEFPositionConverter}. No object is created.
      *
      * @param latitude            latitude expressed in radians (rad).
      * @param longitude           longitude expressed in radians (rad).
@@ -130,46 +128,24 @@ public class NEDtoECEFPositionVelocityConverter {
      * @param destinationVelocity instance where velocity resolved on ECEF frame will
      *                            be stored.
      */
-    @SuppressWarnings("DuplicatedCode")
     public static void convertNEDtoECEF(final double latitude, final double longitude, final double height,
                                         final double vn, final double ve, final double vd,
                                         final ECEFPosition destinationPosition,
                                         final ECEFVelocity destinationVelocity) {
-        try {
+        // Convert position using (2.105) and (2.112)
+        NEDtoECEFPositionConverter.convertNEDtoECEF(latitude, longitude, height, destinationPosition);
 
-            // Calculate transverse radius of curvature using (2.105)
-            final var re = EARTH_EQUATORIAL_RADIUS_WGS84
-                    / Math.sqrt(1.0 - Math.pow(EARTH_ECCENTRICITY * Math.sin(latitude), 2.0));
+        final var cosLat = Math.cos(latitude);
+        final var sinLat = Math.sin(latitude);
+        final var cosLong = Math.cos(longitude);
+        final var sinLong = Math.sin(longitude);
 
-            // Convert position using (2.112)
-            final var cosLat = Math.cos(latitude);
-            final var sinLat = Math.sin(latitude);
-            final var cosLong = Math.cos(longitude);
-            final var sinLong = Math.sin(longitude);
+        // Transform velocity using (2.73) with the NED to ECEF rotation of (2.150). Terms are added in the same
+        // order as a matrix product does, starting from zero, so that results (including signed zeros) match it
+        final var vx = 0.0 + -sinLat * cosLong * vn + -sinLong * ve + -cosLat * cosLong * vd;
+        final var vy = 0.0 + -sinLat * sinLong * vn + cosLong * ve + -cosLat * sinLong * vd;
+        final var vz = 0.0 + cosLat * vn + 0.0 * ve + -sinLat * vd;
 
-            final var x = (re + height) * cosLat * cosLong;
-            final var y = (re + height) * cosLat * sinLong;
-            final var z = ((1.0 - EARTH_ECCENTRICITY * EARTH_ECCENTRICITY) * re + height) * sinLat;
-
-            destinationPosition.setCoordinates(x, y, z);
-
-            // Calculate NED to ECEF coordinate transformation matrix
-            final var cne = CoordinateTransformation.nedToEcefMatrix(latitude, longitude);
-
-            // Transform velocity using (2.73)
-            final var vEbn = new Matrix(NEDFrame.NUM_VELOCITY_COORDINATES, 1);
-            vEbn.setElementAtIndex(0, vn);
-            vEbn.setElementAtIndex(1, ve);
-            vEbn.setElementAtIndex(2, vd);
-
-            final var vEbe = cne.multiplyAndReturnNew(vEbn);
-            final var vx = vEbe.getElementAtIndex(0);
-            final var vy = vEbe.getElementAtIndex(1);
-            final var vz = vEbe.getElementAtIndex(2);
-
-            destinationVelocity.setCoordinates(vx, vy, vz);
-        } catch (final WrongSizeException ignore) {
-            // never happens
-        }
+        destinationVelocity.setCoordinates(vx, vy, vz);
     }
 }
