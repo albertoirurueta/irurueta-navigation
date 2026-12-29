@@ -30,9 +30,9 @@ dependencies with `mvn dependency:tree -Dincludes=com.irurueta`.
 
 - Released versions are published in Maven Central with a `-sources.jar` next to each binary (group `com.irurueta`).
   Once resolved they are in `~/.m2/repository/com/irurueta/<artifact>/<version>/`; if the `-sources.jar` is missing,
-  download it with `mvn dependency:sources -DincludeGroupIds=com.irurueta` (all irurueta dependencies, transitive ones
-  included) or `mvn dependency:get -Dartifact=com.irurueta:<artifact>:<version>:jar:sources`. Unzip it into the
-  scratchpad to explore it.
+  download it with `mvn dependency:resolve-sources -DincludeGroupIds=com.irurueta` (all irurueta dependencies,
+  transitive ones included) or `mvn dependency:get -Dartifact=com.irurueta:<artifact>:<version>:jar:sources`. Unzip it
+  into the scratchpad to explore it.
 - `SNAPSHOT` versions are resolved, sources included, from the Central Portal snapshots repository declared in
   `pom.xml` (`https://central.sonatype.com/repository/maven-snapshots/`) with the same commands.
 - As a fallback, use the GitHub repository `https://github.com/albertoirurueta/<artifact>` at the tag or branch
