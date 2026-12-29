@@ -22,7 +22,7 @@ Choices made on the user's behalf:
 - **`ECEFtoNEDFrameConverter` also delegates its position**, because its copy of the formula gives NaN on the polar axis
   too. It still allocates (attitude matrices). `NEDtoECEFFrameConverter` has no such defect and is not touched.
 - **Only the exact polar axis (`x = y = 0`) gets a special case.** Between about 1 cm and 1 m from the axis the existing
-  formula loses up to about 1 cm of horizontal position by cancellation (measured while planning). Correcting that would
+  formula loses up to about 15 cm of horizontal position near the surface by cancellation (measured while planning). Correcting that would
   break "numerically identical to the existing converters", so it is documented in Javadoc and left as it is.
 
 Open clarifications: none
@@ -101,7 +101,7 @@ Run tests, coverage and quality through the `iru-gate-runner` agent (`iru-java-t
     where `polarRadius` is `EARTH_EQUATORIAL_RADIUS_WGS84 * Math.sqrt(1.0 - ecc2)`, as in (C.38). Javadoc states units,
     equations (2.113) and (C.29) to (C.38), that no object is created, and the behaviour at the poles: latitude ±PI/2,
     height along the axis, longitude arbitrary but finite (`Math.atan2(y, x)`), Earth's center resolved as a point of the
-    polar axis, and an accuracy of about 1 cm in horizontal position within about 1 m of the axis.
+    polar axis, and a horizontal error of up to about 15 cm within about 1 m of the axis.
   - [x] Task 2.2. Create `ECEFtoNEDPositionConverterTest`: constants; all four methods agree; random positions in both
     hemispheres equal the position of `ECEFtoNEDPositionVelocityConverter` with a tolerance of 0.0; exact axis
     `(0, 0, ±z)`, also with negative zeros, gives ±90 degrees, the right height and a finite longitude; Earth's center is

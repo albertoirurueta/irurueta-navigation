@@ -31,8 +31,9 @@ import com.irurueta.navigation.geodesic.Constants;
  * <p>
  * Behaviour at the poles: on the polar axis (x = y = 0) the latitude is &plusmn;PI/2 (with the sign of z), the
  * height is measured along the axis, and the longitude is arbitrary but finite ({@code Math.atan2(y, x)}). The
- * center of the Earth is resolved as a point of the polar axis. Within about 1 m of the axis the horizontal
- * position has an accuracy of about 1 cm.
+ * center of the Earth is resolved as a point of the polar axis. Close to the axis, but not on it, cancellation
+ * reduces accuracy: within about 1 m of it the horizontal position error can reach about 15 cm near the surface of
+ * the Earth, and more at larger heights (about 0.5 m at 20000 km).
  * <p>
  * Conversions store their result into the provided instance and create no object per call.
  */
@@ -90,7 +91,8 @@ public class ECEFtoNEDPositionConverter {
      * Converts cartesian position to curvilinear position resolving axes from ECEF to NED, using equations (2.113)
      * and (C.29) to (C.38). On the polar axis (x = y = 0, which includes the center of the Earth) the latitude is
      * &plusmn;PI/2, the height is measured along the axis and the longitude is arbitrary but finite. Within about
-     * 1 m of the axis the horizontal position has an accuracy of about 1 cm. No object is created.
+     * 1 m of the axis, but not on it, the horizontal position error can reach about 15 cm near the surface of the
+     * Earth, and more at larger heights. No object is created.
      *
      * @param x           x cartesian coordinate expressed in meters (m).
      * @param y           y cartesian coordinate expressed in meters (m).

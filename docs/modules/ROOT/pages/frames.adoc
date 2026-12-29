@@ -196,7 +196,8 @@ rotated with (2.73), stem:[\mathbf{v}^n_{eb} = \mathbf{C}^e_n \mathbf{v}^e_{eb}]
 On the polar axis (stem:[x^e_{eb} = y^e_{eb} = 0], which includes the center of the Earth) stem:[\beta = 0] and the
 equations above are singular, so that case is solved directly: latitude is stem:[\pm\pi/2] with the sign of
 stem:[z^e_{eb}], height is stem:[|z^e_{eb}| - R_0\sqrt{1-e^2}], and longitude is arbitrary but finite. Close to the
-axis, within about 1 m of it, the horizontal position has an accuracy of about 1 cm.
+axis, but not on it, cancellation reduces accuracy: within about 1 m of it the horizontal position error can reach
+about 15 cm near the surface of the Earth, and more at larger heights (about 0.5 m at 20000 km).
 
 When only the position is needed, the same instance can be reused across calls:
 
