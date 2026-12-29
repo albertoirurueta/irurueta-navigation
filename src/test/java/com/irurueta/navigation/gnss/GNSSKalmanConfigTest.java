@@ -51,7 +51,7 @@ class GNSSKalmanConfigTest {
     private static final double THRESHOLD = 1e-6;
 
     @Test
-    void testConstructor() {
+    void constructor_whenNoArgumentsValuesMeasurementsOrConfig_initializesValues() {
         // test empty constructor
         var config = new GNSSKalmanConfig();
 
@@ -135,7 +135,7 @@ class GNSSKalmanConfigTest {
     }
 
     @Test
-    void testGetSetInitialPositionUncertainty() {
+    void setInitialPositionUncertainty_whenValid_getInitialPositionUncertaintyReturnsSameValue() {
         final var config = new GNSSKalmanConfig();
 
         // check default value
@@ -151,7 +151,7 @@ class GNSSKalmanConfigTest {
     }
 
     @Test
-    void testGetSetDistanceInitialPositionUncertainty() {
+    void setInitialPositionUncertainty_whenDistanceGiven_getDistanceInitialPositionUncertaintyReturnsSameValue() {
         final var config = new GNSSKalmanConfig();
 
         // check default value
@@ -176,7 +176,7 @@ class GNSSKalmanConfigTest {
     }
 
     @Test
-    void testGetSetInitialVelocityUncertainty() {
+    void setInitialVelocityUncertainty_whenValid_getInitialVelocityUncertaintyReturnsSameValue() {
         final var config = new GNSSKalmanConfig();
 
         // check default value
@@ -192,7 +192,7 @@ class GNSSKalmanConfigTest {
     }
 
     @Test
-    void testGetSetSpeedInitialVelocityUncertainty() {
+    void setInitialVelocityUncertainty_whenSpeedGiven_getSpeedInitialVelocityUncertaintyReturnsSameValue() {
         final var config = new GNSSKalmanConfig();
 
         // check default value
@@ -217,7 +217,7 @@ class GNSSKalmanConfigTest {
     }
 
     @Test
-    void testGetSetInitialClockOffsetUncertainty() {
+    void setInitialClockOffsetUncertainty_whenValid_getInitialClockOffsetUncertaintyReturnsSameValue() {
         final var config = new GNSSKalmanConfig();
 
         // check default value
@@ -233,7 +233,7 @@ class GNSSKalmanConfigTest {
     }
 
     @Test
-    void testGetSetDistanceInitialClockOffsetUncertainty() {
+    void setInitialClockOffsetUncertainty_whenDistanceGiven_getDistanceInitialClockOffsetUncertaintyReturnsSameValue() {
         final var config = new GNSSKalmanConfig();
 
         // check default value
@@ -258,7 +258,7 @@ class GNSSKalmanConfigTest {
     }
 
     @Test
-    void testGetSetInitialClockDriftUncertainty() {
+    void setInitialClockDriftUncertainty_whenValid_getInitialClockDriftUncertaintyReturnsSameValue() {
         final var config = new GNSSKalmanConfig();
 
         // check default value
@@ -274,7 +274,7 @@ class GNSSKalmanConfigTest {
     }
 
     @Test
-    void testGetSetSpeedInitialClockDriftUncertainty() {
+    void setInitialClockDriftUncertainty_whenSpeedGiven_getSpeedInitialClockDriftUncertaintyReturnsSameValue() {
         final var config = new GNSSKalmanConfig();
 
         // check default value
@@ -299,7 +299,7 @@ class GNSSKalmanConfigTest {
     }
 
     @Test
-    void testGetSetAccelerationPSD() {
+    void setAccelerationPSD_whenValid_getAccelerationPSDReturnsSameValue() {
         final var config = new GNSSKalmanConfig();
 
         // check default value
@@ -315,7 +315,7 @@ class GNSSKalmanConfigTest {
     }
 
     @Test
-    void testGetSetClockFrequencyPSD() {
+    void setClockFrequencyPSD_whenValid_getClockFrequencyPSDReturnsSameValue() {
         final var config = new GNSSKalmanConfig();
 
         // check default value
@@ -331,7 +331,7 @@ class GNSSKalmanConfigTest {
     }
 
     @Test
-    void testGetSetClockPhasePSD() {
+    void setClockPhasePSD_whenValid_getClockPhasePSDReturnsSameValue() {
         final var config = new GNSSKalmanConfig();
 
         // check default value
@@ -347,7 +347,7 @@ class GNSSKalmanConfigTest {
     }
 
     @Test
-    void testGetSetPseudoRangeSD() {
+    void setPseudoRangeSD_whenValid_getPseudoRangeSDReturnsSameValue() {
         final var config = new GNSSKalmanConfig();
 
         // check default value
@@ -363,7 +363,7 @@ class GNSSKalmanConfigTest {
     }
 
     @Test
-    void testGetSetDistancePseudoRangeSD() {
+    void setPseudoRangeSD_whenDistanceGiven_getDistancePseudoRangeSDReturnsSameValue() {
         final var config = new GNSSKalmanConfig();
 
         // check default value
@@ -389,7 +389,7 @@ class GNSSKalmanConfigTest {
     }
 
     @Test
-    void testGetSetRangeRateSD() {
+    void setRangeRateSD_whenValid_getRangeRateSDReturnsSameValue() {
         final var config = new GNSSKalmanConfig();
 
         // check default value
@@ -405,7 +405,7 @@ class GNSSKalmanConfigTest {
     }
 
     @Test
-    void testGetSetSpeedRangeRateSD() {
+    void setRangeRateSD_whenSpeedGiven_getSpeedRangeRateSDReturnsSameValue() {
         final var config = new GNSSKalmanConfig();
 
         // check default value
@@ -430,7 +430,7 @@ class GNSSKalmanConfigTest {
     }
 
     @Test
-    void testSetValues() {
+    void setValues_whenRawValues_updatesAllValues() {
         final var config = new GNSSKalmanConfig();
 
         // check default values
@@ -469,7 +469,7 @@ class GNSSKalmanConfigTest {
     }
 
     @Test
-    void testSetValues2() {
+    void setValues_whenDistancesAndSpeeds_updatesAllValues() {
         final var config = new GNSSKalmanConfig();
 
         // check default values
@@ -517,7 +517,7 @@ class GNSSKalmanConfigTest {
     }
 
     @Test
-    void testCopyTo() {
+    void copyTo_whenDestinationIsEmpty_copiesAllValues() {
         final var randomizer = new UniformRandomizer();
         final var initialPositionUncertainty = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
         final var initialVelocityUncertainty = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
@@ -549,7 +549,7 @@ class GNSSKalmanConfigTest {
     }
 
     @Test
-    void testCopyFrom() {
+    void copyFrom_whenSourceHasValues_copiesAllValues() {
         final var randomizer = new UniformRandomizer();
         final var initialPositionUncertainty = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
         final var initialVelocityUncertainty = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
@@ -581,7 +581,7 @@ class GNSSKalmanConfigTest {
     }
 
     @Test
-    void testHashCode() {
+    void hashCode_whenEqualOrDifferentInstances_matchesOnlyForEqualOnes() {
         final var randomizer = new UniformRandomizer();
         final var initialPositionUncertainty = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
         final var initialVelocityUncertainty = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
@@ -606,7 +606,7 @@ class GNSSKalmanConfigTest {
     }
 
     @Test
-    void testEquals() {
+    void equals_whenSameEqualDifferentOrNullObject_returnsExpectedResult() {
         final var randomizer = new UniformRandomizer();
         final var initialPositionUncertainty = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
         final var initialVelocityUncertainty = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
@@ -640,7 +640,7 @@ class GNSSKalmanConfigTest {
     }
 
     @Test
-    void testEqualsWithThreshold() {
+    void equals_whenThresholdGiven_returnsTrueOnlyForSameOrEqualValues() {
         final var randomizer = new UniformRandomizer();
         final var initialPositionUncertainty = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
         final var initialVelocityUncertainty = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
@@ -667,7 +667,7 @@ class GNSSKalmanConfigTest {
     }
 
     @Test
-    void testClone() throws CloneNotSupportedException {
+    void clone_whenInstanceHasValues_returnsEqualInstance() throws CloneNotSupportedException {
         final var randomizer = new UniformRandomizer();
         final var initialPositionUncertainty = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
         final var initialVelocityUncertainty = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
@@ -689,7 +689,7 @@ class GNSSKalmanConfigTest {
     }
 
     @Test
-    void testSerializeDeserialize() throws IOException, ClassNotFoundException {
+    void equals_whenSerializedAndDeserialized_returnsTrueForCopy() throws IOException, ClassNotFoundException {
         final var randomizer = new UniformRandomizer();
         final var initialPositionUncertainty = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
         final var initialVelocityUncertainty = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);

@@ -342,33 +342,6 @@ public abstract class ECIorECEFFrame<T extends ECIorECEFFrame<?>> implements Fra
     }
 
     /**
-     * Gets the internal body to frame coordinate transformation, without copying it.
-     *
-     * @return internal coordinate transformation.
-     */
-    CoordinateTransformation internalGetCoordinateTransformation() {
-        return c;
-    }
-
-    /**
-     * Sets the internal body to frame coordinate transformation, without validating or copying it.
-     *
-     * @param c coordinate transformation to be set.
-     */
-    void internalSetCoordinateTransformation(final CoordinateTransformation c) {
-        this.c = c;
-    }
-
-    /**
-     * Sets the actual type of this instance, which is used to check equality.
-     *
-     * @param clazz actual type class.
-     */
-    final void setClazz(final Class<T> clazz) {
-        this.clazz = clazz;
-    }
-
-    /**
      * Gets x coordinate of velocity of body frame expressed in meters per second (m/s) resolved along ECI or
      * ECEF-frame axes.
      *
@@ -735,7 +708,7 @@ public abstract class ECIorECEFFrame<T extends ECIorECEFFrame<?>> implements Fra
         }
 
         //noinspection unchecked
-        final T other = (T) obj;
+        final var other = (T) obj;
         return equals(other, 0.0);
     }
 
@@ -760,5 +733,32 @@ public abstract class ECIorECEFFrame<T extends ECIorECEFFrame<?>> implements Fra
                 && Math.abs(vy - frame.vy) <= threshold
                 && Math.abs(vz - frame.vz) <= threshold
                 && c.equals(frame.c, threshold);
+    }
+
+    /**
+     * Gets the internal body to frame coordinate transformation, without copying it.
+     *
+     * @return internal coordinate transformation.
+     */
+    CoordinateTransformation internalGetCoordinateTransformation() {
+        return c;
+    }
+
+    /**
+     * Sets the internal body to frame coordinate transformation, without validating or copying it.
+     *
+     * @param c coordinate transformation to be set.
+     */
+    void internalSetCoordinateTransformation(final CoordinateTransformation c) {
+        this.c = c;
+    }
+
+    /**
+     * Sets the actual type of this instance, which is used to check equality.
+     *
+     * @param clazz actual type class.
+     */
+    final void setClazz(final Class<T> clazz) {
+        this.clazz = clazz;
     }
 }

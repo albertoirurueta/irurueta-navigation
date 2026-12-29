@@ -57,7 +57,8 @@ class FrameToLocalTangentPlaneTransformationConverterTest {
     private static final int TIMES = 10;
 
     @Test
-    void convert1() throws InvalidSourceAndDestinationFrameTypeException, InvalidRotationMatrixException,
+    void convert_whenEcefFrameEcefReferenceAndArrayOutput_returnsAppliedTransformation()
+            throws InvalidSourceAndDestinationFrameTypeException, InvalidRotationMatrixException,
             RotationException {
         final var converter = new FrameToLocalTangentPlaneTransformationConverter();
 
@@ -81,7 +82,8 @@ class FrameToLocalTangentPlaneTransformationConverterTest {
     }
 
     @Test
-    void convert2() throws InvalidSourceAndDestinationFrameTypeException, InvalidRotationMatrixException,
+    void convert_whenEcefFrameEcefReferenceAndTransformationOutput_returnsAppliedTransformation()
+            throws InvalidSourceAndDestinationFrameTypeException, InvalidRotationMatrixException,
             RotationException {
         var numValid = 0;
         for (var t = 0; t < TIMES; t++) {
@@ -116,7 +118,8 @@ class FrameToLocalTangentPlaneTransformationConverterTest {
     }
 
     @Test
-    void convert3() throws InvalidSourceAndDestinationFrameTypeException, InvalidRotationMatrixException,
+    void convert_whenNedFrameEcefReferenceAndArrayOutput_returnsAppliedTransformation()
+            throws InvalidSourceAndDestinationFrameTypeException, InvalidRotationMatrixException,
             RotationException {
         final var converter = new FrameToLocalTangentPlaneTransformationConverter();
 
@@ -141,7 +144,8 @@ class FrameToLocalTangentPlaneTransformationConverterTest {
     }
 
     @Test
-    void convert4() throws InvalidSourceAndDestinationFrameTypeException, InvalidRotationMatrixException,
+    void convert_whenNedFrameEcefReferenceAndTransformationOutput_returnsAppliedTransformation()
+            throws InvalidSourceAndDestinationFrameTypeException, InvalidRotationMatrixException,
             RotationException {
         final var converter = new FrameToLocalTangentPlaneTransformationConverter();
 
@@ -165,7 +169,8 @@ class FrameToLocalTangentPlaneTransformationConverterTest {
     }
 
     @Test
-    void convert5() throws InvalidSourceAndDestinationFrameTypeException, InvalidRotationMatrixException,
+    void convert_whenEcefFrameNedReferenceAndArrayOutput_returnsAppliedTransformation()
+            throws InvalidSourceAndDestinationFrameTypeException, InvalidRotationMatrixException,
             RotationException {
         final var converter = new FrameToLocalTangentPlaneTransformationConverter();
 
@@ -189,7 +194,8 @@ class FrameToLocalTangentPlaneTransformationConverterTest {
     }
 
     @Test
-    void convert6() throws InvalidSourceAndDestinationFrameTypeException, InvalidRotationMatrixException,
+    void convert_whenEcefFrameNedReferenceAndTransformationOutput_returnsAppliedTransformation()
+            throws InvalidSourceAndDestinationFrameTypeException, InvalidRotationMatrixException,
             RotationException {
         final var converter = new FrameToLocalTangentPlaneTransformationConverter();
 
@@ -212,7 +218,8 @@ class FrameToLocalTangentPlaneTransformationConverterTest {
     }
 
     @Test
-    void convert7() throws InvalidSourceAndDestinationFrameTypeException, InvalidRotationMatrixException,
+    void convert_whenNedFrameNedReferenceAndArrayOutput_returnsAppliedTransformation()
+            throws InvalidSourceAndDestinationFrameTypeException, InvalidRotationMatrixException,
             RotationException {
         var numValid = 0;
         for (var t = 0; t < TIMES; t++) {
@@ -251,7 +258,8 @@ class FrameToLocalTangentPlaneTransformationConverterTest {
     }
 
     @Test
-    void convert8() throws InvalidSourceAndDestinationFrameTypeException, InvalidRotationMatrixException,
+    void convert_whenNedFrameNedReferenceAndTransformationOutput_returnsAppliedTransformation()
+            throws InvalidSourceAndDestinationFrameTypeException, InvalidRotationMatrixException,
             RotationException {
         final var converter = new FrameToLocalTangentPlaneTransformationConverter();
 
@@ -275,7 +283,8 @@ class FrameToLocalTangentPlaneTransformationConverterTest {
     }
 
     @Test
-    void convertAndReturn1() throws InvalidSourceAndDestinationFrameTypeException, InvalidRotationMatrixException,
+    void convertAndReturn_whenEcefFrameEcefReference_returnsAppliedTransformation()
+            throws InvalidSourceAndDestinationFrameTypeException, InvalidRotationMatrixException,
             RotationException {
         final var converter = new FrameToLocalTangentPlaneTransformationConverter();
 
@@ -297,7 +306,8 @@ class FrameToLocalTangentPlaneTransformationConverterTest {
     }
 
     @Test
-    void convertAndReturn2() throws InvalidSourceAndDestinationFrameTypeException, InvalidRotationMatrixException,
+    void convertAndReturn_whenNedFrameEcefReference_returnsAppliedTransformation()
+            throws InvalidSourceAndDestinationFrameTypeException, InvalidRotationMatrixException,
             RotationException {
         final var converter = new FrameToLocalTangentPlaneTransformationConverter();
 
@@ -320,7 +330,8 @@ class FrameToLocalTangentPlaneTransformationConverterTest {
     }
 
     @Test
-    void convertAndReturn3() throws InvalidSourceAndDestinationFrameTypeException, InvalidRotationMatrixException,
+    void convertAndReturn_whenEcefFrameNedReference_returnsAppliedTransformation()
+            throws InvalidSourceAndDestinationFrameTypeException, InvalidRotationMatrixException,
             RotationException {
         final var converter = new FrameToLocalTangentPlaneTransformationConverter();
 
@@ -342,7 +353,8 @@ class FrameToLocalTangentPlaneTransformationConverterTest {
     }
 
     @Test
-    void convertAndReturn4() throws InvalidSourceAndDestinationFrameTypeException, InvalidRotationMatrixException,
+    void convertAndReturn_whenNedFrameNedReference_returnsAppliedTransformation()
+            throws InvalidSourceAndDestinationFrameTypeException, InvalidRotationMatrixException,
             RotationException {
         var numValid = 0;
         for (var t = 0; t < TIMES; t++) {

@@ -438,44 +438,6 @@ public class Geodesic {
     }
 
     /**
-     * Solve the direct geodesic problem where the length of the geodesic is specified in terms of arc length.
-     * If either point is at a pole, the azimuth is defined by keeping the longitude fixed, writing
-     * <i>lat</i> = &plusmn;(90&deg; &minus; &epsilon;), and taking the limit &epsilon; &rarr; 0+. An arc length
-     * greater than 180&deg; signifies a geodesic which is not the shortest path. (For a prolate ellipsoid, an additional
-     * condition is necessary for the shortest path: the longitudinal extent must not exceed of 180&deg;.)
-     *
-     * @param lat1 latitude of point 1 (degrees). <i>lat1</i> should be in the range [&minus;90&deg;, 90&deg;].
-     * @param lon1 longitude of point 1 (degrees).
-     * @param azi1 azimuth at point 1 (degrees).
-     * @param a12  arc length between point 1 and point 2 (degrees); it can be negative.
-     * @return a {@link GeodesicData} object with the following fields: <i>lat1</i>, <i>lon1</i>, <i>azi1</i>,
-     * <i>lat2</i>, <i>lon2</i>, <i>azi2</i>, <i>s12</i>, <i>a12</i>. The values of <i>lon2</i> and <i>azi2</i>
-     * returned are in the range [&minus;180&deg;, 180&deg;].
-     */
-    public GeodesicData arcDirect(final double lat1, final double lon1, final double azi1, final double a12) {
-        return direct(lat1, lon1, azi1, true, a12, GeodesicMask.STANDARD);
-    }
-
-    /**
-     * Solve the direct geodesic problem where the length of the geodesic is specified in terms of arc length and with
-     * a subset of the geodesic results returned.
-     *
-     * @param lat1    latitude of point 1 (degrees).
-     * @param lon1    longitude of point 1 (degrees).
-     * @param azi1    azimuth at point 1 (degrees).
-     * @param a12     arc length between point 1 and point 2 (degrees); it can be negative.
-     * @param outmask a bitor'ed combination of {@link GeodesicMask} values specifying which results should be returned.
-     * @return a {@link GeodesicData} object with the fields specified by <i>outmask</i> computed. <i>lat1</i>,
-     * <i>lon1</i>, <i>azi1</i>, and <i>a12</i> are always included in the returned result. The value of <i>lon2</i>
-     * returned is in the range [&minus;180&deg;, 180&deg;], unless the <i>outmask</i> includes the
-     * {@link GeodesicMask#LONG_UNROLL} flag.
-     */
-    public GeodesicData arcDirect(
-            final double lat1, final double lon1, final double azi1, final double a12, final int outmask) {
-        return direct(lat1, lon1, azi1, true, a12, outmask);
-    }
-
-    /**
      * The general direct geodesic problem. {@link #direct} and {@link #arcDirect} are defined in terms of this
      * function.
      * The {@link GeodesicMask} values possible for <i>outmask</i> are
@@ -527,6 +489,44 @@ public class Geodesic {
         // automatically supply DISTANCE_IN if necessary
         final var mask = arcmode ? outmask : outmask | GeodesicMask.DISTANCE_IN;
         return new GeodesicLine(this, lat1, lon1, azi1, mask).position(arcmode, s12A12, mask);
+    }
+
+    /**
+     * Solve the direct geodesic problem where the length of the geodesic is specified in terms of arc length.
+     * If either point is at a pole, the azimuth is defined by keeping the longitude fixed, writing
+     * <i>lat</i> = &plusmn;(90&deg; &minus; &epsilon;), and taking the limit &epsilon; &rarr; 0+. An arc length
+     * greater than 180&deg; signifies a geodesic which is not the shortest path. (For a prolate ellipsoid, an additional
+     * condition is necessary for the shortest path: the longitudinal extent must not exceed of 180&deg;.)
+     *
+     * @param lat1 latitude of point 1 (degrees). <i>lat1</i> should be in the range [&minus;90&deg;, 90&deg;].
+     * @param lon1 longitude of point 1 (degrees).
+     * @param azi1 azimuth at point 1 (degrees).
+     * @param a12  arc length between point 1 and point 2 (degrees); it can be negative.
+     * @return a {@link GeodesicData} object with the following fields: <i>lat1</i>, <i>lon1</i>, <i>azi1</i>,
+     * <i>lat2</i>, <i>lon2</i>, <i>azi2</i>, <i>s12</i>, <i>a12</i>. The values of <i>lon2</i> and <i>azi2</i>
+     * returned are in the range [&minus;180&deg;, 180&deg;].
+     */
+    public GeodesicData arcDirect(final double lat1, final double lon1, final double azi1, final double a12) {
+        return direct(lat1, lon1, azi1, true, a12, GeodesicMask.STANDARD);
+    }
+
+    /**
+     * Solve the direct geodesic problem where the length of the geodesic is specified in terms of arc length and with
+     * a subset of the geodesic results returned.
+     *
+     * @param lat1    latitude of point 1 (degrees).
+     * @param lon1    longitude of point 1 (degrees).
+     * @param azi1    azimuth at point 1 (degrees).
+     * @param a12     arc length between point 1 and point 2 (degrees); it can be negative.
+     * @param outmask a bitor'ed combination of {@link GeodesicMask} values specifying which results should be returned.
+     * @return a {@link GeodesicData} object with the fields specified by <i>outmask</i> computed. <i>lat1</i>,
+     * <i>lon1</i>, <i>azi1</i>, and <i>a12</i> are always included in the returned result. The value of <i>lon2</i>
+     * returned is in the range [&minus;180&deg;, 180&deg;], unless the <i>outmask</i> includes the
+     * {@link GeodesicMask#LONG_UNROLL} flag.
+     */
+    public GeodesicData arcDirect(
+            final double lat1, final double lon1, final double azi1, final double a12, final int outmask) {
+        return direct(lat1, lon1, azi1, true, a12, outmask);
     }
 
     /**
@@ -908,14 +908,23 @@ public class Geodesic {
         return sinp ? 2 * sinx * cosx * y0 : cosx * (y0 - y1);
     }
 
+    /**
+     * Evaluates a3.
+     *
+     * @param eps expansion parameter.
+     * @return value of a3.
+     */
     protected double a3f(final double eps) {
-        // evaluate a3
         return GeoMath.polyval(NA3 - 1, a3x, 0, eps);
     }
 
+    /**
+     * Evaluates the c3 coefficients.
+     *
+     * @param eps expansion parameter.
+     * @param c   array where coefficients are stored; elements {@code c[1]} thru {@code c[NC3 - 1]} are set.
+     */
     protected void c3f(final double eps, final double[] c) {
-        // evaluate c3 coeffs
-        // elements c[1] thru c[NC3 - 1] are set
         var mult = 1.0;
         var o = 0;
 
@@ -929,9 +938,13 @@ public class Geodesic {
         }
     }
 
+    /**
+     * Evaluates the c4 coefficients.
+     *
+     * @param eps expansion parameter.
+     * @param c   array where coefficients are stored; elements {@code c[0]} thru {@code c[NC4 - 1]} are set.
+     */
     protected void c4f(final double eps, final double[] c) {
-        // evaluate c4 coeffs
-        // elements c[0] thru c[NC4 - 1] are set
         var mult = 1.0;
         var o = 0;
 
@@ -945,7 +958,12 @@ public class Geodesic {
         }
     }
 
-    // the scale factor a1 - 1 = mean value of (d/dsigma) i1 - 1
+    /**
+     * Computes the scale factor a1 - 1 = mean value of (d/dsigma) i1 - 1.
+     *
+     * @param eps expansion parameter.
+     * @return the scale factor a1 - 1.
+     */
     protected static double a1m1f(final double eps) {
         final double[] coeffs = {
             // (1 - eps) * a1 - 1, polynomial in eps2 of order3
@@ -956,7 +974,12 @@ public class Geodesic {
         return (t + eps) / (1 - eps);
     }
 
-    // The coefficients c1[l] in the Fourier expansion of b1
+    /**
+     * Computes the coefficients c1[l] in the Fourier expansion of b1.
+     *
+     * @param eps expansion parameter.
+     * @param c   array where coefficients are stored; element zero is unused.
+     */
     protected static void c1f(final double eps, final double[] c) {
         final double[] coeff = {
             // c1[1]/eps^1, polynomial in eps2 of order 2
@@ -986,7 +1009,12 @@ public class Geodesic {
         }
     }
 
-    // The coefficients c1p[l] in the Fourier expansion of b1p
+    /**
+     * Computes the coefficients c1p[l] in the Fourier expansion of b1p.
+     *
+     * @param eps expansion parameter.
+     * @param c   array where coefficients are stored; element zero is unused.
+     */
     protected static void c1pf(final double eps, final double[] c) {
         final double[] coeff = {
             // c1p[l]/eps^1, polynomial in eps2 of order 2
@@ -1017,7 +1045,12 @@ public class Geodesic {
         }
     }
 
-    // the scale factor a2 - 1 = mean value of (d/dsigma)i2 - 1
+    /**
+     * Computes the scale factor a2 - 1 = mean value of (d/dsigma)i2 - 1.
+     *
+     * @param eps expansion parameter.
+     * @return the scale factor a2 - 1.
+     */
     protected static double a2m1f(final double eps) {
         final double[] coeff = {
             // (eps + 1)*a2 - 1, polynomial in eps2 of order 3
@@ -1029,7 +1062,12 @@ public class Geodesic {
         return (t - eps) / (1 + eps);
     }
 
-    // the coefficients c2[l] in the Fourier expansion of b2
+    /**
+     * Computes the coefficients c2[l] in the Fourier expansion of b2.
+     *
+     * @param eps expansion parameter.
+     * @param c   array where coefficients are stored; element zero is unused.
+     */
     protected static void c2f(final double eps, final double[] c) {
         final double[] coeff = {
             // c2[1]/eps^1, polynomial in eps2 of order 2
@@ -1060,7 +1098,9 @@ public class Geodesic {
         }
     }
 
-    // The scale factor a3 = mean value of (d/dsigma)i3
+    /**
+     * Computes the coefficients of the scale factor a3 = mean value of (d/dsigma)i3.
+     */
     private void a3coeff() {
         final double[] coeff = {
             // a3, coeff of eps^5, polynomial in n of order 0
@@ -1089,7 +1129,9 @@ public class Geodesic {
         }
     }
 
-    // The coefficients c3[l] in the Fourier expansion of b3
+    /**
+     * Computes the polynomials in n of the coefficients c3[l] in the Fourier expansion of b3.
+     */
     private void c3coeff() {
         final double[] coeff = {
             // c3[1], coeff of eps^5, polynomial in n of order 0
@@ -1138,6 +1180,9 @@ public class Geodesic {
         }
     }
 
+    /**
+     * Computes the polynomials in n of the coefficients c4[l] in the Fourier expansion of the area integral.
+     */
     private void c4coeff() {
         final double[] coeff = {
             // c4[0], coeff of eps^5, polynomial in n of order 0
@@ -1197,6 +1242,17 @@ public class Geodesic {
         }
     }
 
+    /**
+     * Solves the inverse geodesic problem, computing also the azimuths as sines and cosines.
+     *
+     * @param inputLat1 latitude of point 1 (degrees).
+     * @param lon1      longitude of point 1 (degrees).
+     * @param inputLat2 latitude of point 2 (degrees).
+     * @param lon2      longitude of point 2 (degrees).
+     * @param outmask   a bitor'ed combination of {@link GeodesicMask} values specifying which results should
+     *                  be computed.
+     * @return the computed geodesic data along with the sines and cosines of the azimuths.
+     */
     // LogicInversion: !(Math.abs(v) >= tmp * TOL0) is not equivalent to Math.abs(v) < tmp * TOL0 when v is NaN,
     // and the reversed test is needed so that NaN escapes the iteration
     @SuppressWarnings("PMD.LogicInversion")
@@ -1237,8 +1293,8 @@ public class Geodesic {
         final var lam12 = Math.toRadians(lon12);
 
         p = GeoMath.sincosd(lon12 > 90 ? lon12s : lon12);
-        var slam12 = p.getFirst();
-        var clam12 = (lon12 > 90 ? -1 : 1) * p.getSecond();
+        final var slam12 = p.getFirst();
+        final var clam12 = (lon12 > 90 ? -1 : 1) * p.getSecond();
 
         // swap points so that point with higher (abs) latitude is point 1
         // if one latitude is a nan, then it becomes lat1
@@ -1246,7 +1302,7 @@ public class Geodesic {
         if (swapp < 0) {
             lonsign *= -1;
 
-            final double t = lat1;
+            final var t = lat1;
             lat1 = lat2;
             lat2 = t;
         }
@@ -1402,7 +1458,7 @@ public class Geodesic {
             calp1 = iv.calp1;
             salp2 = iv.salp2;
             calp2 = iv.calp2;
-            var dnm = iv.dnm;
+            final var dnm = iv.dnm;
 
             if (sig12 >= 0) {
                 // short lines (inverseStart sets salp2, calp2, dnm)
@@ -1670,6 +1726,26 @@ public class Geodesic {
         }
     }
 
+    /**
+     * Computes m12b = (reduced length)/b, s12b = distance/b, m0 = coefficient of the secular term in the
+     * expression for the reduced length, and the geodesic scales.
+     *
+     * @param eps          expansion parameter.
+     * @param sig12        arc length between points on the auxiliary sphere (radians).
+     * @param ssig1        sine of sigma at point 1.
+     * @param csig1        cosine of sigma at point 1.
+     * @param dn1          value of dn at point 1.
+     * @param ssig2        sine of sigma at point 2.
+     * @param csig2        cosine of sigma at point 2.
+     * @param dn2          value of dn at point 2.
+     * @param cbet1        cosine of the reduced latitude of point 1.
+     * @param cbet2        cosine of the reduced latitude of point 2.
+     * @param inputOutmask a bitor'ed combination of {@link GeodesicMask} values specifying which results
+     *                     should be computed.
+     * @param c1a          scratch area of the right size for the C1 coefficients.
+     * @param c2a          scratch area of the right size for the C2 coefficients.
+     * @return the computed lengths; values not requested are {@code NaN}.
+     */
     // Parentheses on the right hand side of products keep the floating point evaluation order, needed for cancellation
     @SuppressWarnings("PMD.UselessParentheses")
     private LengthsV lengths(
@@ -1678,8 +1754,6 @@ public class Geodesic {
             final double cbet1, final double cbet2,
             // scratch areas of the right size
             final int inputOutmask, final double[] c1a, final double[] c2a) {
-        // return m12b = (reduced length)/mB; also calculate s12b = distance/mB,
-        // and m0 = coefficient of secular term in expression for reduced length.
         final var outmask = inputOutmask & GeodesicMask.OUT_MASK;
 
         // to hold s12b, m12b, m0, M12, M21
@@ -1735,9 +1809,15 @@ public class Geodesic {
         return v;
     }
 
+    /**
+     * Solves k^4 + 2 * k^3 - (x^2 + y^2 - 1) * k^2 - 2 * y^2 * k - y^2 = 0 for the positive root k.
+     * This solution is adapted from Geocentric.reverse.
+     *
+     * @param x x coordinate of the astroid problem.
+     * @param y y coordinate of the astroid problem.
+     * @return the positive root k, or zero if y = 0 and {@code |x| <= 1}.
+     */
     private static double astroid(final double x, final double y) {
-        // solve k^4 + 2 * k^3 - (x^2 + y^2 - 1) * k^2 - 2 * y^2 * k - y^2 = 0 for positive root k.
-        // this solution is adapted from Geocentric.reverse
         final double k;
         final var p = GeoMath.sq(x);
         //noinspection all
@@ -1801,6 +1881,24 @@ public class Geodesic {
         return k;
     }
 
+    /**
+     * Computes a starting point for Newton's method in salp1 and calp1, in which case the returned sig12 is
+     * -1. If Newton's method does not need to be used, salp2, calp2 and a non-negative sig12 are also
+     * returned.
+     *
+     * @param sbet1  sine of the reduced latitude of point 1.
+     * @param cbet1  cosine of the reduced latitude of point 1.
+     * @param dn1    value of dn at point 1.
+     * @param sbet2  sine of the reduced latitude of point 2.
+     * @param cbet2  cosine of the reduced latitude of point 2.
+     * @param dn2    value of dn at point 2.
+     * @param lam12  longitude difference (radians).
+     * @param slam12 sine of the longitude difference.
+     * @param clam12 cosine of the longitude difference.
+     * @param c1a    scratch area of the right size for the C1 coefficients.
+     * @param c2a    scratch area of the right size for the C2 coefficients.
+     * @return the starting point for Newton's method.
+     */
     // LogicInversion: !(w.salp1 <= 0.0) is not equivalent to w.salp1 > 0.0 when salp1 is NaN, which must go through the
     // normalization branch
     @SuppressWarnings("PMD.LogicInversion")
@@ -1810,10 +1908,6 @@ public class Geodesic {
             final double lam12, final double slam12, final double clam12,
             // scratch areas of the right size
             final double[] c1a, final double[] c2a) {
-        // return a starting point for Newton's method in salp1 and calp1 (function value is -1).
-        // If Newton's method doesn't need to be used, return also salp2 and calp2 and function
-        // value is sig12.
-
         // to hold sig12, salp1, calp1, salp2, calp2, dnm.
         final var w = new InverseStartV();
 
@@ -1971,6 +2065,25 @@ public class Geodesic {
         return w;
     }
 
+    /**
+     * Computes the longitude difference for a given azimuth at point 1, and optionally its derivative.
+     *
+     * @param sbet1      sine of the reduced latitude of point 1.
+     * @param cbet1      cosine of the reduced latitude of point 1.
+     * @param dn1        value of dn at point 1.
+     * @param sbet2      sine of the reduced latitude of point 2.
+     * @param cbet2      cosine of the reduced latitude of point 2.
+     * @param dn2        value of dn at point 2.
+     * @param salp1      sine of the azimuth at point 1.
+     * @param inputCalp1 cosine of the azimuth at point 1.
+     * @param slam120    sine of the target longitude difference.
+     * @param clam120    cosine of the target longitude difference.
+     * @param diffp      true to also compute the derivative with respect to the azimuth at point 1.
+     * @param c1a        scratch area of the right size for the C1 coefficients.
+     * @param c2a        scratch area of the right size for the C2 coefficients.
+     * @param c3a        scratch area of the right size for the C3 coefficients.
+     * @return the longitude difference error and the quantities computed along with it.
+     */
     private Lambda12V lambda12(
             final double sbet1, final double cbet1, final double dn1,
             final double sbet2, final double cbet2, final double dn2,
@@ -1989,12 +2102,12 @@ public class Geodesic {
         // calp0 > 0
         final var calp0 = GeoMath.hypot(calp1, salp1 * sbet1);
 
-        double somg1;
-        double comg1;
-        double somg2;
-        double comg2;
-        double somg12;
-        double comg12;
+        final double somg1;
+        final double comg1;
+        final double somg2;
+        final double comg2;
+        final double somg12;
+        final double comg12;
         // tan(bet1) = tan(sig1) * cos(alp1)
         // tan(omg1) = sin(alp0) * tan(sig1) = tan(omg1) = tan(alp1) * sin(bet1)
         w.ssig1 = sbet1;
@@ -2062,6 +2175,9 @@ public class Geodesic {
         return w;
     }
 
+    /**
+     * Values computed by {@code lambda12}.
+     */
     private static final class Lambda12V {
         /**
          * Longitude difference (radians) minus the target longitude difference.
@@ -2118,11 +2234,17 @@ public class Geodesic {
          */
         private double dlam12;
 
+        /**
+         * Creates an instance with all values set to NaN.
+         */
         private Lambda12V() {
             lam12 = salp2 = calp2 = sig12 = ssig1 = csig1 = ssig2 = csig2 = eps = domg12 = dlam12 = Double.NaN;
         }
     }
 
+    /**
+     * Values computed by {@code inverseStart}.
+     */
     private static final class InverseStartV {
         /**
          * Arc length (radians), negative if not yet determined.
@@ -2154,11 +2276,17 @@ public class Geodesic {
          */
         private double dnm;
 
+        /**
+         * Creates an instance with all values set to NaN.
+         */
         private InverseStartV() {
             sig12 = salp1 = calp1 = salp2 = calp2 = dnm = Double.NaN;
         }
     }
 
+    /**
+     * Values computed by {@code lengths}.
+     */
     private static final class LengthsV {
         /**
          * Distance divided by the polar semi-axis.
@@ -2185,11 +2313,17 @@ public class Geodesic {
          */
         private double m21;
 
+        /**
+         * Creates an instance with all values set to NaN.
+         */
         private LengthsV() {
             s12b = m12b = m0 = m12 = m21 = Double.NaN;
         }
     }
 
+    /**
+     * Values computed by {@code inverseInt}.
+     */
     private static final class InverseData {
         /**
          * Geodesic data being computed.
@@ -2216,6 +2350,9 @@ public class Geodesic {
          */
         private double calp2;
 
+        /**
+         * Creates an instance with empty geodesic data and all azimuth values set to NaN.
+         */
         private InverseData() {
             g = new GeodesicData();
             salp1 = calp1 = salp2 = calp2 = Double.NaN;

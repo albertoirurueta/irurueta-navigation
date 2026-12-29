@@ -52,8 +52,32 @@ class PROMedSRobustLateration2DSolverTest implements RobustLaterationSolverListe
     private int solveNextIteration;
     private int solveProgressChange;
 
+    @Override
+    public void onSolveStart(final RobustLaterationSolver<Point2D> solver) {
+        solveStart++;
+        checkLocked((PROMedSRobustLateration2DSolver) solver);
+    }
+
+    @Override
+    public void onSolveEnd(final RobustLaterationSolver<Point2D> solver) {
+        solveEnd++;
+        checkLocked((PROMedSRobustLateration2DSolver) solver);
+    }
+
+    @Override
+    public void onSolveNextIteration(final RobustLaterationSolver<Point2D> solver, final int iteration) {
+        solveNextIteration++;
+        checkLocked((PROMedSRobustLateration2DSolver) solver);
+    }
+
+    @Override
+    public void onSolveProgressChange(final RobustLaterationSolver<Point2D> solver, final float progress) {
+        solveProgressChange++;
+        checkLocked((PROMedSRobustLateration2DSolver) solver);
+    }
+
     @Test
-    void testConstructor() {
+    void constructor_whenValidOrInvalidArguments_setsValuesOrThrowsIllegalArgumentException() {
         // empty constructor
         var solver = new PROMedSRobustLateration2DSolver();
 
@@ -872,7 +896,7 @@ class PROMedSRobustLateration2DSolverTest implements RobustLaterationSolverListe
     }
 
     @Test
-    void testGetSetStopThreshold() throws LockedException {
+    void setStopThreshold_whenValid_getStopThresholdReturnsSameValue() throws LockedException {
         final var solver = new PROMedSRobustLateration2DSolver();
 
         // check initial value
@@ -889,7 +913,7 @@ class PROMedSRobustLateration2DSolverTest implements RobustLaterationSolverListe
     }
 
     @Test
-    void testGetSetCircles() throws LockedException {
+    void setCircles_whenValid_getCirclesReturnsEquivalentCircles() throws LockedException {
         final var randomizer = new UniformRandomizer();
 
         final var solver = new PROMedSRobustLateration2DSolver();
@@ -926,7 +950,7 @@ class PROMedSRobustLateration2DSolverTest implements RobustLaterationSolverListe
     }
 
     @Test
-    void testGetSetCirclesAndStandardDeviations() throws LockedException {
+    void setCirclesAndStandardDeviations_whenValid_gettersReturnEquivalentValues() throws LockedException {
         final var randomizer = new UniformRandomizer();
 
         final var solver = new PROMedSRobustLateration2DSolver();
@@ -974,7 +998,7 @@ class PROMedSRobustLateration2DSolverTest implements RobustLaterationSolverListe
     }
 
     @Test
-    void testGetSetPreliminarySubsetSize() throws LockedException {
+    void setPreliminarySubsetSize_whenValid_getPreliminarySubsetSizeReturnsSameValue() throws LockedException {
         final var solver = new PROMedSRobustLateration2DSolver();
 
         // check initial value
@@ -991,7 +1015,7 @@ class PROMedSRobustLateration2DSolverTest implements RobustLaterationSolverListe
     }
 
     @Test
-    void testGetSetListener() throws LockedException {
+    void setListener_whenValid_getListenerReturnsSameValue() throws LockedException {
         final var solver = new PROMedSRobustLateration2DSolver();
 
         // check default value
@@ -1005,7 +1029,7 @@ class PROMedSRobustLateration2DSolverTest implements RobustLaterationSolverListe
     }
 
     @Test
-    void testGetSetInitialPosition() throws LockedException {
+    void setInitialPosition_whenValid_getInitialPositionReturnsSameValue() throws LockedException {
         final var solver = new PROMedSRobustLateration2DSolver();
 
         // check default value
@@ -1020,7 +1044,7 @@ class PROMedSRobustLateration2DSolverTest implements RobustLaterationSolverListe
     }
 
     @Test
-    void testIsSetLinearSolverUsed() throws LockedException {
+    void setLinearSolverUsed_whenValid_isLinearSolverUsedReturnsSameValue() throws LockedException {
         final var solver = new PROMedSRobustLateration2DSolver();
 
         // check default value
@@ -1034,7 +1058,8 @@ class PROMedSRobustLateration2DSolverTest implements RobustLaterationSolverListe
     }
 
     @Test
-    void testIsSetHomogeneousLinearSolverUsed() throws LockedException {
+    void setHomogeneousLinearSolverUsed_whenValid_isHomogeneousLinearSolverUsedReturnsSameValue()
+            throws LockedException {
         final var solver = new PROMedSRobustLateration2DSolver();
 
         // check default value
@@ -1048,7 +1073,7 @@ class PROMedSRobustLateration2DSolverTest implements RobustLaterationSolverListe
     }
 
     @Test
-    void testIsSetPreliminarySolutionRefined() throws LockedException {
+    void setPreliminarySolutionRefined_whenValid_isPreliminarySolutionRefinedReturnsSameValue() throws LockedException {
         final var solver = new PROMedSRobustLateration2DSolver();
 
         // check default value
@@ -1062,7 +1087,7 @@ class PROMedSRobustLateration2DSolverTest implements RobustLaterationSolverListe
     }
 
     @Test
-    void testGetSetProgressDelta() throws LockedException {
+    void setProgressDelta_whenValid_getProgressDeltaReturnsSameValue() throws LockedException {
         final var solver = new PROMedSRobustLateration2DSolver();
 
         // check default value
@@ -1080,7 +1105,7 @@ class PROMedSRobustLateration2DSolverTest implements RobustLaterationSolverListe
     }
 
     @Test
-    void testGetSetConfidence() throws LockedException {
+    void setConfidence_whenValid_getConfidenceReturnsSameValue() throws LockedException {
         final var solver = new PROMedSRobustLateration2DSolver();
 
         // check default value
@@ -1098,7 +1123,7 @@ class PROMedSRobustLateration2DSolverTest implements RobustLaterationSolverListe
     }
 
     @Test
-    void testGetSetMaxIterations() throws LockedException {
+    void setMaxIterations_whenValid_getMaxIterationsReturnsSameValue() throws LockedException {
         final var solver = new PROMedSRobustLateration2DSolver();
 
         // check default value
@@ -1115,7 +1140,7 @@ class PROMedSRobustLateration2DSolverTest implements RobustLaterationSolverListe
     }
 
     @Test
-    void testIsSetResultRefined() throws LockedException {
+    void setResultRefined_whenValid_isResultRefinedReturnsSameValue() throws LockedException {
         final var solver = new PROMedSRobustLateration2DSolver();
 
         // check default value
@@ -1129,7 +1154,7 @@ class PROMedSRobustLateration2DSolverTest implements RobustLaterationSolverListe
     }
 
     @Test
-    void testIsSetCovarianceKept() throws LockedException {
+    void setCovarianceKept_whenValid_isCovarianceKeptReturnsSameValue() throws LockedException {
         final var solver = new PROMedSRobustLateration2DSolver();
 
         // check default value
@@ -1143,7 +1168,7 @@ class PROMedSRobustLateration2DSolverTest implements RobustLaterationSolverListe
     }
 
     @Test
-    void testGetSetQualityScores() throws LockedException {
+    void setQualityScores_whenValid_getQualityScoresReturnsSameValue() throws LockedException {
         final var solver = new PROMedSRobustLateration2DSolver();
 
         // check default value
@@ -1158,7 +1183,7 @@ class PROMedSRobustLateration2DSolverTest implements RobustLaterationSolverListe
     }
 
     @Test
-    void testGetSetPositionsAndDistances() throws LockedException {
+    void setPositionsAndDistances_whenValid_gettersReturnSameValues() throws LockedException {
         final var randomizer = new UniformRandomizer();
 
         final var solver = new PROMedSRobustLateration2DSolver();
@@ -1195,7 +1220,7 @@ class PROMedSRobustLateration2DSolverTest implements RobustLaterationSolverListe
     }
 
     @Test
-    void testGetSetPositionsDistancesAndStandardDeviations() throws LockedException {
+    void setPositionsDistancesAndStandardDeviations_whenValid_gettersReturnSameValues() throws LockedException {
         final var randomizer = new UniformRandomizer();
 
         final var solver = new PROMedSRobustLateration2DSolver();
@@ -1245,7 +1270,7 @@ class PROMedSRobustLateration2DSolverTest implements RobustLaterationSolverListe
     }
 
     @Test
-    void testSolveNoInlierErrorNoRefinement() throws Exception {
+    void solve_whenInliersHaveNoErrorAndNoRefinement_estimatesPositionWithoutCovariance() throws Exception {
         final var randomizer = new UniformRandomizer();
         final var errorRandomizer = new GaussianRandomizer(0.0, STD_OUTLIER_ERROR);
 
@@ -1264,7 +1289,7 @@ class PROMedSRobustLateration2DSolverTest implements RobustLaterationSolverListe
                         randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE));
                 var radius = center.distanceTo(position);
 
-                double error;
+                final double error;
                 if (randomizer.nextInt(0, 100) < PERCENTAGE_OUTLIERS) {
                     // outlier
                     error = errorRandomizer.nextDouble();
@@ -1321,7 +1346,7 @@ class PROMedSRobustLateration2DSolverTest implements RobustLaterationSolverListe
     }
 
     @Test
-    void testSolveNoInlierErrorWithRefinement() throws Exception {
+    void solve_whenInliersHaveNoErrorWithRefinement_estimatesPositionAndCovariance() throws Exception {
         final var randomizer = new UniformRandomizer();
         final var errorRandomizer = new GaussianRandomizer(0.0, STD_OUTLIER_ERROR);
 
@@ -1340,7 +1365,7 @@ class PROMedSRobustLateration2DSolverTest implements RobustLaterationSolverListe
                         randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE));
                 var radius = center.distanceTo(position);
 
-                double error;
+                final double error;
                 if (randomizer.nextInt(0, 100) < PERCENTAGE_OUTLIERS) {
                     // outlier
                     error = errorRandomizer.nextDouble();
@@ -1397,7 +1422,7 @@ class PROMedSRobustLateration2DSolverTest implements RobustLaterationSolverListe
     }
 
     @Test
-    void testSolveWithInlierErrorWithRefinement() throws Exception {
+    void solve_whenInliersHaveErrorWithRefinement_estimatesPositionAndCovariance() throws Exception {
         final var randomizer = new UniformRandomizer();
         final var errorRandomizer = new GaussianRandomizer(0.0, STD_OUTLIER_ERROR);
 
@@ -1476,7 +1501,7 @@ class PROMedSRobustLateration2DSolverTest implements RobustLaterationSolverListe
     }
 
     @Test
-    void testSolveWithInlierErrorWithRefinementAndStandardDeviations() throws Exception {
+    void solve_whenInliersHaveErrorAndStandardDeviationsProvided_estimatesPositionAndCovariance() throws Exception {
         final var randomizer = new UniformRandomizer();
         final var errorRandomizer = new GaussianRandomizer(0.0, STD_OUTLIER_ERROR);
 
@@ -1562,7 +1587,7 @@ class PROMedSRobustLateration2DSolverTest implements RobustLaterationSolverListe
     }
 
     @Test
-    void testSolveNoPreliminaryLinearSolver() throws Exception {
+    void solve_whenLinearSolverDisabled_estimatesPosition() throws Exception {
         final var randomizer = new UniformRandomizer();
         final var errorRandomizer = new GaussianRandomizer(0.0, STD_OUTLIER_ERROR);
 
@@ -1581,7 +1606,7 @@ class PROMedSRobustLateration2DSolverTest implements RobustLaterationSolverListe
                         randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE));
                 var radius = center.distanceTo(position);
 
-                double error;
+                final double error;
                 if (randomizer.nextInt(0, 100) < PERCENTAGE_OUTLIERS) {
                     // outlier
                     error = errorRandomizer.nextDouble();
@@ -1638,7 +1663,7 @@ class PROMedSRobustLateration2DSolverTest implements RobustLaterationSolverListe
     }
 
     @Test
-    void testSolveInhomogeneousPreliminaryLinearSolver() throws Exception {
+    void solve_whenInhomogeneousLinearSolverUsed_estimatesPosition() throws Exception {
         final var randomizer = new UniformRandomizer();
         final var errorRandomizer = new GaussianRandomizer(0.0, STD_OUTLIER_ERROR);
 
@@ -1657,7 +1682,7 @@ class PROMedSRobustLateration2DSolverTest implements RobustLaterationSolverListe
                         randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE));
                 var radius = center.distanceTo(position);
 
-                double error;
+                final double error;
                 if (randomizer.nextInt(0, 100) < PERCENTAGE_OUTLIERS) {
                     // outlier
                     error = errorRandomizer.nextDouble();
@@ -1715,7 +1740,7 @@ class PROMedSRobustLateration2DSolverTest implements RobustLaterationSolverListe
     }
 
     @Test
-    void testSolveHomogeneousPreliminaryLinearSolver() throws Exception {
+    void solve_whenHomogeneousLinearSolverUsed_estimatesPosition() throws Exception {
         final var randomizer = new UniformRandomizer();
         final var errorRandomizer = new GaussianRandomizer(0.0, STD_OUTLIER_ERROR);
 
@@ -1734,7 +1759,7 @@ class PROMedSRobustLateration2DSolverTest implements RobustLaterationSolverListe
                         randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE));
                 var radius = center.distanceTo(position);
 
-                double error;
+                final double error;
                 if (randomizer.nextInt(0, 100) < PERCENTAGE_OUTLIERS) {
                     // outlier
                     error = errorRandomizer.nextDouble();
@@ -1792,7 +1817,7 @@ class PROMedSRobustLateration2DSolverTest implements RobustLaterationSolverListe
     }
 
     @Test
-    void testSolveRefinePreliminarySolutions() throws Exception {
+    void solve_whenPreliminarySolutionsRefined_estimatesPosition() throws Exception {
         final var randomizer = new UniformRandomizer();
         final var errorRandomizer = new GaussianRandomizer(0.0, STD_OUTLIER_ERROR);
 
@@ -1811,7 +1836,7 @@ class PROMedSRobustLateration2DSolverTest implements RobustLaterationSolverListe
                         randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE));
                 var radius = center.distanceTo(position);
 
-                double error;
+                final double error;
                 if (randomizer.nextInt(0, 100) < PERCENTAGE_OUTLIERS) {
                     // outlier
                     error = errorRandomizer.nextDouble();
@@ -1869,7 +1894,7 @@ class PROMedSRobustLateration2DSolverTest implements RobustLaterationSolverListe
     }
 
     @Test
-    void testSolvePreliminarySolutionsNotRefined() throws Exception {
+    void solve_whenPreliminarySolutionsNotRefined_estimatesPosition() throws Exception {
         final var randomizer = new UniformRandomizer();
         final var errorRandomizer = new GaussianRandomizer(0.0, STD_OUTLIER_ERROR);
 
@@ -1888,7 +1913,7 @@ class PROMedSRobustLateration2DSolverTest implements RobustLaterationSolverListe
                         randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE));
                 var radius = center.distanceTo(position);
 
-                double error;
+                final double error;
                 if (randomizer.nextInt(0, 100) < PERCENTAGE_OUTLIERS) {
                     // outlier
                     error = errorRandomizer.nextDouble();
@@ -1946,7 +1971,7 @@ class PROMedSRobustLateration2DSolverTest implements RobustLaterationSolverListe
     }
 
     @Test
-    void testSolveNoPreliminaryLinearSolverAndNoPreliminarySolutionsRefinement() throws Exception {
+    void solve_whenLinearSolverAndPreliminaryRefinementDisabled_estimatesPosition() throws Exception {
         final var randomizer = new UniformRandomizer();
         final var errorRandomizer = new GaussianRandomizer(0.0, STD_OUTLIER_ERROR);
 
@@ -1965,7 +1990,7 @@ class PROMedSRobustLateration2DSolverTest implements RobustLaterationSolverListe
                         randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE));
                 var radius = center.distanceTo(position);
 
-                double error;
+                final double error;
                 if (randomizer.nextInt(0, 100) < PERCENTAGE_OUTLIERS) {
                     // outlier
                     error = errorRandomizer.nextDouble();
@@ -2023,7 +2048,7 @@ class PROMedSRobustLateration2DSolverTest implements RobustLaterationSolverListe
     }
 
     @Test
-    void testSolveNoPreliminaryLinearSolverWithInitialPosition() throws Exception {
+    void solve_whenLinearSolverDisabledAndInitialPositionProvided_estimatesPosition() throws Exception {
         final var randomizer = new UniformRandomizer();
         final var errorRandomizer = new GaussianRandomizer(0.0, STD_OUTLIER_ERROR);
 
@@ -2042,7 +2067,7 @@ class PROMedSRobustLateration2DSolverTest implements RobustLaterationSolverListe
                         randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE));
                 var radius = center.distanceTo(position);
 
-                double error;
+                final double error;
                 if (randomizer.nextInt(0, 100) < PERCENTAGE_OUTLIERS) {
                     // outlier
                     error = errorRandomizer.nextDouble();
@@ -2100,7 +2125,7 @@ class PROMedSRobustLateration2DSolverTest implements RobustLaterationSolverListe
     }
 
     @Test
-    void testSolveLargerPreliminarySubsetSize() throws Exception {
+    void solve_whenLargerPreliminarySubsetSizeAndLinearSolverDisabled_estimatesPosition() throws Exception {
         final var randomizer = new UniformRandomizer();
         final var errorRandomizer = new GaussianRandomizer(0.0, STD_OUTLIER_ERROR);
 
@@ -2113,13 +2138,13 @@ class PROMedSRobustLateration2DSolverTest implements RobustLaterationSolverListe
                     randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE));
             final var circles = new Circle[numCircles];
             final var qualityScores = new double[numCircles];
-            for (int i = 0; i < numCircles; i++) {
+            for (var i = 0; i < numCircles; i++) {
                 final var center = new InhomogeneousPoint2D(
                         randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE),
                         randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE));
                 var radius = center.distanceTo(position);
 
-                double error;
+                final double error;
                 if (randomizer.nextInt(0, 100) < PERCENTAGE_OUTLIERS) {
                     // outlier
                     error = errorRandomizer.nextDouble();
@@ -2174,30 +2199,6 @@ class PROMedSRobustLateration2DSolverTest implements RobustLaterationSolverListe
         }
 
         assertTrue(numValid > 0);
-    }
-
-    @Override
-    public void onSolveStart(final RobustLaterationSolver<Point2D> solver) {
-        solveStart++;
-        checkLocked((PROMedSRobustLateration2DSolver) solver);
-    }
-
-    @Override
-    public void onSolveEnd(final RobustLaterationSolver<Point2D> solver) {
-        solveEnd++;
-        checkLocked((PROMedSRobustLateration2DSolver) solver);
-    }
-
-    @Override
-    public void onSolveNextIteration(final RobustLaterationSolver<Point2D> solver, final int iteration) {
-        solveNextIteration++;
-        checkLocked((PROMedSRobustLateration2DSolver) solver);
-    }
-
-    @Override
-    public void onSolveProgressChange(final RobustLaterationSolver<Point2D> solver, final float progress) {
-        solveProgressChange++;
-        checkLocked((PROMedSRobustLateration2DSolver) solver);
     }
 
     private void reset() {

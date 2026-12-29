@@ -67,7 +67,7 @@ class GNSSKalmanEpochEstimatorTest {
     private static final int TIMES = 100;
 
     @Test
-    void testEstimate() throws AlgebraException {
+    void estimate_whenEstimationAndCovarianceGiven_matchesReferenceUpdate() throws AlgebraException {
         for (var t = 0; t < TIMES; t++) {
             final var randomizer = new UniformRandomizer();
 
@@ -205,7 +205,7 @@ class GNSSKalmanEpochEstimatorTest {
     }
 
     @Test
-    void testEstimateWithKalmanState() throws AlgebraException {
+    void estimate_whenKalmanStateGiven_matchesReferenceUpdate() throws AlgebraException {
         for (var t = 0; t < TIMES; t++) {
             final var randomizer = new UniformRandomizer();
 

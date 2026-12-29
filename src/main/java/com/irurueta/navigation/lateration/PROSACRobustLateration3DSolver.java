@@ -531,6 +531,10 @@ public class PROSACRobustLateration3DSolver extends RobustLateration3DSolver {
     public Point3D solve() throws LockedException, NotReadyException, RobustEstimatorException {
         checkCanSolve();
 
+        /**
+         * Listener of the internal PROSAC robust estimator, which binds it to the common 3D lateration callbacks
+         * of this solver.
+         */
         class Listener extends RobustListener3D implements PROSACRobustEstimatorListener<Point3D> {
             @Override
             public double[] getQualityScores() {

@@ -22,7 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 class LaterationExceptionTest {
 
     @Test
-    void testConstructor() {
+    void constructor_whenAnyArgumentsProvided_createsInstance() {
         var ex = new LaterationException();
         assertNotNull(ex);
 

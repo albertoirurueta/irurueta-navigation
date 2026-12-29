@@ -53,7 +53,7 @@ class ECEFVelocityTest {
     private static final double ABSOLUTE_ERROR = 1e-8;
 
     @Test
-    void testConstructor() {
+    void constructor_whenValidArguments_initializesComponents() {
 
         // test empty constructor
         var velocity = new ECEFVelocity();
@@ -131,7 +131,7 @@ class ECEFVelocityTest {
     }
 
     @Test
-    void testGetSetVx() {
+    void setVx_whenValue_getVxReturnsSameValue() {
         final var randomizer = new UniformRandomizer();
         final var vx = randomizer.nextDouble(MIN_VELOCITY_VALUE, MAX_VELOCITY_VALUE);
 
@@ -148,7 +148,7 @@ class ECEFVelocityTest {
     }
 
     @Test
-    void testGetSetVy() {
+    void setVy_whenValue_getVyReturnsSameValue() {
         final var randomizer = new UniformRandomizer();
         final var vy = randomizer.nextDouble(MIN_VELOCITY_VALUE, MAX_VELOCITY_VALUE);
 
@@ -165,7 +165,7 @@ class ECEFVelocityTest {
     }
 
     @Test
-    void testGetSetVz() {
+    void setVz_whenValue_getVzReturnsSameValue() {
         final var randomizer = new UniformRandomizer();
         final var vz = randomizer.nextDouble(MIN_VELOCITY_VALUE, MAX_VELOCITY_VALUE);
 
@@ -182,7 +182,7 @@ class ECEFVelocityTest {
     }
 
     @Test
-    void testSetCoordinates() {
+    void setCoordinates_whenValues_getVelocityComponentsReturnSameValues() {
         final var randomizer = new UniformRandomizer();
         final var vx = randomizer.nextDouble(MIN_VELOCITY_VALUE, MAX_VELOCITY_VALUE);
         final var vy = randomizer.nextDouble(MIN_VELOCITY_VALUE, MAX_VELOCITY_VALUE);
@@ -205,7 +205,7 @@ class ECEFVelocityTest {
     }
 
     @Test
-    void testGetSetSpeedX() {
+    void setVx_whenSpeed_getSpeedXReturnsSameValue() {
         final var randomizer = new UniformRandomizer();
         final var vx = randomizer.nextDouble(MIN_VELOCITY_VALUE, MAX_VELOCITY_VALUE);
 
@@ -231,7 +231,7 @@ class ECEFVelocityTest {
     }
 
     @Test
-    void testGetSetSpeedY() {
+    void setVy_whenSpeed_getSpeedYReturnsSameValue() {
         final var randomizer = new UniformRandomizer();
         final var vy = randomizer.nextDouble(MIN_VELOCITY_VALUE, MAX_VELOCITY_VALUE);
 
@@ -257,7 +257,7 @@ class ECEFVelocityTest {
     }
 
     @Test
-    void testGetSetSpeedZ() {
+    void setVz_whenSpeed_getSpeedZReturnsSameValue() {
         final var randomizer = new UniformRandomizer();
         final var vz = randomizer.nextDouble(MIN_VELOCITY_VALUE, MAX_VELOCITY_VALUE);
 
@@ -283,7 +283,7 @@ class ECEFVelocityTest {
     }
 
     @Test
-    void testSetSpeedCoordinates() {
+    void setCoordinates_whenSpeeds_getSpeedComponentsReturnSameValues() {
         final var randomizer = new UniformRandomizer();
         final var vx = randomizer.nextDouble(MIN_VELOCITY_VALUE, MAX_VELOCITY_VALUE);
         final var vy = randomizer.nextDouble(MIN_VELOCITY_VALUE, MAX_VELOCITY_VALUE);
@@ -304,7 +304,7 @@ class ECEFVelocityTest {
     }
 
     @Test
-    void testGetNorm() {
+    void getNorm_whenComponentsSet_returnsEuclideanNorm() {
         final var randomizer = new UniformRandomizer();
         final var vx = randomizer.nextDouble(MIN_VELOCITY_VALUE, MAX_VELOCITY_VALUE);
         final var vy = randomizer.nextDouble(MIN_VELOCITY_VALUE, MAX_VELOCITY_VALUE);
@@ -325,7 +325,7 @@ class ECEFVelocityTest {
     }
 
     @Test
-    void testCopyTo() {
+    void copyTo_whenOutputProvided_copiesAllValues() {
         final var randomizer = new UniformRandomizer();
         final var vx = randomizer.nextDouble(MIN_VELOCITY_VALUE, MAX_VELOCITY_VALUE);
         final var vy = randomizer.nextDouble(MIN_VELOCITY_VALUE, MAX_VELOCITY_VALUE);
@@ -343,7 +343,7 @@ class ECEFVelocityTest {
     }
 
     @Test
-    void testCopyFrom() {
+    void copyFrom_whenInputProvided_copiesAllValues() {
         final var randomizer = new UniformRandomizer();
         final var vx = randomizer.nextDouble(MIN_VELOCITY_VALUE, MAX_VELOCITY_VALUE);
         final var vy = randomizer.nextDouble(MIN_VELOCITY_VALUE, MAX_VELOCITY_VALUE);
@@ -361,7 +361,7 @@ class ECEFVelocityTest {
     }
 
     @Test
-    void testAsArray() {
+    void asArray_whenValidOrWrongLengthArray_returnsComponentsOrThrows() {
         final var randomizer = new UniformRandomizer();
         final var vx = randomizer.nextDouble(MIN_VELOCITY_VALUE, MAX_VELOCITY_VALUE);
         final var vy = randomizer.nextDouble(MIN_VELOCITY_VALUE, MAX_VELOCITY_VALUE);
@@ -385,7 +385,7 @@ class ECEFVelocityTest {
     }
 
     @Test
-    void testAsMatrix() throws WrongSizeException {
+    void asMatrix_whenInvoked_returnsComponents() throws WrongSizeException {
         final var randomizer = new UniformRandomizer();
         final var vx = randomizer.nextDouble(MIN_VELOCITY_VALUE, MAX_VELOCITY_VALUE);
         final var vy = randomizer.nextDouble(MIN_VELOCITY_VALUE, MAX_VELOCITY_VALUE);
@@ -410,7 +410,7 @@ class ECEFVelocityTest {
     }
 
     @Test
-    void testHashCode() {
+    void hashCode_whenInstancesAreEqualOrDifferent_matchesEquality() {
         final var randomizer = new UniformRandomizer();
         final var vx = randomizer.nextDouble(MIN_VELOCITY_VALUE, MAX_VELOCITY_VALUE);
         final var vy = randomizer.nextDouble(MIN_VELOCITY_VALUE, MAX_VELOCITY_VALUE);
@@ -425,7 +425,7 @@ class ECEFVelocityTest {
     }
 
     @Test
-    void testEquals() {
+    void equals_whenSameEqualDifferentOrNull_returnsExpectedResult() {
         final var randomizer = new UniformRandomizer();
         final var vx = randomizer.nextDouble(MIN_VELOCITY_VALUE, MAX_VELOCITY_VALUE);
         final var vy = randomizer.nextDouble(MIN_VELOCITY_VALUE, MAX_VELOCITY_VALUE);
@@ -449,7 +449,7 @@ class ECEFVelocityTest {
     }
 
     @Test
-    void testEqualsWithThreshold() {
+    void equals_whenThresholdProvided_returnsTrueOnlyForMatchingValues() {
         final var randomizer = new UniformRandomizer();
         final var vx = randomizer.nextDouble(MIN_VELOCITY_VALUE, MAX_VELOCITY_VALUE);
         final var vy = randomizer.nextDouble(MIN_VELOCITY_VALUE, MAX_VELOCITY_VALUE);
@@ -466,7 +466,7 @@ class ECEFVelocityTest {
     }
 
     @Test
-    void testClone() throws CloneNotSupportedException {
+    void clone_whenInvoked_returnsEqualInstance() throws CloneNotSupportedException {
         final var randomizer = new UniformRandomizer();
         final var vx = randomizer.nextDouble(MIN_VELOCITY_VALUE, MAX_VELOCITY_VALUE);
         final var vy = randomizer.nextDouble(MIN_VELOCITY_VALUE, MAX_VELOCITY_VALUE);
@@ -480,7 +480,7 @@ class ECEFVelocityTest {
     }
     
     @Test
-    void testSerializeDeserialize() throws IOException, ClassNotFoundException {
+    void equals_whenSerializedAndDeserialized_returnsTrueForCopy() throws IOException, ClassNotFoundException {
         final var randomizer = new UniformRandomizer();
         final var vx = randomizer.nextDouble(MIN_VELOCITY_VALUE, MAX_VELOCITY_VALUE);
         final var vy = randomizer.nextDouble(MIN_VELOCITY_VALUE, MAX_VELOCITY_VALUE);

@@ -30,8 +30,28 @@ import static org.mockito.Mockito.when;
 
 class RobustLateration3DSolverTest implements RobustLaterationSolverListener<Point3D> {
 
+    @Override
+    public void onSolveStart(final RobustLaterationSolver<Point3D> solver) {
+        // no action needed
+    }
+
+    @Override
+    public void onSolveEnd(final RobustLaterationSolver<Point3D> solver) {
+        // no action needed
+    }
+
+    @Override
+    public void onSolveNextIteration(final RobustLaterationSolver<Point3D> solver, final int iteration) {
+        // no action needed
+    }
+
+    @Override
+    public void onSolveProgressChange(final RobustLaterationSolver<Point3D> solver, final float progress) {
+        // no action needed
+    }
+
     @Test
-    void testCreate() {
+    void create_whenMethodProvidedOrDefaulted_returnsSolverOfExpectedMethod() {
         // create with method
 
         // RANSAC
@@ -1227,26 +1247,6 @@ class RobustLateration3DSolverTest implements RobustLaterationSolverListener<Poi
         assertSame(standardDeviations, solver.getDistanceStandardDeviations());
         assertSame(this, solver.getListener());
         assertInstanceOf(PROMedSRobustLateration3DSolver.class, solver);
-    }
-
-    @Override
-    public void onSolveStart(final RobustLaterationSolver<Point3D> solver) {
-        // no action needed
-    }
-
-    @Override
-    public void onSolveEnd(final RobustLaterationSolver<Point3D> solver) {
-        // no action needed
-    }
-
-    @Override
-    public void onSolveNextIteration(final RobustLaterationSolver<Point3D> solver, final int iteration) {
-        // no action needed
-    }
-
-    @Override
-    public void onSolveProgressChange(final RobustLaterationSolver<Point3D> solver, final float progress) {
-        // no action needed
     }
 
     /**

@@ -530,6 +530,10 @@ public class PROSACRobustLateration2DSolver extends RobustLateration2DSolver {
     public Point2D solve() throws LockedException, NotReadyException, RobustEstimatorException {
         checkCanSolve();
 
+        /**
+         * Listener of the internal PROSAC robust estimator, which binds it to the common 2D lateration callbacks
+         * of this solver.
+         */
         class Listener extends RobustListener2D implements PROSACRobustEstimatorListener<Point2D> {
             @Override
             public double[] getQualityScores() {

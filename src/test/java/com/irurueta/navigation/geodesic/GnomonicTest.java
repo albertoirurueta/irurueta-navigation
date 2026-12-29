@@ -25,7 +25,7 @@ class GnomonicTest {
     private static final double ABSOLUTE_ERROR = 1e-9;
 
     @Test
-    void testConstructor() {
+    void constructor_whenGeodesicIsGiven_usesItsRadiusAndFlattening() {
         final var g = new Gnomonic(Geodesic.WGS84);
 
         //check
@@ -35,7 +35,7 @@ class GnomonicTest {
     }
 
     @Test
-    void testForwardReverse() {
+    void reverse_whenAppliedToForwardProjection_recoversOriginalPoint() {
         final var g = new Gnomonic(Geodesic.WGS84);
 
         //use the following coordinates

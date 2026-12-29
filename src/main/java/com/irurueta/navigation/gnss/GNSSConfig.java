@@ -1934,7 +1934,7 @@ public class GNSSConfig implements Serializable, Cloneable {
      * @return true if both objects are considered to be equal, false otherwise.
      */
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(final Object o) {
         if (this == o) {
             return true;
         }
@@ -1942,7 +1942,7 @@ public class GNSSConfig implements Serializable, Cloneable {
             return false;
         }
 
-        final GNSSConfig other = (GNSSConfig) o;
+        final var other = (GNSSConfig) o;
         return equals(other);
     }
 

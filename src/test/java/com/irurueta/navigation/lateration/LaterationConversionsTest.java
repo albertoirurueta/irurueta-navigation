@@ -30,7 +30,7 @@ class LaterationConversionsTest {
     private static final double RADIUS2 = 2.0;
 
     @Test
-    void testCircleConversions() {
+    void toCircles_whenValidPositionsAndDistances_centersAndRadiiReturnSameValues() {
         final var positions = new Point2D[]{new InhomogeneousPoint2D(1.0, 2.0), new InhomogeneousPoint2D(3.0, 4.0)};
         final var distances = new double[]{RADIUS1, RADIUS2};
 
@@ -42,7 +42,7 @@ class LaterationConversionsTest {
     }
 
     @Test
-    void testSphereConversions() {
+    void toSpheres_whenValidPositionsAndDistances_centersAndRadiiReturnSameValues() {
         final var positions = new Point3D[]{
             new InhomogeneousPoint3D(1.0, 2.0, 3.0), new InhomogeneousPoint3D(4.0, 5.0, 6.0)};
         final var distances = new double[]{RADIUS1, RADIUS2};
@@ -55,7 +55,7 @@ class LaterationConversionsTest {
     }
 
     @Test
-    void testEmptyConversions() {
+    void centers_whenSpheresAreEmpty_returnsEmptyArrayLikeRadii() {
         assertEquals(0, LaterationConversions.centers(new Sphere[0]).length);
         assertEquals(0, LaterationConversions.radii(new Sphere[0]).length);
     }

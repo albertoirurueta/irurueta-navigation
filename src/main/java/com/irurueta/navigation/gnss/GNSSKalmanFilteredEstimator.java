@@ -302,6 +302,21 @@ public class GNSSKalmanFilteredEstimator {
     }
 
     /**
+     * Sets minimum epoch interval between consecutive propagations or measurements.
+     * Attempting to propagate results using Kalman filter or updating measurements
+     * when intervals are less than this value, will be ignored.
+     *
+     * @param epochInterval minimum epoch interval.
+     * @throws LockedException          if this estimator is already running.
+     * @throws IllegalArgumentException if provided epoch interval is negative.
+     */
+    public void setEpochInterval(final Time epochInterval) throws LockedException {
+        final var epochIntervalSeconds = TimeConverter.convert(epochInterval.getValue().doubleValue(),
+                epochInterval.getUnit(), TimeUnit.SECOND);
+        setEpochInterval(epochIntervalSeconds);
+    }
+
+    /**
      * Gets minimum epoch interval between consecutive propagations or measurements.
      * Attempting to propagate results using Kalman filter or updating measurements
      * when intervals are less than this value, will be ignored.
@@ -322,21 +337,6 @@ public class GNSSKalmanFilteredEstimator {
      */
     public Time getEpochIntervalAsTime() {
         return new Time(epochInterval, TimeUnit.SECOND);
-    }
-
-    /**
-     * Sets minimum epoch interval between consecutive propagations or measurements.
-     * Attempting to propagate results using Kalman filter or updating measurements
-     * when intervals are less than this value, will be ignored.
-     *
-     * @param epochInterval minimum epoch interval.
-     * @throws LockedException          if this estimator is already running.
-     * @throws IllegalArgumentException if provided epoch interval is negative.
-     */
-    public void setEpochInterval(final Time epochInterval) throws LockedException {
-        final var epochIntervalSeconds = TimeConverter.convert(epochInterval.getValue().doubleValue(),
-                epochInterval.getUnit(), TimeUnit.SECOND);
-        setEpochInterval(epochIntervalSeconds);
     }
 
     /**

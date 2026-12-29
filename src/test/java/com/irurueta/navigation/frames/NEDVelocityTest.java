@@ -49,7 +49,7 @@ class NEDVelocityTest {
     private static final double THRESHOLD = 1e-6;
 
     @Test
-    void testConstructor() {
+    void constructor_whenValidArguments_initializesComponents() {
 
         // test empty constructor
         var velocity = new NEDVelocity();
@@ -105,7 +105,7 @@ class NEDVelocityTest {
     }
 
     @Test
-    void testGetSetVn() {
+    void setVn_whenValid_getVnReturnsSameValue() {
 
         final var randomizer = new UniformRandomizer();
         final var vn = randomizer.nextDouble(MIN_VELOCITY_VALUE, MAX_VELOCITY_VALUE);
@@ -123,7 +123,7 @@ class NEDVelocityTest {
     }
 
     @Test
-    void testGetSetVe() {
+    void setVe_whenValid_getVeReturnsSameValue() {
 
         final var randomizer = new UniformRandomizer();
         final var ve = randomizer.nextDouble(MIN_VELOCITY_VALUE, MAX_VELOCITY_VALUE);
@@ -141,7 +141,7 @@ class NEDVelocityTest {
     }
 
     @Test
-    void testGetSetVd() {
+    void setVd_whenValid_getVdReturnsSameValue() {
 
         final var randomizer = new UniformRandomizer();
         final var vd = randomizer.nextDouble(MIN_VELOCITY_VALUE, MAX_VELOCITY_VALUE);
@@ -159,7 +159,7 @@ class NEDVelocityTest {
     }
 
     @Test
-    void testSetCoordinates() {
+    void setCoordinates_whenValues_getVelocityComponentsReturnSameValues() {
 
         final var randomizer = new UniformRandomizer();
         final var vn = randomizer.nextDouble(MIN_VELOCITY_VALUE, MAX_VELOCITY_VALUE);
@@ -183,7 +183,7 @@ class NEDVelocityTest {
     }
 
     @Test
-    void testGetNorm() {
+    void getNorm_whenComponentsSet_returnsEuclideanNorm() {
 
         final var randomizer = new UniformRandomizer();
         final var vn = randomizer.nextDouble(MIN_VELOCITY_VALUE, MAX_VELOCITY_VALUE);
@@ -197,7 +197,7 @@ class NEDVelocityTest {
     }
 
     @Test
-    void testGetNormAsSpeed() {
+    void getNormAsSpeed_whenComponentsSet_returnsNormInMetersPerSecond() {
 
         final var randomizer = new UniformRandomizer();
         final var vn = randomizer.nextDouble(MIN_VELOCITY_VALUE, MAX_VELOCITY_VALUE);
@@ -218,7 +218,7 @@ class NEDVelocityTest {
     }
 
     @Test
-    void testGetSetSpeedN() {
+    void setSpeedN_whenValid_getSpeedNReturnsSameValue() {
 
         final var randomizer = new UniformRandomizer();
         final var vn = randomizer.nextDouble(MIN_VELOCITY_VALUE, MAX_VELOCITY_VALUE);
@@ -245,7 +245,7 @@ class NEDVelocityTest {
     }
 
     @Test
-    void testGetSetSpeedE() {
+    void setSpeedE_whenValid_getSpeedEReturnsSameValue() {
 
         final var randomizer = new UniformRandomizer();
         final var ve = randomizer.nextDouble(MIN_VELOCITY_VALUE, MAX_VELOCITY_VALUE);
@@ -272,7 +272,7 @@ class NEDVelocityTest {
     }
 
     @Test
-    void testGetSetSpeedD() {
+    void setSpeedD_whenValid_getSpeedDReturnsSameValue() {
 
         final var randomizer = new UniformRandomizer();
         final var vd = randomizer.nextDouble(MIN_VELOCITY_VALUE, MAX_VELOCITY_VALUE);
@@ -299,7 +299,7 @@ class NEDVelocityTest {
     }
 
     @Test
-    void testSetSpeedCoordinates() {
+    void setCoordinates_whenSpeeds_updatesVelocityComponents() {
 
         final var randomizer = new UniformRandomizer();
         final var vn = randomizer.nextDouble(MIN_VELOCITY_VALUE, MAX_VELOCITY_VALUE);
@@ -327,7 +327,7 @@ class NEDVelocityTest {
     }
 
     @Test
-    void testCopyTo() {
+    void copyTo_whenOutputProvided_copiesAllValues() {
 
         final var randomizer = new UniformRandomizer();
         final var vn = randomizer.nextDouble(MIN_VELOCITY_VALUE, MAX_VELOCITY_VALUE);
@@ -345,7 +345,7 @@ class NEDVelocityTest {
     }
 
     @Test
-    void testCopyFrom() {
+    void copyFrom_whenInputProvided_copiesAllValues() {
 
         final var randomizer = new UniformRandomizer();
         final var vn = randomizer.nextDouble(MIN_VELOCITY_VALUE, MAX_VELOCITY_VALUE);
@@ -363,7 +363,7 @@ class NEDVelocityTest {
     }
 
     @Test
-    void testHashCode() {
+    void hashCode_whenInstancesAreEqualOrDifferent_matchesEquality() {
 
         final var randomizer = new UniformRandomizer();
         final var vn = randomizer.nextDouble(MIN_VELOCITY_VALUE, MAX_VELOCITY_VALUE);
@@ -379,7 +379,7 @@ class NEDVelocityTest {
     }
 
     @Test
-    void testEquals() {
+    void equals_whenSameEqualDifferentOrNull_returnsExpectedResult() {
 
         final var randomizer = new UniformRandomizer();
         final var vn = randomizer.nextDouble(MIN_VELOCITY_VALUE, MAX_VELOCITY_VALUE);
@@ -404,7 +404,7 @@ class NEDVelocityTest {
     }
 
     @Test
-    void testEqualsWithThreshold() {
+    void equals_whenThresholdProvided_returnsTrueOnlyForMatchingValues() {
 
         final var randomizer = new UniformRandomizer();
         final var vn = randomizer.nextDouble(MIN_VELOCITY_VALUE, MAX_VELOCITY_VALUE);
@@ -422,7 +422,7 @@ class NEDVelocityTest {
     }
 
     @Test
-    void testClone() throws CloneNotSupportedException {
+    void clone_whenInvoked_returnsEqualInstance() throws CloneNotSupportedException {
 
         final var randomizer = new UniformRandomizer();
         final var vn = randomizer.nextDouble(MIN_VELOCITY_VALUE, MAX_VELOCITY_VALUE);
@@ -437,7 +437,7 @@ class NEDVelocityTest {
     }
 
     @Test
-    void testSerializeDeserialize() throws IOException, ClassNotFoundException {
+    void equals_whenSerializedAndDeserialized_returnsTrueForCopy() throws IOException, ClassNotFoundException {
         final var randomizer = new UniformRandomizer();
         final var vn = randomizer.nextDouble(MIN_VELOCITY_VALUE, MAX_VELOCITY_VALUE);
         final var ve = randomizer.nextDouble(MIN_VELOCITY_VALUE, MAX_VELOCITY_VALUE);

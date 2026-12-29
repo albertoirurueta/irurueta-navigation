@@ -58,7 +58,7 @@ class ECEFPositionAndVelocityTest {
     private static final double MAX_SPEED_VALUE = 0.1;
 
     @Test
-    void testConstructor() {
+    void constructor_whenCalledWithEveryOverload_initializesPositionAndVelocity() {
         // test empty constructor
         var positionAndVelocity = new ECEFPositionAndVelocity();
 
@@ -304,7 +304,7 @@ class ECEFPositionAndVelocityTest {
     }
 
     @Test
-    void testGetSetX() {
+    void setX_whenValid_getXReturnsSameValue() {
         final var positionAndVelocity = new ECEFPositionAndVelocity();
 
         // check default value
@@ -320,7 +320,7 @@ class ECEFPositionAndVelocityTest {
     }
 
     @Test
-    void testGetSetY() {
+    void setY_whenValid_getYReturnsSameValue() {
         final var positionAndVelocity = new ECEFPositionAndVelocity();
 
         // check default value
@@ -336,7 +336,7 @@ class ECEFPositionAndVelocityTest {
     }
 
     @Test
-    void testGetSetZ() {
+    void setZ_whenValid_getZReturnsSameValue() {
         final var positionAndVelocity = new ECEFPositionAndVelocity();
 
         // check default value
@@ -352,7 +352,7 @@ class ECEFPositionAndVelocityTest {
     }
 
     @Test
-    void testSetPositionCoordinates() {
+    void setPositionCoordinates_whenValid_updatesPositionCoordinates() {
         final var positionAndVelocity = new ECEFPositionAndVelocity();
 
         // check default values
@@ -374,7 +374,7 @@ class ECEFPositionAndVelocityTest {
     }
 
     @Test
-    void testGetSetXDistance() {
+    void setXDistance_whenValid_getXDistanceReturnsSameValue() {
         final var positionAndVelocity = new ECEFPositionAndVelocity();
 
         // check default value
@@ -400,7 +400,7 @@ class ECEFPositionAndVelocityTest {
     }
 
     @Test
-    void testGetSetYDistance() {
+    void setYDistance_whenValid_getYDistanceReturnsSameValue() {
         final var positionAndVelocity = new ECEFPositionAndVelocity();
 
         // check default value
@@ -426,7 +426,7 @@ class ECEFPositionAndVelocityTest {
     }
 
     @Test
-    void testGetSetZDistance() {
+    void setZDistance_whenValid_getZDistanceReturnsSameValue() {
         final var positionAndVelocity = new ECEFPositionAndVelocity();
 
         // check default value
@@ -452,7 +452,7 @@ class ECEFPositionAndVelocityTest {
     }
 
     @Test
-    void testSetPositionDistanceCoordinates() {
+    void setPositionDistanceCoordinates_whenValid_updatesPositionCoordinates() {
         final var positionAndVelocity = new ECEFPositionAndVelocity();
 
         // check default value
@@ -479,7 +479,7 @@ class ECEFPositionAndVelocityTest {
     }
 
     @Test
-    void testGetSetEcefPosition() {
+    void setEcefPosition_whenValid_getEcefPositionReturnsSameValue() {
         final var positionAndVelocity = new ECEFPositionAndVelocity();
 
         // check default value
@@ -507,7 +507,7 @@ class ECEFPositionAndVelocityTest {
     }
 
     @Test
-    void testGetSetPosition() {
+    void setPosition_whenValid_getPositionReturnsSameValue() {
         final var positionAndVelocity = new ECEFPositionAndVelocity();
 
         // check default value
@@ -535,7 +535,7 @@ class ECEFPositionAndVelocityTest {
     }
 
     @Test
-    void testGetSetVx() {
+    void setVx_whenValid_getVxReturnsSameValue() {
         final var positionAndVelocity = new ECEFPositionAndVelocity();
 
         // check default value
@@ -551,7 +551,7 @@ class ECEFPositionAndVelocityTest {
     }
 
     @Test
-    void testGetSetVy() {
+    void setVy_whenValid_getVyReturnsSameValue() {
         final var positionAndVelocity = new ECEFPositionAndVelocity();
 
         // check default value
@@ -567,7 +567,7 @@ class ECEFPositionAndVelocityTest {
     }
 
     @Test
-    void testGetSetVz() {
+    void setVz_whenValid_getVzReturnsSameValue() {
         final var positionAndVelocity = new ECEFPositionAndVelocity();
 
         // check default value
@@ -583,7 +583,7 @@ class ECEFPositionAndVelocityTest {
     }
 
     @Test
-    void testSetVelocityCoordinates() {
+    void setVelocityCoordinates_whenValid_updatesVelocityCoordinates() {
         final var positionAndVelocity = new ECEFPositionAndVelocity();
 
         // check default values
@@ -605,7 +605,7 @@ class ECEFPositionAndVelocityTest {
     }
 
     @Test
-    void testGetSetSpeedX() {
+    void setSpeedX_whenValid_getSpeedXReturnsSameValue() {
         final var positionAndVelocity = new ECEFPositionAndVelocity();
 
         // check default value
@@ -630,7 +630,7 @@ class ECEFPositionAndVelocityTest {
     }
 
     @Test
-    void testGetSetSpeedY() {
+    void setSpeedY_whenValid_getSpeedYReturnsSameValue() {
         final var positionAndVelocity = new ECEFPositionAndVelocity();
 
         // check default value
@@ -655,7 +655,7 @@ class ECEFPositionAndVelocityTest {
     }
 
     @Test
-    void testGetSetSpeedZ() {
+    void setSpeedZ_whenValid_getSpeedZReturnsSameValue() {
         final var positionAndVelocity = new ECEFPositionAndVelocity();
 
         // check default value
@@ -680,7 +680,7 @@ class ECEFPositionAndVelocityTest {
     }
 
     @Test
-    void testSetSpeedCoordinates() {
+    void setSpeedCoordinates_whenValid_updatesVelocityCoordinates() {
         final var positionAndVelocity = new ECEFPositionAndVelocity();
 
         // check default value
@@ -707,7 +707,7 @@ class ECEFPositionAndVelocityTest {
     }
 
     @Test
-    void testGetSetEcefVelocity() {
+    void setEcefVelocity_whenValid_getEcefVelocityReturnsSameValue() {
         final var positionAndVelocity = new ECEFPositionAndVelocity();
 
         // check default value
@@ -736,7 +736,7 @@ class ECEFPositionAndVelocityTest {
     }
 
     @Test
-    void testCopyTo() {
+    void copyTo_whenDestinationIsEmpty_copiesAllValues() {
         final var randomizer = new UniformRandomizer();
         final var x = randomizer.nextDouble(MIN_POSITION_VALUE, MAX_POSITION_VALUE);
         final var y = randomizer.nextDouble(MIN_POSITION_VALUE, MAX_POSITION_VALUE);
@@ -760,7 +760,7 @@ class ECEFPositionAndVelocityTest {
     }
 
     @Test
-    void testCopyFrom() {
+    void copyFrom_whenSourceHasValues_copiesAllValues() {
         final var randomizer = new UniformRandomizer();
         final var x = randomizer.nextDouble(MIN_POSITION_VALUE, MAX_POSITION_VALUE);
         final var y = randomizer.nextDouble(MIN_POSITION_VALUE, MAX_POSITION_VALUE);
@@ -784,7 +784,7 @@ class ECEFPositionAndVelocityTest {
     }
 
     @Test
-    void testHashCode() {
+    void hashCode_whenEqualOrDifferentInstances_matchesOnlyForEqualOnes() {
         final var randomizer = new UniformRandomizer();
         final var x = randomizer.nextDouble(MIN_POSITION_VALUE, MAX_POSITION_VALUE);
         final var y = randomizer.nextDouble(MIN_POSITION_VALUE, MAX_POSITION_VALUE);
@@ -803,7 +803,7 @@ class ECEFPositionAndVelocityTest {
     }
 
     @Test
-    void testEquals() {
+    void equals_whenSameEqualDifferentOrNullObject_returnsExpectedResult() {
         final var randomizer = new UniformRandomizer();
         final var x = randomizer.nextDouble(MIN_POSITION_VALUE, MAX_POSITION_VALUE);
         final var y = randomizer.nextDouble(MIN_POSITION_VALUE, MAX_POSITION_VALUE);
@@ -830,7 +830,7 @@ class ECEFPositionAndVelocityTest {
     }
 
     @Test
-    void testEqualsWithThreshold() {
+    void equals_whenThresholdGiven_returnsTrueOnlyForSameOrEqualValues() {
         final var randomizer = new UniformRandomizer();
         final var x = randomizer.nextDouble(MIN_POSITION_VALUE, MAX_POSITION_VALUE);
         final var y = randomizer.nextDouble(MIN_POSITION_VALUE, MAX_POSITION_VALUE);
@@ -850,7 +850,7 @@ class ECEFPositionAndVelocityTest {
     }
 
     @Test
-    void testClone() throws CloneNotSupportedException {
+    void clone_whenInstanceHasValues_returnsEqualInstance() throws CloneNotSupportedException {
         final var randomizer = new UniformRandomizer();
         final var x = randomizer.nextDouble(MIN_POSITION_VALUE, MAX_POSITION_VALUE);
         final var y = randomizer.nextDouble(MIN_POSITION_VALUE, MAX_POSITION_VALUE);
@@ -867,7 +867,7 @@ class ECEFPositionAndVelocityTest {
     }
 
     @Test
-    void testSerializeDeserialize() throws IOException, ClassNotFoundException {
+    void equals_whenSerializedAndDeserialized_returnsTrueForCopy() throws IOException, ClassNotFoundException {
         final var randomizer = new UniformRandomizer();
         final var x = randomizer.nextDouble(MIN_POSITION_VALUE, MAX_POSITION_VALUE);
         final var y = randomizer.nextDouble(MIN_POSITION_VALUE, MAX_POSITION_VALUE);

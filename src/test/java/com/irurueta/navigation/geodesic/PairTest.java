@@ -24,7 +24,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class PairTest {
 
     @Test
-    void testConstructor() {
+    void constructor_whenValuesAreGiven_gettersReturnThem() {
         final var r = new Random();
         final var first = r.nextDouble();
         final var second = r.nextDouble();
@@ -37,7 +37,7 @@ class PairTest {
     }
 
     @Test
-    void testGetSetFirst() {
+    void setFirst_whenValid_getFirstReturnsSameValue() {
         final var r = new Random();
         final var value1 = r.nextDouble();
         final var value2 = r.nextDouble();
@@ -55,7 +55,7 @@ class PairTest {
     }
 
     @Test
-    void testGetSetSecond() {
+    void setSecond_whenValid_getSecondReturnsSameValue() {
         final var r = new Random();
         final var value1 = r.nextDouble();
         final var value2 = r.nextDouble();

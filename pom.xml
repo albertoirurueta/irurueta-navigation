@@ -242,6 +242,22 @@
                             <failOnViolation>true</failOnViolation>
                         </configuration>
                     </execution>
+                    <execution>
+                        <!-- test sources only, with their own rule set: member ordering and test method naming -->
+                        <id>quality-checkstyle-test</id>
+                        <phase>verify</phase>
+                        <goals><goal>check</goal></goals>
+                        <configuration>
+                            <skip>${quality.skip}</skip>
+                            <failOnViolation>true</failOnViolation>
+                            <configLocation>checkstyle-test.xml</configLocation>
+                            <sourceDirectories>
+                                <sourceDirectory>${project.basedir}/src/test/java</sourceDirectory>
+                            </sourceDirectories>
+                            <includeTestSourceDirectory>false</includeTestSourceDirectory>
+                            <outputFile>${project.build.directory}/checkstyle-test-result.xml</outputFile>
+                        </configuration>
+                    </execution>
                 </executions>
             </plugin>
             <plugin>

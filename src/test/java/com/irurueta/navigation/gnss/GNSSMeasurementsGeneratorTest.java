@@ -71,7 +71,7 @@ class GNSSMeasurementsGeneratorTest {
     private static final double ABSOLUTE_ERROR = 1e-8;
 
     @Test
-    void testGenerateSingleMeasurement() throws WrongSizeException {
+    void generate_whenSingleSatellite_allOverloadsReturnExpectedMeasurement() throws WrongSizeException {
         for (var t = 0; t < TIMES; t++) {
             final var random = mock(Random.class);
             when(random.nextGaussian()).thenReturn(0.5);
@@ -183,7 +183,7 @@ class GNSSMeasurementsGeneratorTest {
     }
 
     @Test
-    void testGenerateMultipleMeasurements() throws WrongSizeException {
+    void generate_whenSeveralSatellites_allOverloadsReturnExpectedMeasurements() throws WrongSizeException {
         final var random = mock(Random.class);
         when(random.nextGaussian()).thenReturn(0.5);
 

@@ -182,6 +182,17 @@ public class GNSSKalmanConfig implements Serializable, Cloneable {
     }
 
     /**
+     * Sets initial position uncertainty per axis.
+     *
+     * @param initialPositionUncertainty initial position uncertainty per axis.
+     */
+    public void setInitialPositionUncertainty(final Distance initialPositionUncertainty) {
+        this.initialPositionUncertainty = DistanceConverter.convert(
+                initialPositionUncertainty.getValue().doubleValue(), initialPositionUncertainty.getUnit(),
+                DistanceUnit.METER);
+    }
+
+    /**
      * Gets initial position uncertainty per axis.
      *
      * @param result instance where initial position uncertainty per axis will be stored.
@@ -201,17 +212,6 @@ public class GNSSKalmanConfig implements Serializable, Cloneable {
     }
 
     /**
-     * Sets initial position uncertainty per axis.
-     *
-     * @param initialPositionUncertainty initial position uncertainty per axis.
-     */
-    public void setInitialPositionUncertainty(final Distance initialPositionUncertainty) {
-        this.initialPositionUncertainty = DistanceConverter.convert(
-                initialPositionUncertainty.getValue().doubleValue(), initialPositionUncertainty.getUnit(),
-                DistanceUnit.METER);
-    }
-
-    /**
      * Gets initial velocity uncertainty per axis expressed in meters per second (m/s).
      *
      * @return initial velocity uncertainty per axis.
@@ -227,6 +227,16 @@ public class GNSSKalmanConfig implements Serializable, Cloneable {
      */
     public void setInitialVelocityUncertainty(final double initialVelocityUncertainty) {
         this.initialVelocityUncertainty = initialVelocityUncertainty;
+    }
+
+    /**
+     * Sets initial velocity uncertainty per axis.
+     *
+     * @param initialVelocityUncertainty initial velocity uncertainty per axis.
+     */
+    public void setInitialVelocityUncertainty(final Speed initialVelocityUncertainty) {
+        this.initialVelocityUncertainty = SpeedConverter.convert(initialVelocityUncertainty.getValue().doubleValue(),
+                initialVelocityUncertainty.getUnit(), SpeedUnit.METERS_PER_SECOND);
     }
 
     /**
@@ -249,16 +259,6 @@ public class GNSSKalmanConfig implements Serializable, Cloneable {
     }
 
     /**
-     * Sets initial velocity uncertainty per axis.
-     *
-     * @param initialVelocityUncertainty initial velocity uncertainty per axis.
-     */
-    public void setInitialVelocityUncertainty(final Speed initialVelocityUncertainty) {
-        this.initialVelocityUncertainty = SpeedConverter.convert(initialVelocityUncertainty.getValue().doubleValue(),
-                initialVelocityUncertainty.getUnit(), SpeedUnit.METERS_PER_SECOND);
-    }
-
-    /**
      * Gets initial clock offset uncertainty per axis expressed in meters (m).
      *
      * @return initial clock offset uncertainty per axis.
@@ -274,6 +274,17 @@ public class GNSSKalmanConfig implements Serializable, Cloneable {
      */
     public void setInitialClockOffsetUncertainty(final double initialClockOffsetUncertainty) {
         this.initialClockOffsetUncertainty = initialClockOffsetUncertainty;
+    }
+
+    /**
+     * Sets initial clock offset uncertainty per axis.
+     *
+     * @param initialClockOffsetUncertainty initial clock offset uncertainty per axis.
+     */
+    public void setInitialClockOffsetUncertainty(final Distance initialClockOffsetUncertainty) {
+        this.initialClockOffsetUncertainty = DistanceConverter.convert(
+                initialClockOffsetUncertainty.getValue().doubleValue(), initialClockOffsetUncertainty.getUnit(),
+                DistanceUnit.METER);
     }
 
     /**
@@ -296,17 +307,6 @@ public class GNSSKalmanConfig implements Serializable, Cloneable {
     }
 
     /**
-     * Sets initial clock offset uncertainty per axis.
-     *
-     * @param initialClockOffsetUncertainty initial clock offset uncertainty per axis.
-     */
-    public void setInitialClockOffsetUncertainty(final Distance initialClockOffsetUncertainty) {
-        this.initialClockOffsetUncertainty = DistanceConverter.convert(
-                initialClockOffsetUncertainty.getValue().doubleValue(), initialClockOffsetUncertainty.getUnit(),
-                DistanceUnit.METER);
-    }
-
-    /**
      * Gets initial clock drift uncertainty per axis expressed in meters per second (m/s).
      *
      * @return initial clock drift uncertainty per axis.
@@ -322,6 +322,17 @@ public class GNSSKalmanConfig implements Serializable, Cloneable {
      */
     public void setInitialClockDriftUncertainty(final double initialClockDriftUncertainty) {
         this.initialClockDriftUncertainty = initialClockDriftUncertainty;
+    }
+
+    /**
+     * Sets initial clock drift uncertainty per axis.
+     *
+     * @param initialClockDriftUncertainty initial clock drift uncertainty per axis.
+     */
+    public void setInitialClockDriftUncertainty(final Speed initialClockDriftUncertainty) {
+        this.initialClockDriftUncertainty = SpeedConverter.convert(
+                initialClockDriftUncertainty.getValue().doubleValue(), initialClockDriftUncertainty.getUnit(),
+                SpeedUnit.METERS_PER_SECOND);
     }
 
     /**
@@ -341,17 +352,6 @@ public class GNSSKalmanConfig implements Serializable, Cloneable {
      */
     public Speed getSpeedInitialClockDriftUncertainty() {
         return new Speed(initialClockDriftUncertainty, SpeedUnit.METERS_PER_SECOND);
-    }
-
-    /**
-     * Sets initial clock drift uncertainty per axis.
-     *
-     * @param initialClockDriftUncertainty initial clock drift uncertainty per axis.
-     */
-    public void setInitialClockDriftUncertainty(final Speed initialClockDriftUncertainty) {
-        this.initialClockDriftUncertainty = SpeedConverter.convert(
-                initialClockDriftUncertainty.getValue().doubleValue(), initialClockDriftUncertainty.getUnit(),
-                SpeedUnit.METERS_PER_SECOND);
     }
 
     /**
@@ -431,6 +431,16 @@ public class GNSSKalmanConfig implements Serializable, Cloneable {
     }
 
     /**
+     * Sets pseudo-range measurement noise SD (Standard Deviation).
+     *
+     * @param pseudoRangeSD pseudo-range measurement noise SD.
+     */
+    public void setPseudoRangeSD(final Distance pseudoRangeSD) {
+        this.pseudoRangeSD = DistanceConverter.convert(pseudoRangeSD.getValue().doubleValue(), pseudoRangeSD.getUnit(),
+                DistanceUnit.METER);
+    }
+
+    /**
      * Gets pseudo-range measurement noise SD (Standard Deviation).
      *
      * @param result instance where pseudo-range measurement noise SD will be stored.
@@ -447,16 +457,6 @@ public class GNSSKalmanConfig implements Serializable, Cloneable {
      */
     public Distance getDistancePseudoRangeSD() {
         return new Distance(pseudoRangeSD, DistanceUnit.METER);
-    }
-
-    /**
-     * Sets pseudo-range measurement noise SD (Standard Deviation).
-     *
-     * @param pseudoRangeSD pseudo-range measurement noise SD.
-     */
-    public void setPseudoRangeSD(final Distance pseudoRangeSD) {
-        this.pseudoRangeSD = DistanceConverter.convert(pseudoRangeSD.getValue().doubleValue(), pseudoRangeSD.getUnit(),
-                DistanceUnit.METER);
     }
 
     /**
@@ -480,6 +480,16 @@ public class GNSSKalmanConfig implements Serializable, Cloneable {
     }
 
     /**
+     * Sets pseudo-range rate measurement noise SD (Standard Deviation).
+     *
+     * @param rangeRateSD pseudo-range rate measurement noise SD.
+     */
+    public void setRangeRateSD(final Speed rangeRateSD) {
+        this.rangeRateSD = SpeedConverter.convert(rangeRateSD.getValue().doubleValue(), rangeRateSD.getUnit(),
+                SpeedUnit.METERS_PER_SECOND);
+    }
+
+    /**
      * Gets pseudo-range rate measurement noise SD (Standard Deviation).
      *
      * @param result instance where pseudo-range rate measurement noise SD will be
@@ -497,16 +507,6 @@ public class GNSSKalmanConfig implements Serializable, Cloneable {
      */
     public Speed getSpeedRangeRateSD() {
         return new Speed(rangeRateSD, SpeedUnit.METERS_PER_SECOND);
-    }
-
-    /**
-     * Sets pseudo-range rate measurement noise SD (Standard Deviation).
-     *
-     * @param rangeRateSD pseudo-range rate measurement noise SD.
-     */
-    public void setRangeRateSD(final Speed rangeRateSD) {
-        this.rangeRateSD = SpeedConverter.convert(rangeRateSD.getValue().doubleValue(), rangeRateSD.getUnit(),
-                SpeedUnit.METERS_PER_SECOND);
     }
 
     /**

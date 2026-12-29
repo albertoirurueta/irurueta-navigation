@@ -24,7 +24,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class PolygonResultTest {
 
     @Test
-    void testConstructor() {
+    void constructor_whenValuesAreGiven_gettersReturnThem() {
         final var random = new Random();
         final var num = random.nextInt();
         final var perimeter = random.nextDouble();
@@ -38,7 +38,7 @@ class PolygonResultTest {
     }
 
     @Test
-    void testGetSetNum() {
+    void setNum_whenValid_getNumReturnsSameValue() {
         final var random = new Random();
         final var num1 = random.nextInt();
         final var num2 = random.nextInt();
@@ -57,7 +57,7 @@ class PolygonResultTest {
     }
 
     @Test
-    void testGetSetPerimeter() {
+    void setPerimeter_whenValid_getPerimeterReturnsSameValue() {
         final var random = new Random();
         final var num = random.nextInt();
         final var perimeter1 = random.nextDouble();
@@ -76,7 +76,7 @@ class PolygonResultTest {
     }
 
     @Test
-    void testGetSetArea() {
+    void setArea_whenValid_getAreaReturnsSameValue() {
         final var random = new Random();
         final var num = random.nextInt();
         final var perimeter = random.nextDouble();

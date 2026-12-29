@@ -22,7 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class ConstantsTest {
 
     @Test
-    void testConstants() {
+    void constants_whenRead_matchExpectedPhysicalValues() {
         assertEquals(6378137, Constants.EARTH_EQUATORIAL_RADIUS_WGS84, 0.0);
         assertEquals(6356752.31425, Constants.EARTH_POLAR_RADIUS_WGS84, 0.0);
         assertEquals(1 / 298.257223563, Constants.EARTH_FLATTENING_WGS84, 0.0);

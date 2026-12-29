@@ -61,12 +61,13 @@ class NEDFrameTest {
     private static final double ABSOLUTE_ERROR = 1e-8;
 
     @Test
-    void testConstants() {
+    void constants_whenAccessed_haveThreeVelocityCoordinates() {
         assertEquals(3, NEDFrame.NUM_VELOCITY_COORDINATES);
     }
 
     @Test
-    void testConstructor() throws WrongSizeException, InvalidRotationMatrixException,
+    void constructor_whenValidOrInvalidArguments_initializesValuesOrThrows()
+            throws WrongSizeException, InvalidRotationMatrixException,
             InvalidSourceAndDestinationFrameTypeException {
 
         // test empty constructor
@@ -91,7 +92,7 @@ class NEDFrameTest {
 
         assertNotNull(frame.getCoordinateTransformation());
 
-        CoordinateTransformation c = frame.getCoordinateTransformation();
+        var c = frame.getCoordinateTransformation();
         assertEquals(FrameType.BODY_FRAME, c.getSourceType());
         assertEquals(FrameType.LOCAL_NAVIGATION_FRAME, c.getDestinationType());
         assertEquals(Matrix.identity(3, 3), c.getMatrix());
@@ -125,7 +126,7 @@ class NEDFrameTest {
         assertEquals(0.0, frame.getSpeedE().getValue().doubleValue(), 0.0);
         assertEquals(0.0, frame.getSpeedD().getValue().doubleValue(), 0.0);
 
-        CoordinateTransformation c2 = frame.getCoordinateTransformation();
+        var c2 = frame.getCoordinateTransformation();
         assertEquals(c1, c2);
 
         // Force InvalidSourceAndDestinationFrameTypeException
@@ -910,7 +911,7 @@ class NEDFrameTest {
     }
 
     @Test
-    void testGetSetLatitude() {
+    void setLatitude_whenValid_getLatitudeReturnsSameValue() {
 
         final var randomizer = new UniformRandomizer();
         final var latitude = Math.toRadians(randomizer.nextDouble(MIN_ANGLE_DEGREES, MAX_ANGLE_DEGREES));
@@ -928,7 +929,7 @@ class NEDFrameTest {
     }
 
     @Test
-    void testGetSetLongitude() {
+    void setLongitude_whenValid_getLongitudeReturnsSameValue() {
 
         final var randomizer = new UniformRandomizer();
         final var longitude = Math.toRadians(randomizer.nextDouble(MIN_ANGLE_DEGREES, MAX_ANGLE_DEGREES));
@@ -946,7 +947,7 @@ class NEDFrameTest {
     }
 
     @Test
-    void testGetSetHeight() {
+    void setHeight_whenValid_getHeightReturnsSameValue() {
 
         final var randomizer = new UniformRandomizer();
         final var height = randomizer.nextDouble(MIN_HEIGHT, MAX_HEIGHT);
@@ -964,7 +965,7 @@ class NEDFrameTest {
     }
 
     @Test
-    void testSetPosition1() {
+    void setPosition_whenRadiansAndMeters_updatesGeodeticCoordinates() {
 
         final var randomizer = new UniformRandomizer();
         final var latitude = Math.toRadians(randomizer.nextDouble(MIN_ANGLE_DEGREES, MAX_ANGLE_DEGREES));
@@ -988,7 +989,7 @@ class NEDFrameTest {
     }
 
     @Test
-    void testGetSetLatitudeAngle() {
+    void setLatitudeAngle_whenValid_getLatitudeAngleReturnsSameValue() {
         final var randomizer = new UniformRandomizer();
         final var latitude = Math.toRadians(randomizer.nextDouble(MIN_ANGLE_DEGREES, MAX_ANGLE_DEGREES));
 
@@ -1011,7 +1012,7 @@ class NEDFrameTest {
     }
 
     @Test
-    void testGetSetLongitudeAngle() {
+    void setLongitudeAngle_whenValid_getLongitudeAngleReturnsSameValue() {
         final var randomizer = new UniformRandomizer();
         final var longitude = Math.toRadians(randomizer.nextDouble(MIN_ANGLE_DEGREES, MAX_ANGLE_DEGREES));
 
@@ -1034,7 +1035,7 @@ class NEDFrameTest {
     }
 
     @Test
-    void testGetSetHeightDistance() {
+    void setHeightDistance_whenValid_getHeightDistanceReturnsSameValue() {
 
         final var randomizer = new UniformRandomizer();
         final var height = randomizer.nextDouble(MIN_HEIGHT, MAX_HEIGHT);
@@ -1058,7 +1059,7 @@ class NEDFrameTest {
     }
 
     @Test
-    void testSetPosition2() {
+    void setPosition_whenRadiansAndHeightDistance_updatesGeodeticCoordinates() {
 
         final var randomizer = new UniformRandomizer();
         final var latitude = Math.toRadians(randomizer.nextDouble(MIN_ANGLE_DEGREES, MAX_ANGLE_DEGREES));
@@ -1084,7 +1085,7 @@ class NEDFrameTest {
     }
 
     @Test
-    void testSetPosition3() {
+    void setPosition_whenAnglesAndMetersHeight_updatesGeodeticCoordinates() {
 
         final var randomizer = new UniformRandomizer();
         final var latitude = Math.toRadians(randomizer.nextDouble(MIN_ANGLE_DEGREES, MAX_ANGLE_DEGREES));
@@ -1111,7 +1112,7 @@ class NEDFrameTest {
     }
 
     @Test
-    void testSetPosition4() {
+    void setPosition_whenAnglesAndHeightDistance_updatesGeodeticCoordinates() {
 
         final var randomizer = new UniformRandomizer();
         final var latitude = Math.toRadians(randomizer.nextDouble(MIN_ANGLE_DEGREES, MAX_ANGLE_DEGREES));
@@ -1139,7 +1140,7 @@ class NEDFrameTest {
     }
 
     @Test
-    void testGetSetNEDPosition() {
+    void setPosition_whenNedPosition_getPositionReturnsSameValue() {
         final var randomizer = new UniformRandomizer();
         final var latitude = Math.toRadians(randomizer.nextDouble(MIN_ANGLE_DEGREES, MAX_ANGLE_DEGREES));
         final var longitude = Math.toRadians(randomizer.nextDouble(MIN_ANGLE_DEGREES, MAX_ANGLE_DEGREES));
@@ -1173,7 +1174,7 @@ class NEDFrameTest {
     }
 
     @Test
-    void testGetSetVn() {
+    void setVn_whenValid_getVnReturnsSameValue() {
 
         final var randomizer = new UniformRandomizer();
         final var vn = randomizer.nextDouble(MIN_VELOCITY_VALUE, MAX_VELOCITY_VALUE);
@@ -1191,7 +1192,7 @@ class NEDFrameTest {
     }
 
     @Test
-    void testGetSetVe() {
+    void setVe_whenValid_getVeReturnsSameValue() {
 
         final var randomizer = new UniformRandomizer();
         final var ve = randomizer.nextDouble(MIN_VELOCITY_VALUE, MAX_VELOCITY_VALUE);
@@ -1209,7 +1210,7 @@ class NEDFrameTest {
     }
 
     @Test
-    void testGetSetVd() {
+    void setVd_whenValid_getVdReturnsSameValue() {
 
         final var randomizer = new UniformRandomizer();
         final var vd = randomizer.nextDouble(MIN_VELOCITY_VALUE, MAX_VELOCITY_VALUE);
@@ -1227,7 +1228,7 @@ class NEDFrameTest {
     }
 
     @Test
-    void testSetVelocityCoordinates() {
+    void setVelocityCoordinates_whenValid_getVelocityComponentsReturnSameValues() {
 
         final var randomizer = new UniformRandomizer();
         final var vn = randomizer.nextDouble(MIN_VELOCITY_VALUE, MAX_VELOCITY_VALUE);
@@ -1251,7 +1252,7 @@ class NEDFrameTest {
     }
 
     @Test
-    void testGetVelocityNorm() {
+    void getVelocityNorm_whenVelocitySet_returnsEuclideanNorm() {
 
         final var randomizer = new UniformRandomizer();
         final var vn = randomizer.nextDouble(MIN_VELOCITY_VALUE, MAX_VELOCITY_VALUE);
@@ -1274,7 +1275,7 @@ class NEDFrameTest {
     }
 
     @Test
-    void testGetSetSpeedN() {
+    void setSpeedN_whenValid_getSpeedNReturnsSameValue() {
 
         final var randomizer = new UniformRandomizer();
         final var vn = randomizer.nextDouble(MIN_VELOCITY_VALUE, MAX_VELOCITY_VALUE);
@@ -1298,7 +1299,7 @@ class NEDFrameTest {
     }
 
     @Test
-    void testGetSetSpeedE() {
+    void setSpeedE_whenValid_getSpeedEReturnsSameValue() {
 
         final var randomizer = new UniformRandomizer();
         final var ve = randomizer.nextDouble(MIN_VELOCITY_VALUE, MAX_VELOCITY_VALUE);
@@ -1322,7 +1323,7 @@ class NEDFrameTest {
     }
 
     @Test
-    void testGetSetSpeedD() {
+    void setSpeedD_whenValid_getSpeedDReturnsSameValue() {
 
         final var randomizer = new UniformRandomizer();
         final var vd = randomizer.nextDouble(MIN_VELOCITY_VALUE, MAX_VELOCITY_VALUE);
@@ -1346,7 +1347,7 @@ class NEDFrameTest {
     }
 
     @Test
-    void testSetSpeedCoordinates() {
+    void setSpeedCoordinates_whenSpeeds_getSpeedComponentsReturnSameValues() {
 
         final var randomizer = new UniformRandomizer();
         final var vn = randomizer.nextDouble(MIN_VELOCITY_VALUE, MAX_VELOCITY_VALUE);
@@ -1374,7 +1375,7 @@ class NEDFrameTest {
     }
 
     @Test
-    void testGetSetNEDVelocity() {
+    void setVelocity_whenNedVelocity_getVelocityReturnsSameValue() {
         final var randomizer = new UniformRandomizer();
         final var vn = randomizer.nextDouble(MIN_VELOCITY_VALUE, MAX_VELOCITY_VALUE);
         final var ve = randomizer.nextDouble(MIN_VELOCITY_VALUE, MAX_VELOCITY_VALUE);
@@ -1407,13 +1408,14 @@ class NEDFrameTest {
     }
 
     @Test
-    void testGetSetCoordinateTransformation() throws WrongSizeException, InvalidRotationMatrixException,
+    void setCoordinateTransformation_whenValidOrInvalidFrameTypes_updatesValueOrThrows()
+            throws WrongSizeException, InvalidRotationMatrixException,
             InvalidSourceAndDestinationFrameTypeException {
 
         final var frame = new NEDFrame();
 
         // check initial value
-        var c1 = frame.getCoordinateTransformation();
+        final var c1 = frame.getCoordinateTransformation();
         assertEquals(FrameType.BODY_FRAME, c1.getSourceType());
         assertEquals(FrameType.LOCAL_NAVIGATION_FRAME, c1.getDestinationType());
         assertEquals(c1.getMatrix(), Matrix.identity(3, 3));
@@ -1442,7 +1444,8 @@ class NEDFrameTest {
     }
 
     @Test
-    void testGetSetCoordinateTransformationMatrix() throws WrongSizeException, InvalidRotationMatrixException,
+    void getCoordinateTransformationMatrix_whenConstructedWithTransformation_returnsItsMatrix()
+            throws WrongSizeException, InvalidRotationMatrixException,
             InvalidSourceAndDestinationFrameTypeException {
 
         final var randomizer = new UniformRandomizer();
@@ -1464,7 +1467,8 @@ class NEDFrameTest {
     }
 
     @Test
-    void testGetSetCoordinateTransformationMatrix2() throws WrongSizeException, InvalidRotationMatrixException,
+    void setCoordinateTransformationMatrix_whenThresholdProvided_getReturnsSameMatrix()
+            throws WrongSizeException, InvalidRotationMatrixException,
             InvalidSourceAndDestinationFrameTypeException {
         final var randomizer = new UniformRandomizer();
         final var roll = Math.toRadians(randomizer.nextDouble(MIN_ANGLE_DEGREES, MAX_ANGLE_DEGREES));
@@ -1494,7 +1498,8 @@ class NEDFrameTest {
     }
 
     @Test
-    void testGetSetCoordinateTransformationMatrix3() throws WrongSizeException, InvalidRotationMatrixException,
+    void setCoordinateTransformationMatrix_whenNoThresholdProvided_getReturnsSameMatrix()
+            throws WrongSizeException, InvalidRotationMatrixException,
             InvalidSourceAndDestinationFrameTypeException {
         final var randomizer = new UniformRandomizer();
         final var roll = Math.toRadians(randomizer.nextDouble(MIN_ANGLE_DEGREES, MAX_ANGLE_DEGREES));
@@ -1524,7 +1529,7 @@ class NEDFrameTest {
     }
 
     @Test
-    void testGetSetCoordinateTransformationRotation() throws InvalidRotationMatrixException,
+    void setCoordinateTransformationRotation_whenValid_getReturnsSameRotation() throws InvalidRotationMatrixException,
             InvalidSourceAndDestinationFrameTypeException {
         final var randomizer = new UniformRandomizer();
         final var roll = Math.toRadians(randomizer.nextDouble(MIN_ANGLE_DEGREES, MAX_ANGLE_DEGREES));
@@ -1552,7 +1557,7 @@ class NEDFrameTest {
     }
 
     @Test
-    void testIsValidCoordinateTransformation() {
+    void isValidCoordinateTransformation_whenFrameTypesMatchOrNot_returnsExpectedResult() {
         final var c1 = new CoordinateTransformation(FrameType.BODY_FRAME, FrameType.LOCAL_NAVIGATION_FRAME);
         final var c2 = new CoordinateTransformation(FrameType.BODY_FRAME, FrameType.BODY_FRAME);
         final var c3 = new CoordinateTransformation(FrameType.LOCAL_NAVIGATION_FRAME, FrameType.LOCAL_NAVIGATION_FRAME);
@@ -1563,7 +1568,8 @@ class NEDFrameTest {
     }
 
     @Test
-    void testCopyTo() throws InvalidRotationMatrixException, InvalidSourceAndDestinationFrameTypeException {
+    void copyTo_whenOutputProvided_copiesAllValues()
+            throws InvalidRotationMatrixException, InvalidSourceAndDestinationFrameTypeException {
 
         final var randomizer = new UniformRandomizer();
 
@@ -1598,7 +1604,8 @@ class NEDFrameTest {
     }
 
     @Test
-    void testCopyFrom() throws InvalidRotationMatrixException, InvalidSourceAndDestinationFrameTypeException {
+    void copyFrom_whenInputProvided_copiesAllValues()
+            throws InvalidRotationMatrixException, InvalidSourceAndDestinationFrameTypeException {
 
         final var randomizer = new UniformRandomizer();
 
@@ -1633,7 +1640,8 @@ class NEDFrameTest {
     }
 
     @Test
-    void testHashCode() throws InvalidRotationMatrixException, InvalidSourceAndDestinationFrameTypeException {
+    void hashCode_whenInstancesAreEqualOrDifferent_matchesEquality()
+            throws InvalidRotationMatrixException, InvalidSourceAndDestinationFrameTypeException {
 
         final var randomizer = new UniformRandomizer();
 
@@ -1662,7 +1670,8 @@ class NEDFrameTest {
     }
 
     @Test
-    void testEquals() throws InvalidRotationMatrixException, InvalidSourceAndDestinationFrameTypeException {
+    void equals_whenSameEqualDifferentOrNull_returnsExpectedResult()
+            throws InvalidRotationMatrixException, InvalidSourceAndDestinationFrameTypeException {
 
         final var randomizer = new UniformRandomizer();
 
@@ -1700,7 +1709,7 @@ class NEDFrameTest {
     }
 
     @Test
-    void testEqualsWithThreshold() throws InvalidRotationMatrixException,
+    void equals_whenThresholdProvided_returnsTrueOnlyForMatchingValues() throws InvalidRotationMatrixException,
             InvalidSourceAndDestinationFrameTypeException {
 
         final var randomizer = new UniformRandomizer();
@@ -1732,7 +1741,8 @@ class NEDFrameTest {
     }
 
     @Test
-    void testClone() throws InvalidRotationMatrixException, InvalidSourceAndDestinationFrameTypeException,
+    void clone_whenInvoked_returnsEqualInstance()
+            throws InvalidRotationMatrixException, InvalidSourceAndDestinationFrameTypeException,
             CloneNotSupportedException {
 
         final var randomizer = new UniformRandomizer();
@@ -1761,7 +1771,7 @@ class NEDFrameTest {
     }
 
     @Test
-    void testSerializeDeserialize() throws InvalidRotationMatrixException,
+    void equals_whenSerializedAndDeserialized_returnsTrueForCopy() throws InvalidRotationMatrixException,
             InvalidSourceAndDestinationFrameTypeException, IOException, ClassNotFoundException {
         final var randomizer = new UniformRandomizer();
         final var roll = Math.toDegrees(randomizer.nextDouble(MIN_ANGLE_DEGREES, MAX_ANGLE_DEGREES));

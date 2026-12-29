@@ -318,6 +318,19 @@ public class GNSSEstimation implements Serializable, Cloneable {
     }
 
     /**
+     * Sets coordinates of estimated ECEF user position.
+     *
+     * @param x x coordinate.
+     * @param y y coordinate.
+     * @param z z coordinate.
+     */
+    public void setPositionCoordinates(final Distance x, final Distance y, final Distance z) {
+        setDistanceX(x);
+        setDistanceY(y);
+        setDistanceZ(z);
+    }
+
+    /**
      * Gets x coordinate of estimated ECEF user velocity expressed in meters per second (m/s).
      *
      * @return x coordinate of estimated ECEF user velocity.
@@ -385,6 +398,19 @@ public class GNSSEstimation implements Serializable, Cloneable {
     }
 
     /**
+     * Sets coordinates of estimated ECEF user velocity.
+     *
+     * @param speedX x coordinate.
+     * @param speedY y coordinate.
+     * @param speedZ z coordinate.
+     */
+    public void setVelocityCoordinates(final Speed speedX, final Speed speedY, final Speed speedZ) {
+        setSpeedX(speedX);
+        setSpeedY(speedY);
+        setSpeedZ(speedZ);
+    }
+
+    /**
      * Gets estimated receiver clock offset expressed in meters (m).
      * Notice that clock offset is estimated in terms of distance, since timing errors
      * will ultimately be propagated as distance errors.
@@ -407,6 +433,18 @@ public class GNSSEstimation implements Serializable, Cloneable {
     }
 
     /**
+     * Sets estimated receiver clock offset.
+     * Notice that clock offset is estimated in terms of distance, since timing errors
+     * are ultimately propagated as distance errors.
+     *
+     * @param clockOffset estimated receiver clock offset.
+     */
+    public void setClockOffset(final Distance clockOffset) {
+        this.clockOffset = DistanceConverter.convert(clockOffset.getValue().doubleValue(), clockOffset.getUnit(),
+                DistanceUnit.METER);
+    }
+
+    /**
      * Gets estimated receiver clock drift expressed in meters per second (m/s).
      * Notice that the rate at which clock errors increase or decrease will ultimately
      * propagate as speed (and hence position) errors.
@@ -426,6 +464,18 @@ public class GNSSEstimation implements Serializable, Cloneable {
      */
     public void setClockDrift(final double clockDrift) {
         this.clockDrift = clockDrift;
+    }
+
+    /**
+     * Sets estimated receiver clock drift.
+     * Notice that the rate at which clock errors increase or decrease will ultimately
+     * propagate as speed (and hence position) errors.
+     *
+     * @param clockDrift estimated receiver clock drift.
+     */
+    public void setClockDrift(final Speed clockDrift) {
+        this.clockDrift = SpeedConverter.convert(clockDrift.getValue().doubleValue(), clockDrift.getUnit(),
+                SpeedUnit.METERS_PER_SECOND);
     }
 
     /**
@@ -510,19 +560,6 @@ public class GNSSEstimation implements Serializable, Cloneable {
      */
     public void setDistanceZ(final Distance z) {
         this.z = DistanceConverter.convert(z.getValue().doubleValue(), z.getUnit(), DistanceUnit.METER);
-    }
-
-    /**
-     * Sets coordinates of estimated ECEF user position.
-     *
-     * @param x x coordinate.
-     * @param y y coordinate.
-     * @param z z coordinate.
-     */
-    public void setPositionCoordinates(final Distance x, final Distance y, final Distance z) {
-        setDistanceX(x);
-        setDistanceY(y);
-        setDistanceZ(z);
     }
 
     /**
@@ -613,19 +650,6 @@ public class GNSSEstimation implements Serializable, Cloneable {
     }
 
     /**
-     * Sets coordinates of estimated ECEF user velocity.
-     *
-     * @param speedX x coordinate.
-     * @param speedY y coordinate.
-     * @param speedZ z coordinate.
-     */
-    public void setVelocityCoordinates(final Speed speedX, final Speed speedY, final Speed speedZ) {
-        setSpeedX(speedX);
-        setSpeedY(speedY);
-        setSpeedZ(speedZ);
-    }
-
-    /**
      * Gets estimated receiver clock offset.
      * Notice that clock offset is estimated in terms of distance, since timing errors
      * will ultimately be propagated as distance errors.
@@ -649,18 +673,6 @@ public class GNSSEstimation implements Serializable, Cloneable {
     }
 
     /**
-     * Sets estimated receiver clock offset.
-     * Notice that clock offset is estimated in terms of distance, since timing errors
-     * are ultimately propagated as distance errors.
-     *
-     * @param clockOffset estimated receiver clock offset.
-     */
-    public void setClockOffset(final Distance clockOffset) {
-        this.clockOffset = DistanceConverter.convert(clockOffset.getValue().doubleValue(), clockOffset.getUnit(),
-                DistanceUnit.METER);
-    }
-
-    /**
      * Gets estimated receiver clock drift.
      * Notice that the rate at which clock errors increase or decrease will ultimately
      * propagate as speed (and hence position) errors.
@@ -681,18 +693,6 @@ public class GNSSEstimation implements Serializable, Cloneable {
      */
     public Speed getClockDriftSpeed() {
         return new Speed(clockDrift, SpeedUnit.METERS_PER_SECOND);
-    }
-
-    /**
-     * Sets estimated receiver clock drift.
-     * Notice that the rate at which clock errors increase or decrease will ultimately
-     * propagate as speed (and hence position) errors.
-     *
-     * @param clockDrift estimated receiver clock drift.
-     */
-    public void setClockDrift(final Speed clockDrift) {
-        this.clockDrift = SpeedConverter.convert(clockDrift.getValue().doubleValue(), clockDrift.getUnit(),
-                SpeedUnit.METERS_PER_SECOND);
     }
 
     /**
@@ -973,7 +973,7 @@ public class GNSSEstimation implements Serializable, Cloneable {
             return false;
         }
 
-        final GNSSEstimation other = (GNSSEstimation) obj;
+        final var other = (GNSSEstimation) obj;
         return equals(other);
     }
 

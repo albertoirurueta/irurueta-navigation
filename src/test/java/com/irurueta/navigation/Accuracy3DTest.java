@@ -52,7 +52,8 @@ class Accuracy3DTest {
     private static final int TIMES = 50;
 
     @Test
-    void testConstructor() throws AlgebraException, GeometryException {
+    void constructor_whenAnyOverloadIsUsed_setsStateOrRejectsInvalidArguments()
+            throws AlgebraException, GeometryException {
         for (var t = 0; t < TIMES; t++) {
             // empty constructor
             var accuracy = new Accuracy3D();
@@ -248,7 +249,7 @@ class Accuracy3DTest {
     }
 
     @Test
-    void testGetSetCovarianceMatrix() throws AlgebraException {
+    void setCovarianceMatrix_whenMatrixIsValidOrInvalid_storesItOrThrowsException() throws AlgebraException {
         final var accuracy = new Accuracy3D();
 
         // check default value
@@ -272,7 +273,7 @@ class Accuracy3DTest {
     }
 
     @Test
-    void testGetSetStandardDeviationFactor() {
+    void setStandardDeviationFactor_whenPositiveOrZero_updatesConfidenceOrThrowsException() {
         final var accuracy = new Accuracy3D();
 
         //check default value
@@ -292,7 +293,7 @@ class Accuracy3DTest {
     }
 
     @Test
-    void testGetSetConfidence() {
+    void setConfidence_whenInsideOrOutsideRange_updatesFactorOrThrowsException() {
         final var accuracy = new Accuracy3D();
 
         // check default value
@@ -318,7 +319,8 @@ class Accuracy3DTest {
      * Flattening keeps the confidence and the marginal x/y covariance, and uses the 2D standard deviation factor.
      */
     @Test
-    void testFlattenTo2D() throws AlgebraException, GeometryException {
+    void flattenTo2D_whenCovarianceIsRotatedEllipsoid_keepsConfidenceAndXyMarginalCovariance()
+            throws AlgebraException, GeometryException {
         final var randomizer = new UniformRandomizer();
         final var semiAxesLengths = new double[Ellipsoid.DIMENSIONS];
         var previous = 0.0;
@@ -363,7 +365,8 @@ class Accuracy3DTest {
     }
 
     @Test
-    void testIntersectWithPlaneSphere() throws AlgebraException, GeometryException {
+    void intersectWithPlane_whenAccuracyIsSphere_returnsCircleWithScaledRadius()
+            throws AlgebraException, GeometryException {
         for (var t = 0; t < TIMES; t++) {
             final var randomizer = new UniformRandomizer();
             final var radius = Math.abs(randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE));
@@ -393,7 +396,8 @@ class Accuracy3DTest {
     }
 
     @Test
-    void testIntersectWithPlaneEllipsoid() throws AlgebraException, GeometryException {
+    void intersectWithPlane_whenEllipsoidHasArbitraryRotation_returnsEllipseBoundedBySemiAxes()
+            throws AlgebraException, GeometryException {
         for (var t = 0; t < TIMES; t++) {
             final var randomizer = new UniformRandomizer();
             final var semiAxesLengths = new double[Ellipsoid.DIMENSIONS];
@@ -433,7 +437,8 @@ class Accuracy3DTest {
     }
 
     @Test
-    void testIntersectWithPlaneEllipsoidOnlyZAxisRotation() throws AlgebraException, GeometryException {
+    void intersectWithPlane_whenEllipsoidIsOnlyRotatedAroundZ_returnsHorizontalSemiAxes()
+            throws AlgebraException, GeometryException {
         for (var t = 0; t < TIMES; t++) {
             final var randomizer = new UniformRandomizer();
             final var semiAxesLengths = new double[Ellipsoid.DIMENSIONS];

@@ -167,7 +167,7 @@ public final class LocationUtils {
 
             final var minutes = st.nextToken();
             final var deg = Integer.parseInt(degrees);
-            double min;
+            final double min;
             var sec = 0.0;
             var secPresent = false;
 

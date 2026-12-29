@@ -48,8 +48,20 @@ class HomogeneousLinearLeastSquaresLateration2DSolverTest implements LaterationS
     private int solveStart;
     private int solveEnd;
 
+    @Override
+    public void onSolveStart(final LaterationSolver<Point2D> solver) {
+        solveStart++;
+        checkLocked((HomogeneousLinearLeastSquaresLateration2DSolver) solver);
+    }
+
+    @Override
+    public void onSolveEnd(final LaterationSolver<Point2D> solver) {
+        solveEnd++;
+        checkLocked((HomogeneousLinearLeastSquaresLateration2DSolver) solver);
+    }
+
     @Test
-    void testConstructor() {
+    void constructor_whenValidOrInvalidArguments_setsValuesOrThrowsIllegalArgumentException() {
         // empty constructor
         var solver = new HomogeneousLinearLeastSquaresLateration2DSolver();
 
@@ -191,7 +203,7 @@ class HomogeneousLinearLeastSquaresLateration2DSolverTest implements LaterationS
     }
 
     @Test
-    void testGetSetCircle() throws LockedException {
+    void setCircles_whenValid_getCirclesReturnsEquivalentCircles() throws LockedException {
         final var randomizer = new UniformRandomizer();
 
         final var solver = new HomogeneousLinearLeastSquaresLateration2DSolver();
@@ -229,7 +241,7 @@ class HomogeneousLinearLeastSquaresLateration2DSolverTest implements LaterationS
     }
 
     @Test
-    void testGetSetListener() throws LockedException {
+    void setListener_whenValid_getListenerReturnsSameValue() throws LockedException {
         final var solver = new HomogeneousLinearLeastSquaresLateration2DSolver();
 
         // initial value
@@ -237,7 +249,7 @@ class HomogeneousLinearLeastSquaresLateration2DSolverTest implements LaterationS
 
         // set new value
         // noinspection unchecked
-        LaterationSolverListener<Point2D> listener = mock(LaterationSolverListener.class);
+        final LaterationSolverListener<Point2D> listener = mock(LaterationSolverListener.class);
         solver.setListener(listener);
 
         // check
@@ -245,7 +257,7 @@ class HomogeneousLinearLeastSquaresLateration2DSolverTest implements LaterationS
     }
 
     @Test
-    void testGetSetPositionsAndDistances() throws LockedException {
+    void setPositionsAndDistances_whenValid_gettersReturnSameValues() throws LockedException {
         final var solver = new HomogeneousLinearLeastSquaresLateration2DSolver();
 
         // initial value
@@ -276,7 +288,8 @@ class HomogeneousLinearLeastSquaresLateration2DSolverTest implements LaterationS
     }
 
     @Test
-    void testSolveNoError() throws LaterationException, NotReadyException, LockedException {
+    void solve_whenDistancesHaveNoError_estimatesExactPosition()
+            throws LaterationException, NotReadyException, LockedException {
         final var randomizer = new UniformRandomizer();
 
         var numValid = 0;
@@ -336,7 +349,8 @@ class HomogeneousLinearLeastSquaresLateration2DSolverTest implements LaterationS
     }
 
     @Test
-    void testSolveWithError() throws LaterationException, NotReadyException, LockedException {
+    void solve_whenDistancesHaveError_estimatesApproximatePosition()
+            throws LaterationException, NotReadyException, LockedException {
         final var randomizer = new UniformRandomizer();
 
         var numValid = 0;
@@ -384,7 +398,8 @@ class HomogeneousLinearLeastSquaresLateration2DSolverTest implements LaterationS
     }
 
     @Test
-    void testSolve3CirclesNoError() throws LaterationException, NotReadyException, LockedException {
+    void solve_whenMinimumNumberOfDistancesWithoutError_estimatesExactPosition()
+            throws LaterationException, NotReadyException, LockedException {
         final var randomizer = new UniformRandomizer();
 
         var numValid = 0;
@@ -439,18 +454,6 @@ class HomogeneousLinearLeastSquaresLateration2DSolverTest implements LaterationS
         }
         solver.setCircles(circles);
         assertThrows(LaterationException.class, solver::solve);
-    }
-
-    @Override
-    public void onSolveStart(final LaterationSolver<Point2D> solver) {
-        solveStart++;
-        checkLocked((HomogeneousLinearLeastSquaresLateration2DSolver) solver);
-    }
-
-    @Override
-    public void onSolveEnd(final LaterationSolver<Point2D> solver) {
-        solveEnd++;
-        checkLocked((HomogeneousLinearLeastSquaresLateration2DSolver) solver);
     }
 
     private void reset() {

@@ -22,7 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 class NotReadyExceptionTest {
 
     @Test
-    void testConstructor() {
+    void constructor_whenAnySupportedArgumentsAreGiven_createsInstance() {
         var ex = new NotReadyException();
         assertNotNull(ex);
 

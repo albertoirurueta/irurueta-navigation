@@ -59,7 +59,7 @@ class GNSSMeasurementTest {
     private static final double THRESHOLD = 1e-6;
 
     @Test
-    void testConstructor() {
+    void constructor_whenCalledWithEveryOverload_initializesValues() {
         // test empty constructor
         var measurement = new GNSSMeasurement();
 
@@ -205,7 +205,7 @@ class GNSSMeasurementTest {
     }
 
     @Test
-    void testGetSetPseudoRange() {
+    void setPseudoRange_whenValid_getPseudoRangeReturnsSameValue() {
         final var measurement = new GNSSMeasurement();
 
         // check default value
@@ -222,7 +222,7 @@ class GNSSMeasurementTest {
     }
 
     @Test
-    void testGetSetPseudoRangeDistance() {
+    void setPseudoRangeDistance_whenValid_getPseudoRangeDistanceReturnsSameValue() {
         final var measurement = new GNSSMeasurement();
 
         // check default value
@@ -248,7 +248,7 @@ class GNSSMeasurementTest {
     }
 
     @Test
-    void testGetSetPseudoRate() {
+    void setPseudoRate_whenValid_getPseudoRateReturnsSameValue() {
         final var measurement = new GNSSMeasurement();
 
         // check default value
@@ -265,7 +265,7 @@ class GNSSMeasurementTest {
     }
 
     @Test
-    void testGetSetPseudoRateSpeed() {
+    void setPseudoRateSpeed_whenValid_getPseudoRateSpeedReturnsSameValue() {
         final var measurement = new GNSSMeasurement();
 
         // check default value
@@ -291,7 +291,7 @@ class GNSSMeasurementTest {
     }
 
     @Test
-    void testGetSetX() {
+    void setX_whenValid_getXReturnsSameValue() {
         final var measurement = new GNSSMeasurement();
 
         // check default value
@@ -307,7 +307,7 @@ class GNSSMeasurementTest {
     }
 
     @Test
-    void testGetSetDistanceX() {
+    void setDistanceX_whenValid_getDistanceXReturnsSameValue() {
         final var measurement = new GNSSMeasurement();
 
         // check default value
@@ -333,7 +333,7 @@ class GNSSMeasurementTest {
     }
 
     @Test
-    void testGetSetY() {
+    void setY_whenValid_getYReturnsSameValue() {
         final var measurement = new GNSSMeasurement();
 
         // check default value
@@ -349,7 +349,7 @@ class GNSSMeasurementTest {
     }
 
     @Test
-    void testGetSetDistanceY() {
+    void setDistanceY_whenValid_getDistanceYReturnsSameValue() {
         final var measurement = new GNSSMeasurement();
 
         // check default value
@@ -375,7 +375,7 @@ class GNSSMeasurementTest {
     }
 
     @Test
-    void testGetSetZ() {
+    void setZ_whenValid_getZReturnsSameValue() {
         final var measurement = new GNSSMeasurement();
 
         // check default value
@@ -391,7 +391,7 @@ class GNSSMeasurementTest {
     }
 
     @Test
-    void testGetSetDistanceZ() {
+    void setDistanceZ_whenValid_getDistanceZReturnsSameValue() {
         final var measurement = new GNSSMeasurement();
 
         // check default value
@@ -417,7 +417,7 @@ class GNSSMeasurementTest {
     }
 
     @Test
-    void testSetPositionCoordinates() {
+    void setPositionCoordinates_whenDoubleValues_updatesPositionCoordinates() {
         final var measurement = new GNSSMeasurement();
 
         // check default values
@@ -440,7 +440,7 @@ class GNSSMeasurementTest {
     }
 
     @Test
-    void setPositionCoordinatesWithDistances() {
+    void setPositionCoordinates_whenDistances_updatesPositionCoordinates() {
         final var measurement = new GNSSMeasurement();
 
         // check default values
@@ -477,7 +477,7 @@ class GNSSMeasurementTest {
     }
 
     @Test
-    void testGetSetPosition() {
+    void setPosition_whenValid_getPositionReturnsSameValue() {
         final var measurement = new GNSSMeasurement();
 
         // check default value
@@ -505,7 +505,7 @@ class GNSSMeasurementTest {
     }
 
     @Test
-    void testGetSetEcefPosition() {
+    void setEcefPosition_whenValid_getEcefPositionReturnsSameValue() {
         final var measurement = new GNSSMeasurement();
 
         // check default value
@@ -535,7 +535,7 @@ class GNSSMeasurementTest {
     }
 
     @Test
-    void testGetSetVx() {
+    void setVx_whenValid_getVxReturnsSameValue() {
         final var measurement = new GNSSMeasurement();
 
         // check default value
@@ -551,7 +551,7 @@ class GNSSMeasurementTest {
     }
 
     @Test
-    void testGetSetSpeedX() {
+    void setSpeedX_whenValid_getSpeedXReturnsSameValue() {
         final var measurement = new GNSSMeasurement();
 
         // check default value
@@ -577,7 +577,7 @@ class GNSSMeasurementTest {
     }
 
     @Test
-    void testGetSetVy() {
+    void setVy_whenValid_getVyReturnsSameValue() {
         final var measurement = new GNSSMeasurement();
 
         // check default value
@@ -593,7 +593,7 @@ class GNSSMeasurementTest {
     }
 
     @Test
-    void testGetSetSpeedY() {
+    void setSpeedY_whenValid_getSpeedYReturnsSameValue() {
         final var measurement = new GNSSMeasurement();
 
         // check default value
@@ -619,7 +619,7 @@ class GNSSMeasurementTest {
     }
 
     @Test
-    void testGetSetVz() {
+    void setVz_whenValid_getVzReturnsSameValue() {
         final var measurement = new GNSSMeasurement();
 
         // check default value
@@ -635,7 +635,7 @@ class GNSSMeasurementTest {
     }
 
     @Test
-    void testGetSetSpeedZ() {
+    void setSpeedZ_whenValid_getSpeedZReturnsSameValue() {
         final var measurement = new GNSSMeasurement();
 
         // check default value
@@ -661,7 +661,7 @@ class GNSSMeasurementTest {
     }
 
     @Test
-    void testSetVelocityCoordinates() {
+    void setVelocityCoordinates_whenDoubleValues_updatesVelocityCoordinates() {
         final var measurement = new GNSSMeasurement();
 
         // check default values
@@ -683,7 +683,7 @@ class GNSSMeasurementTest {
     }
 
     @Test
-    void testSetVelocityCoordinatesWithSpeed() {
+    void setVelocityCoordinates_whenSpeeds_updatesVelocityCoordinates() {
         final var measurement = new GNSSMeasurement();
 
         // check default values
@@ -720,7 +720,7 @@ class GNSSMeasurementTest {
     }
 
     @Test
-    void testGetSetEcefVelocity() {
+    void setEcefVelocity_whenValid_getEcefVelocityReturnsSameValue() {
         final var measurement = new GNSSMeasurement();
 
         // check default value
@@ -750,7 +750,7 @@ class GNSSMeasurementTest {
     }
 
     @Test
-    void testGetSetPositionAndVelocity() {
+    void setPositionAndVelocity_whenValid_getPositionAndVelocityReturnsSameValue() {
         final var measurement = new GNSSMeasurement();
 
         // check default value
@@ -787,7 +787,7 @@ class GNSSMeasurementTest {
     }
 
     @Test
-    void testCopyTo() {
+    void copyTo_whenDestinationIsEmpty_copiesAllValues() {
         final var randomizer = new UniformRandomizer();
         final var pseudoRange = randomizer.nextDouble(MIN_POS_VALUE, MAX_POS_VALUE);
         final var pseudoRate = randomizer.nextDouble(MIN_SPEED_VALUE, MAX_SPEED_VALUE);
@@ -818,7 +818,7 @@ class GNSSMeasurementTest {
     }
 
     @Test
-    void testCopyFrom() {
+    void copyFrom_whenSourceHasValues_copiesAllValues() {
         final var randomizer = new UniformRandomizer();
         final var pseudoRange = randomizer.nextDouble(MIN_POS_VALUE, MAX_POS_VALUE);
         final var pseudoRate = randomizer.nextDouble(MIN_SPEED_VALUE, MAX_SPEED_VALUE);
@@ -849,7 +849,7 @@ class GNSSMeasurementTest {
     }
 
     @Test
-    void testHashCode() {
+    void hashCode_whenEqualOrDifferentInstances_matchesOnlyForEqualOnes() {
         final var randomizer = new UniformRandomizer();
         final var pseudoRange = randomizer.nextDouble(MIN_POS_VALUE, MAX_POS_VALUE);
         final var pseudoRate = randomizer.nextDouble(MIN_SPEED_VALUE, MAX_SPEED_VALUE);
@@ -871,7 +871,7 @@ class GNSSMeasurementTest {
     }
 
     @Test
-    void testEquals() {
+    void equals_whenSameEqualDifferentOrNullObject_returnsExpectedResult() {
         final var randomizer = new UniformRandomizer();
         final var pseudoRange = randomizer.nextDouble(MIN_POS_VALUE, MAX_POS_VALUE);
         final var pseudoRate = randomizer.nextDouble(MIN_SPEED_VALUE, MAX_SPEED_VALUE);
@@ -902,7 +902,7 @@ class GNSSMeasurementTest {
     }
 
     @Test
-    void testEqualsWithThreshold() {
+    void equals_whenThresholdGiven_returnsTrueOnlyForSameOrEqualValues() {
         final var randomizer = new UniformRandomizer();
         final var pseudoRange = randomizer.nextDouble(MIN_POS_VALUE, MAX_POS_VALUE);
         final var pseudoRate = randomizer.nextDouble(MIN_SPEED_VALUE, MAX_SPEED_VALUE);
@@ -926,7 +926,7 @@ class GNSSMeasurementTest {
     }
 
     @Test
-    void testClone() throws CloneNotSupportedException {
+    void clone_whenInstanceHasValues_returnsEqualInstance() throws CloneNotSupportedException {
         final var randomizer = new UniformRandomizer();
         final var pseudoRange = randomizer.nextDouble(MIN_POS_VALUE, MAX_POS_VALUE);
         final var pseudoRate = randomizer.nextDouble(MIN_SPEED_VALUE, MAX_SPEED_VALUE);
@@ -947,7 +947,7 @@ class GNSSMeasurementTest {
     }
 
     @Test
-    void testSerializeDeserialize() throws IOException, ClassNotFoundException {
+    void equals_whenSerializedAndDeserialized_returnsTrueForCopy() throws IOException, ClassNotFoundException {
         final var randomizer = new UniformRandomizer();
         final var pseudoRange = randomizer.nextDouble(MIN_POS_VALUE, MAX_POS_VALUE);
         final var pseudoRate = randomizer.nextDouble(MIN_SPEED_VALUE, MAX_SPEED_VALUE);

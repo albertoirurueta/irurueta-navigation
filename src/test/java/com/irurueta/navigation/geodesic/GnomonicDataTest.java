@@ -24,7 +24,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class GnomonicDataTest {
 
     @Test
-    void testConstructor() {
+    void constructor_whenEmptyOrWithValues_gettersReturnDefaultsOrGivenValues() {
         //empty constructor
         var data = new GnomonicData();
 
@@ -53,7 +53,7 @@ class GnomonicDataTest {
     }
 
     @Test
-    void testGetSetLat0() {
+    void setLat0_whenValid_getLat0ReturnsSameValue() {
         final var data = new GnomonicData();
 
         //check default value
@@ -68,7 +68,7 @@ class GnomonicDataTest {
     }
 
     @Test
-    void testGetSetLon0() {
+    void setLon0_whenValid_getLon0ReturnsSameValue() {
         final var data = new GnomonicData();
 
         //check default value
@@ -83,7 +83,7 @@ class GnomonicDataTest {
     }
 
     @Test
-    void testGetSetLat() {
+    void setLat_whenValid_getLatReturnsSameValue() {
         final var data = new GnomonicData();
 
         //check default value
@@ -98,7 +98,7 @@ class GnomonicDataTest {
     }
 
     @Test
-    void testGetSetLon() {
+    void setLon_whenValid_getLonReturnsSameValue() {
         final var data = new GnomonicData();
 
         //check default value
@@ -113,7 +113,7 @@ class GnomonicDataTest {
     }
 
     @Test
-    void testGetSetX() {
+    void setX_whenValid_getXReturnsSameValue() {
         final var data = new GnomonicData();
 
         //check default value
@@ -128,7 +128,7 @@ class GnomonicDataTest {
     }
 
     @Test
-    void testGetSetY() {
+    void setY_whenValid_getYReturnsSameValue() {
         final var data = new GnomonicData();
 
         //check default value
@@ -143,7 +143,7 @@ class GnomonicDataTest {
     }
 
     @Test
-    void testGetSetAzi() {
+    void setAzi_whenValid_getAziReturnsSameValue() {
         final var data = new GnomonicData();
 
         //check default value
@@ -158,7 +158,7 @@ class GnomonicDataTest {
     }
 
     @Test
-    void testGetSetRk() {
+    void setRk_whenValid_getRkReturnsSameValue() {
         final var data = new GnomonicData();
 
         //check default value

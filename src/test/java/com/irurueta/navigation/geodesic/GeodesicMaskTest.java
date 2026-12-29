@@ -22,7 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class GeodesicMaskTest {
 
     @Test
-    void testConstants() {
+    void constants_whenRead_matchExpectedBitMasks() {
         assertEquals(0, GeodesicMask.NONE);
         assertEquals(GeodesicMask.LATITUDE, 1 << 7);
         assertEquals(GeodesicMask.LONGITUDE, 1 << 8 | 1 << 3);

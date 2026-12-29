@@ -33,7 +33,7 @@ class GeoMathTest {
     private static final double ABSOLUTE_ERROR = 1e-9;
 
     @Test
-    void testSq() {
+    void sq_whenValueIsRandom_returnsItsSquare() {
         final var randomizer = new UniformRandomizer();
 
         final var x = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
@@ -41,7 +41,7 @@ class GeoMathTest {
     }
 
     @Test
-    void testHypot() {
+    void hypot_whenValuesArePositiveNegativeOrZero_returnsEuclideanNorm() {
         final var randomizer = new UniformRandomizer();
 
         final var x = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
@@ -56,7 +56,7 @@ class GeoMathTest {
     }
 
     @Test
-    void testLog1p() {
+    void log1p_whenValueIsPositiveOrZero_matchesMathLog1p() {
         final var randomizer = new UniformRandomizer();
 
         final var x = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
@@ -67,7 +67,7 @@ class GeoMathTest {
     }
 
     @Test
-    void testAtanh() {
+    void atanh_whenValueOrItsNegationIsGiven_matchesLogarithmicFormula() {
         final var randomizer = new UniformRandomizer();
 
         final var x = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
@@ -81,7 +81,7 @@ class GeoMathTest {
     }
 
     @Test
-    void testCopysign() {
+    void copysign_whenSignArgumentIsPositiveOrNegative_returnsMagnitudeWithThatSign() {
         final var randomizer = new UniformRandomizer();
 
         final var x = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
@@ -92,7 +92,7 @@ class GeoMathTest {
     }
 
     @Test
-    void testCbrt() {
+    void cbrt_whenValueIsPerfectCube_returnsItsRoot() {
         final var randomizer = new UniformRandomizer();
 
         final var x = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
@@ -102,7 +102,7 @@ class GeoMathTest {
     }
 
     @Test
-    void testNorm() {
+    void norm_whenVectorIsNonZeroOrZero_normalizesItOrThrowsIllegalArgumentException() {
         final var randomizer = new UniformRandomizer();
         final var angleDegrees = randomizer.nextDouble(MIN_DEGREES, MAX_DEGREES);
         final var angleRadians = Math.toRadians(angleDegrees);
@@ -121,7 +121,7 @@ class GeoMathTest {
     }
 
     @Test
-    void testSum() {
+    void sum_whenTwoValuesAreGiven_returnsTheirSum() {
         final var randomizer = new UniformRandomizer();
         final var u = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
         final var v = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
@@ -132,7 +132,7 @@ class GeoMathTest {
     }
 
     @Test
-    void testPolyval() {
+    void polyval_whenCoefficientsAreRandom_matchesPolynomialEvaluation() {
         final var randomizer = new UniformRandomizer();
         final var p = new double[3];
         randomizer.fill(p, MIN_VALUE, MAX_VALUE);
@@ -146,7 +146,7 @@ class GeoMathTest {
     }
 
     @Test
-    void testAngRound() {
+    void angRound_whenAngleIsZeroOrNotTiny_keepsItsValue() {
         assertEquals(0.0, GeoMath.angRound(0.0), 0.0);
 
         final var randomizer = new UniformRandomizer();
@@ -159,7 +159,7 @@ class GeoMathTest {
     }
 
     @Test
-    void testAngNormalize() {
+    void angNormalize_whenAngleIsAtOrBeyondHalfTurn_returnsNormalizedAngle() {
         assertEquals(0.0, GeoMath.angNormalize(360.0), ABSOLUTE_ERROR);
         assertEquals(0.0, GeoMath.angNormalize(720.0), ABSOLUTE_ERROR);
         assertEquals(180.0, GeoMath.angNormalize(180.0), ABSOLUTE_ERROR);
@@ -168,7 +168,7 @@ class GeoMathTest {
     }
 
     @Test
-    void testLatFix() {
+    void latFix_whenLatitudeIsOutOfRangeOrValid_returnsNaNOrSameValue() {
         final var randomizer = new UniformRandomizer();
 
         assertEquals(Double.NaN, GeoMath.latFix(91.0), 0.0);
@@ -178,7 +178,7 @@ class GeoMathTest {
     }
 
     @Test
-    void testAngDiff() {
+    void angDiff_whenAnglesAreRandom_returnsSecondMinusFirst() {
         final var randomizer = new UniformRandomizer();
 
         final var x = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
@@ -189,7 +189,7 @@ class GeoMathTest {
     }
 
     @Test
-    void testSincosd() {
+    void sincosd_whenAngleIsInDegrees_returnsItsSineAndCosine() {
         final var randomizer = new UniformRandomizer();
 
         final var x = randomizer.nextDouble(MIN_DEGREES, MAX_DEGREES);
@@ -201,7 +201,7 @@ class GeoMathTest {
     }
 
     @Test
-    void testAtan2d() {
+    void atan2d_whenComponentsArePositive_returnsAngleInDegrees() {
         final var randomizer = new UniformRandomizer();
 
         final var y = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
@@ -211,7 +211,7 @@ class GeoMathTest {
     }
 
     @Test
-    void testIsFinite() {
+    void isFinite_whenValueIsFiniteNaNOrInfinite_returnsExpectedFlag() {
         final var randomizer = new UniformRandomizer();
 
         assertTrue(GeoMath.isFinite(randomizer.nextDouble(MIN_VALUE, MAX_VALUE)));

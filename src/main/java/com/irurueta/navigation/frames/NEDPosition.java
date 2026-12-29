@@ -156,6 +156,20 @@ public class NEDPosition implements Serializable, Cloneable {
     }
 
     /**
+     * Sets curvilinear position coordinates.
+     *
+     * @param latitude  latitude to be set.
+     * @param longitude longitude to be set.
+     * @param height    height to be set.
+     */
+    public void setCoordinates(
+            final Angle latitude, final Angle longitude, final Distance height) {
+        setLatitudeAngle(latitude);
+        setLongitudeAngle(longitude);
+        setHeightDistance(height);
+    }
+
+    /**
      * Gets latitude angle.
      *
      * @param result instance where result will be stored.
@@ -242,20 +256,6 @@ public class NEDPosition implements Serializable, Cloneable {
     }
 
     /**
-     * Sets curvilinear position coordinates.
-     *
-     * @param latitude  latitude to be set.
-     * @param longitude longitude to be set.
-     * @param height    height to be set.
-     */
-    public void setCoordinates(
-            final Angle latitude, final Angle longitude, final Distance height) {
-        setLatitudeAngle(latitude);
-        setLongitudeAngle(longitude);
-        setHeightDistance(height);
-    }
-
-    /**
      * Copies this instance data into provided instance.
      *
      * @param output destination instance where data will be copied to.
@@ -295,7 +295,7 @@ public class NEDPosition implements Serializable, Cloneable {
      */
     @Override
     public boolean equals(final Object obj) {
-        return obj == this || obj instanceof NEDPosition other && equals(other);
+        return obj == this || obj instanceof final NEDPosition other && equals(other);
     }
 
     /**

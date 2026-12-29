@@ -48,8 +48,20 @@ class HomogeneousLinearLeastSquaresLateration3DSolverTest implements LaterationS
     private int solveStart;
     private int solveEnd;
 
+    @Override
+    public void onSolveStart(final LaterationSolver<Point3D> solver) {
+        solveStart++;
+        checkLocked((HomogeneousLinearLeastSquaresLateration3DSolver) solver);
+    }
+
+    @Override
+    public void onSolveEnd(final LaterationSolver<Point3D> solver) {
+        solveEnd++;
+        checkLocked((HomogeneousLinearLeastSquaresLateration3DSolver) solver);
+    }
+
     @Test
-    void testConstructor() {
+    void constructor_whenValidOrInvalidArguments_setsValuesOrThrowsIllegalArgumentException() {
         // empty constructor
         var solver = new HomogeneousLinearLeastSquaresLateration3DSolver();
 
@@ -191,7 +203,7 @@ class HomogeneousLinearLeastSquaresLateration3DSolverTest implements LaterationS
     }
 
     @Test
-    void testGetSetSpheres() throws LockedException {
+    void setSpheres_whenValid_getSpheresReturnsEquivalentSpheres() throws LockedException {
         final var randomizer = new UniformRandomizer();
 
         final var solver = new HomogeneousLinearLeastSquaresLateration3DSolver();
@@ -236,7 +248,7 @@ class HomogeneousLinearLeastSquaresLateration3DSolverTest implements LaterationS
     }
 
     @Test
-    void testGetSetListener() throws LockedException {
+    void setListener_whenValid_getListenerReturnsSameValue() throws LockedException {
         final var solver = new HomogeneousLinearLeastSquaresLateration3DSolver();
 
         // initial value
@@ -252,7 +264,7 @@ class HomogeneousLinearLeastSquaresLateration3DSolverTest implements LaterationS
     }
 
     @Test
-    void testGetSetPositionsAndDistances() throws LockedException {
+    void setPositionsAndDistances_whenValid_gettersReturnSameValues() throws LockedException {
         final var solver = new HomogeneousLinearLeastSquaresLateration3DSolver();
 
         // initial value
@@ -284,7 +296,8 @@ class HomogeneousLinearLeastSquaresLateration3DSolverTest implements LaterationS
     }
 
     @Test
-    void testSolveNoError() throws LaterationException, NotReadyException, LockedException {
+    void solve_whenDistancesHaveNoError_estimatesExactPosition()
+            throws LaterationException, NotReadyException, LockedException {
         final var randomizer = new UniformRandomizer();
 
         var numValid = 0;
@@ -346,7 +359,8 @@ class HomogeneousLinearLeastSquaresLateration3DSolverTest implements LaterationS
     }
 
     @Test
-    void testSolveWithError() throws LaterationException, NotReadyException, LockedException {
+    void solve_whenDistancesHaveError_estimatesApproximatePosition()
+            throws LaterationException, NotReadyException, LockedException {
         final var randomizer = new UniformRandomizer();
 
         var numValid = 0;
@@ -396,7 +410,8 @@ class HomogeneousLinearLeastSquaresLateration3DSolverTest implements LaterationS
     }
 
     @Test
-    void testSolve4SpheresNoError() throws LaterationException, NotReadyException, LockedException {
+    void solve_whenMinimumNumberOfDistancesWithoutError_estimatesExactPosition()
+            throws LaterationException, NotReadyException, LockedException {
         final var randomizer = new UniformRandomizer();
 
         var numValid = 0;
@@ -453,18 +468,6 @@ class HomogeneousLinearLeastSquaresLateration3DSolverTest implements LaterationS
         }
         solver.setSpheres(circles);
         assertThrows(LaterationException.class, solver::solve);
-    }
-
-    @Override
-    public void onSolveStart(final LaterationSolver<Point3D> solver) {
-        solveStart++;
-        checkLocked((HomogeneousLinearLeastSquaresLateration3DSolver) solver);
-    }
-
-    @Override
-    public void onSolveEnd(final LaterationSolver<Point3D> solver) {
-        solveEnd++;
-        checkLocked((HomogeneousLinearLeastSquaresLateration3DSolver) solver);
     }
 
     private void reset() {

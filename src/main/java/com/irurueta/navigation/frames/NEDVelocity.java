@@ -164,6 +164,20 @@ public class NEDVelocity implements Serializable, Cloneable {
     }
 
     /**
+     * Sets velocity coordinates of body frame resolved along North, East, Down
+     * axes.
+     *
+     * @param speedN North velocity coordinate.
+     * @param speedE East velocity coordinate.
+     * @param speedD Down velocity coordinate.
+     */
+    public void setCoordinates(final Speed speedN, final Speed speedE, final Speed speedD) {
+        setSpeedN(speedN);
+        setSpeedE(speedE);
+        setSpeedD(speedD);
+    }
+
+    /**
      * Gets norm of velocity expressed in meters per second (m/s), which represents
      * the speed of the body.
      *
@@ -286,20 +300,6 @@ public class NEDVelocity implements Serializable, Cloneable {
     }
 
     /**
-     * Sets velocity coordinates of body frame resolved along North, East, Down
-     * axes.
-     *
-     * @param speedN North velocity coordinate.
-     * @param speedE East velocity coordinate.
-     * @param speedD Down velocity coordinate.
-     */
-    public void setCoordinates(final Speed speedN, final Speed speedE, final Speed speedD) {
-        setSpeedN(speedN);
-        setSpeedE(speedE);
-        setSpeedD(speedD);
-    }
-
-    /**
      * Copies this instance data into provided instance.
      *
      * @param output destination instance where data will be copied to.
@@ -339,7 +339,7 @@ public class NEDVelocity implements Serializable, Cloneable {
      */
     @Override
     public boolean equals(final Object obj) {
-        return obj == this || obj instanceof NEDVelocity other && equals(other);
+        return obj == this || obj instanceof final NEDVelocity other && equals(other);
     }
 
     /**

@@ -57,14 +57,15 @@ class ECIFrameTest {
     private static final double ABSOLUTE_ERROR = 1e-8;
 
     @Test
-    void testConstants() {
+    void constants_whenAccessed_haveThreePositionAndVelocityCoordinates() {
 
         assertEquals(3, ECIFrame.NUM_POSITION_COORDINATES);
         assertEquals(3, ECIFrame.NUM_VELOCITY_COORDINATES);
     }
 
     @Test
-    void testConstructor() throws WrongSizeException, InvalidRotationMatrixException,
+    void constructor_whenValidOrInvalidArguments_initializesValuesOrThrows()
+            throws WrongSizeException, InvalidRotationMatrixException,
             InvalidSourceAndDestinationFrameTypeException {
 
         var frame = new ECIFrame();
@@ -122,7 +123,7 @@ class ECIFrameTest {
         assertEquals(0.0, frame.getSpeedY().getValue().doubleValue(), 0.0);
         assertEquals(0.0, frame.getSpeedZ().getValue().doubleValue(), 0.0);
 
-        CoordinateTransformation c2 = frame.getCoordinateTransformation();
+        var c2 = frame.getCoordinateTransformation();
         assertEquals(c1, c2);
 
         // Force InvalidSourceAndDestinationFrameTypeException
@@ -663,7 +664,7 @@ class ECIFrameTest {
     }
 
     @Test
-    void testGetSetX() {
+    void setX_whenValue_getXReturnsSameValue() {
 
         final var randomizer = new UniformRandomizer();
         final var x = randomizer.nextDouble(MIN_POSITION_VALUE, MAX_POSITION_VALUE);
@@ -681,7 +682,7 @@ class ECIFrameTest {
     }
 
     @Test
-    void testGetSetY() {
+    void setY_whenValue_getYReturnsSameValue() {
 
         final var randomizer = new UniformRandomizer();
         final var y = randomizer.nextDouble(MIN_POSITION_VALUE, MAX_POSITION_VALUE);
@@ -699,7 +700,7 @@ class ECIFrameTest {
     }
 
     @Test
-    void testGetSetZ() {
+    void setZ_whenValue_getZReturnsSameValue() {
 
         final var randomizer = new UniformRandomizer();
         final var z = randomizer.nextDouble(MIN_POSITION_VALUE, MAX_POSITION_VALUE);
@@ -717,7 +718,7 @@ class ECIFrameTest {
     }
 
     @Test
-    void testSetCoordinates() {
+    void setCoordinates_whenValid_getXyzReturnSameValues() {
 
         final var randomizer = new UniformRandomizer();
         final var x = randomizer.nextDouble(MIN_POSITION_VALUE, MAX_POSITION_VALUE);
@@ -741,7 +742,7 @@ class ECIFrameTest {
     }
 
     @Test
-    void testGetSetPosition() {
+    void setPosition_whenPoint_getPositionReturnsSameValue() {
 
         final var randomizer = new UniformRandomizer();
         final var x = randomizer.nextDouble(MIN_POSITION_VALUE, MAX_POSITION_VALUE);
@@ -766,7 +767,7 @@ class ECIFrameTest {
     }
 
     @Test
-    void testGetSetPositionX() {
+    void setPositionX_whenDistance_getPositionXReturnsSameValue() {
 
         final var randomizer = new UniformRandomizer();
         final var x = randomizer.nextDouble(MIN_POSITION_VALUE, MAX_POSITION_VALUE);
@@ -790,7 +791,7 @@ class ECIFrameTest {
     }
 
     @Test
-    void testGetSetPositionY() {
+    void setPositionY_whenDistance_getPositionYReturnsSameValue() {
 
         final var randomizer = new UniformRandomizer();
         final var y = randomizer.nextDouble(MIN_POSITION_VALUE, MAX_POSITION_VALUE);
@@ -814,7 +815,7 @@ class ECIFrameTest {
     }
 
     @Test
-    void testGetSetPositionZ() {
+    void setPositionZ_whenDistance_getPositionZReturnsSameValue() {
 
         final var randomizer = new UniformRandomizer();
         final var z = randomizer.nextDouble(MIN_POSITION_VALUE, MAX_POSITION_VALUE);
@@ -838,7 +839,7 @@ class ECIFrameTest {
     }
 
     @Test
-    void testSetPositionCoordinates() {
+    void setPositionCoordinates_whenDistances_getPositionComponentsReturnSameValues() {
 
         final var randomizer = new UniformRandomizer();
         final var x = randomizer.nextDouble(MIN_POSITION_VALUE, MAX_POSITION_VALUE);
@@ -860,7 +861,7 @@ class ECIFrameTest {
     }
 
     @Test
-    void testGetPositionNorm() {
+    void getPositionNorm_whenPositionSet_returnsEuclideanNorm() {
 
         final var randomizer = new UniformRandomizer();
         final var x = randomizer.nextDouble(MIN_POSITION_VALUE, MAX_POSITION_VALUE);
@@ -882,7 +883,7 @@ class ECIFrameTest {
     }
 
     @Test
-    void testGetSetVx() {
+    void setVx_whenValue_getVxReturnsSameValue() {
 
         final var randomizer = new UniformRandomizer();
         final var vx = randomizer.nextDouble(MIN_VELOCITY_VALUE, MAX_VELOCITY_VALUE);
@@ -900,7 +901,7 @@ class ECIFrameTest {
     }
 
     @Test
-    void testGetSetVy() {
+    void setVy_whenValue_getVyReturnsSameValue() {
 
         final var randomizer = new UniformRandomizer();
         final var vy = randomizer.nextDouble(MIN_VELOCITY_VALUE, MAX_VELOCITY_VALUE);
@@ -918,7 +919,7 @@ class ECIFrameTest {
     }
 
     @Test
-    void testGetSetVz() {
+    void setVz_whenValue_getVzReturnsSameValue() {
 
         final var randomizer = new UniformRandomizer();
         final var vz = randomizer.nextDouble(MIN_VELOCITY_VALUE, MAX_VELOCITY_VALUE);
@@ -936,7 +937,7 @@ class ECIFrameTest {
     }
 
     @Test
-    void testSetVelocityCoordinates() {
+    void setVelocityCoordinates_whenValid_getVelocityComponentsReturnSameValues() {
 
         final var randomizer = new UniformRandomizer();
         final var vx = randomizer.nextDouble(MIN_VELOCITY_VALUE, MAX_VELOCITY_VALUE);
@@ -960,7 +961,7 @@ class ECIFrameTest {
     }
 
     @Test
-    void testGetVelocityNorm() {
+    void getVelocityNorm_whenVelocitySet_returnsEuclideanNorm() {
 
         final var randomizer = new UniformRandomizer();
         final var vx = randomizer.nextDouble(MIN_VELOCITY_VALUE, MAX_VELOCITY_VALUE);
@@ -983,7 +984,7 @@ class ECIFrameTest {
     }
 
     @Test
-    void testGetSetSpeedX() {
+    void setSpeedX_whenSpeed_getSpeedXReturnsSameValue() {
 
         final var randomizer = new UniformRandomizer();
         final var vx = randomizer.nextDouble(MIN_VELOCITY_VALUE, MAX_VELOCITY_VALUE);
@@ -1007,7 +1008,7 @@ class ECIFrameTest {
     }
 
     @Test
-    void testGetSetSpeedY() {
+    void setSpeedY_whenSpeed_getSpeedYReturnsSameValue() {
 
         final var randomizer = new UniformRandomizer();
         final var vy = randomizer.nextDouble(MIN_VELOCITY_VALUE, MAX_VELOCITY_VALUE);
@@ -1031,7 +1032,7 @@ class ECIFrameTest {
     }
 
     @Test
-    void testGetSetSpeedZ() {
+    void setSpeedZ_whenSpeed_getSpeedZReturnsSameValue() {
 
         final var randomizer = new UniformRandomizer();
         final var vz = randomizer.nextDouble(MIN_VELOCITY_VALUE, MAX_VELOCITY_VALUE);
@@ -1055,7 +1056,7 @@ class ECIFrameTest {
     }
 
     @Test
-    void testSetSpeedCoordinates() {
+    void setSpeedCoordinates_whenSpeeds_getSpeedComponentsReturnSameValues() {
 
         final var randomizer = new UniformRandomizer();
         final var vx = randomizer.nextDouble(MIN_VELOCITY_VALUE, MAX_VELOCITY_VALUE);
@@ -1078,7 +1079,8 @@ class ECIFrameTest {
     }
 
     @Test
-    void testGetSetCoordinateTransformation() throws WrongSizeException, InvalidRotationMatrixException,
+    void setCoordinateTransformation_whenValidOrInvalidFrameTypes_updatesValueOrThrows()
+            throws WrongSizeException, InvalidRotationMatrixException,
             InvalidSourceAndDestinationFrameTypeException {
 
         final var frame = new ECIFrame();
@@ -1113,7 +1115,8 @@ class ECIFrameTest {
     }
 
     @Test
-    void testGetSetCoordinateTransformationMatrix() throws WrongSizeException, InvalidRotationMatrixException,
+    void getCoordinateTransformationMatrix_whenConstructedWithTransformation_returnsItsMatrix()
+            throws WrongSizeException, InvalidRotationMatrixException,
             InvalidSourceAndDestinationFrameTypeException {
 
         final var randomizer = new UniformRandomizer();
@@ -1135,7 +1138,8 @@ class ECIFrameTest {
     }
 
     @Test
-    void testGetSetCoordinateTransformationMatrix2() throws InvalidSourceAndDestinationFrameTypeException,
+    void setCoordinateTransformationMatrix_whenThresholdProvided_getReturnsSameMatrix()
+            throws InvalidSourceAndDestinationFrameTypeException,
             WrongSizeException, InvalidRotationMatrixException {
         final var randomizer = new UniformRandomizer();
         final var roll = Math.toRadians(randomizer.nextDouble(MIN_ANGLE_DEGREES, MAX_ANGLE_DEGREES));
@@ -1165,7 +1169,8 @@ class ECIFrameTest {
     }
 
     @Test
-    void testGetSetCoordinateTransformationMatrix3() throws InvalidSourceAndDestinationFrameTypeException,
+    void setCoordinateTransformationMatrix_whenNoThresholdProvided_getReturnsSameMatrix()
+            throws InvalidSourceAndDestinationFrameTypeException,
             WrongSizeException, InvalidRotationMatrixException {
         final var randomizer = new UniformRandomizer();
         final var roll = Math.toRadians(randomizer.nextDouble(MIN_ANGLE_DEGREES, MAX_ANGLE_DEGREES));
@@ -1195,7 +1200,8 @@ class ECIFrameTest {
     }
 
     @Test
-    void testGetSetCoordinateTransformationRotation() throws InvalidSourceAndDestinationFrameTypeException,
+    void setCoordinateTransformationRotation_whenValid_getReturnsSameRotation()
+            throws InvalidSourceAndDestinationFrameTypeException,
             InvalidRotationMatrixException {
         final var randomizer = new UniformRandomizer();
         final var roll = Math.toRadians(randomizer.nextDouble(MIN_ANGLE_DEGREES, MAX_ANGLE_DEGREES));
@@ -1223,7 +1229,7 @@ class ECIFrameTest {
     }
 
     @Test
-    void testIsValidCoordinateTransformation() {
+    void isValidCoordinateTransformation_whenFrameTypesMatchOrNot_returnsExpectedResult() {
 
         final var c1 = new CoordinateTransformation(FrameType.BODY_FRAME, FrameType.EARTH_CENTERED_INERTIAL_FRAME);
         final var c2 = new CoordinateTransformation(FrameType.BODY_FRAME, FrameType.BODY_FRAME);
@@ -1235,7 +1241,8 @@ class ECIFrameTest {
     }
 
     @Test
-    void testCopyTo() throws InvalidRotationMatrixException, InvalidSourceAndDestinationFrameTypeException {
+    void copyTo_whenOutputProvided_copiesAllValues()
+            throws InvalidRotationMatrixException, InvalidSourceAndDestinationFrameTypeException {
 
         final var randomizer = new UniformRandomizer();
 
@@ -1270,7 +1277,8 @@ class ECIFrameTest {
     }
 
     @Test
-    void testCopyFrom() throws InvalidRotationMatrixException, InvalidSourceAndDestinationFrameTypeException {
+    void copyFrom_whenInputProvided_copiesAllValues()
+            throws InvalidRotationMatrixException, InvalidSourceAndDestinationFrameTypeException {
 
         final var randomizer = new UniformRandomizer();
 
@@ -1305,7 +1313,8 @@ class ECIFrameTest {
     }
 
     @Test
-    void testHashCode() throws InvalidRotationMatrixException, InvalidSourceAndDestinationFrameTypeException {
+    void hashCode_whenInstancesAreEqualOrDifferent_matchesEquality()
+            throws InvalidRotationMatrixException, InvalidSourceAndDestinationFrameTypeException {
 
         final var randomizer = new UniformRandomizer();
 
@@ -1334,7 +1343,8 @@ class ECIFrameTest {
     }
 
     @Test
-    void testEquals() throws InvalidRotationMatrixException, InvalidSourceAndDestinationFrameTypeException {
+    void equals_whenSameEqualDifferentOrNull_returnsExpectedResult()
+            throws InvalidRotationMatrixException, InvalidSourceAndDestinationFrameTypeException {
 
         final var randomizer = new UniformRandomizer();
 
@@ -1372,7 +1382,7 @@ class ECIFrameTest {
     }
 
     @Test
-    void testEqualsWithThreshold() throws InvalidRotationMatrixException,
+    void equals_whenThresholdProvided_returnsTrueOnlyForMatchingValues() throws InvalidRotationMatrixException,
             InvalidSourceAndDestinationFrameTypeException {
 
         final var randomizer = new UniformRandomizer();
@@ -1404,7 +1414,8 @@ class ECIFrameTest {
     }
 
     @Test
-    void testClone() throws InvalidRotationMatrixException, InvalidSourceAndDestinationFrameTypeException,
+    void clone_whenInvoked_returnsEqualInstance()
+            throws InvalidRotationMatrixException, InvalidSourceAndDestinationFrameTypeException,
             CloneNotSupportedException {
 
         final var randomizer = new UniformRandomizer();
@@ -1433,7 +1444,7 @@ class ECIFrameTest {
     }
 
     @Test
-    void testSerializeDeserialize() throws InvalidRotationMatrixException,
+    void equals_whenSerializedAndDeserialized_returnsTrueForCopy() throws InvalidRotationMatrixException,
             InvalidSourceAndDestinationFrameTypeException, IOException, ClassNotFoundException {
         final var randomizer = new UniformRandomizer();
 

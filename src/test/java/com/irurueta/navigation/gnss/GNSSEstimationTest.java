@@ -67,7 +67,7 @@ class GNSSEstimationTest {
     private static final double THRESHOLD = 1e-8;
 
     @Test
-    void testConstructor() {
+    void constructor_whenCalledWithEveryOverload_initializesValues() {
         // test empty constructor
         var estimation = new GNSSEstimation();
 
@@ -228,7 +228,7 @@ class GNSSEstimationTest {
     }
 
     @Test
-    void testGetSetX() {
+    void setX_whenValid_getXReturnsSameValue() {
         final var estimation = new GNSSEstimation();
 
         // check default value
@@ -245,7 +245,7 @@ class GNSSEstimationTest {
     }
 
     @Test
-    void testGetSetY() {
+    void setY_whenValid_getYReturnsSameValue() {
         final var estimation = new GNSSEstimation();
 
         // check default value
@@ -262,7 +262,7 @@ class GNSSEstimationTest {
     }
 
     @Test
-    void testGetSetZ() {
+    void setZ_whenValid_getZReturnsSameValue() {
         final var estimation = new GNSSEstimation();
 
         // check default value
@@ -279,7 +279,7 @@ class GNSSEstimationTest {
     }
 
     @Test
-    void testSetPositionCoordinates() {
+    void setPositionCoordinates_whenDoubleValues_updatesPositionCoordinates() {
         final var estimation = new GNSSEstimation();
 
         // check default values
@@ -302,7 +302,7 @@ class GNSSEstimationTest {
     }
 
     @Test
-    void testGetSetVx() {
+    void setVx_whenValid_getVxReturnsSameValue() {
         final var estimation = new GNSSEstimation();
 
         // check default value
@@ -319,7 +319,7 @@ class GNSSEstimationTest {
     }
 
     @Test
-    void testGetSetVy() {
+    void setVy_whenValid_getVyReturnsSameValue() {
         final var estimation = new GNSSEstimation();
 
         // check default value
@@ -336,7 +336,7 @@ class GNSSEstimationTest {
     }
 
     @Test
-    void testGetSetVz() {
+    void setVz_whenValid_getVzReturnsSameValue() {
         final var estimation = new GNSSEstimation();
 
         // check default value
@@ -353,7 +353,7 @@ class GNSSEstimationTest {
     }
 
     @Test
-    void testSetVelocityCoordinates() {
+    void setVelocityCoordinates_whenDoubleValues_updatesVelocityCoordinates() {
         final var estimation = new GNSSEstimation();
 
         // check default values
@@ -376,7 +376,7 @@ class GNSSEstimationTest {
     }
 
     @Test
-    void testGetSetClockOffset() {
+    void setClockOffset_whenValid_getClockOffsetReturnsSameValue() {
         final var estimation = new GNSSEstimation();
 
         // check default value
@@ -393,7 +393,7 @@ class GNSSEstimationTest {
     }
 
     @Test
-    void testGetSetClockDrift() {
+    void setClockDrift_whenValid_getClockDriftReturnsSameValue() {
         final var estimation = new GNSSEstimation();
 
         // check default value
@@ -410,7 +410,7 @@ class GNSSEstimationTest {
     }
 
     @Test
-    void testGetSetDistanceX() {
+    void setDistanceX_whenValid_getDistanceXReturnsSameValue() {
         final var estimation = new GNSSEstimation();
 
         // check default value
@@ -437,7 +437,7 @@ class GNSSEstimationTest {
     }
 
     @Test
-    void testGetSetDistanceY() {
+    void setDistanceY_whenValid_getDistanceYReturnsSameValue() {
         final var estimation = new GNSSEstimation();
 
         // check default value
@@ -464,7 +464,7 @@ class GNSSEstimationTest {
     }
 
     @Test
-    void testGetSetDistanceZ() {
+    void setDistanceZ_whenValid_getDistanceZReturnsSameValue() {
         final var estimation = new GNSSEstimation();
 
         // check default value
@@ -491,7 +491,7 @@ class GNSSEstimationTest {
     }
 
     @Test
-    void testSetPositionCoordinatesWithDistances() {
+    void setPositionCoordinates_whenDistances_updatesPositionCoordinates() {
         final var estimation = new GNSSEstimation();
 
         // check default values
@@ -529,7 +529,7 @@ class GNSSEstimationTest {
     }
 
     @Test
-    void testGetSetSpeedX() {
+    void setSpeedX_whenValid_getSpeedXReturnsSameValue() {
         final var estimation = new GNSSEstimation();
 
         // check default value
@@ -556,7 +556,7 @@ class GNSSEstimationTest {
     }
 
     @Test
-    void testGetSetSpeedY() {
+    void setSpeedY_whenValid_getSpeedYReturnsSameValue() {
         final var estimation = new GNSSEstimation();
 
         // check default value
@@ -583,7 +583,7 @@ class GNSSEstimationTest {
     }
 
     @Test
-    void testGetSetSpeedZ() {
+    void setSpeedZ_whenValid_getSpeedZReturnsSameValue() {
         final var estimation = new GNSSEstimation();
 
         // check default value
@@ -610,7 +610,7 @@ class GNSSEstimationTest {
     }
 
     @Test
-    void testSetVelocityCoordinatesWithSpeed() {
+    void setVelocityCoordinates_whenSpeeds_updatesVelocityCoordinates() {
         final var estimation = new GNSSEstimation();
 
         // check default values
@@ -648,7 +648,7 @@ class GNSSEstimationTest {
     }
 
     @Test
-    void testGetSetClockOffsetDistance() {
+    void setClockOffset_whenDistanceGiven_getClockOffsetDistanceReturnsSameValue() {
         final var estimation = new GNSSEstimation();
 
         // check default value
@@ -675,7 +675,7 @@ class GNSSEstimationTest {
     }
 
     @Test
-    void testGetSetClockDriftSpeed() {
+    void setClockDrift_whenSpeedGiven_getClockDriftSpeedReturnsSameValue() {
         final var estimation = new GNSSEstimation();
 
         // check default value
@@ -702,7 +702,7 @@ class GNSSEstimationTest {
     }
 
     @Test
-    void testGetSetPosition() {
+    void setPosition_whenValid_getPositionReturnsSameValue() {
         final var estimation = new GNSSEstimation();
 
         // check default value
@@ -730,7 +730,7 @@ class GNSSEstimationTest {
     }
 
     @Test
-    void testGetSetEcefPosition() {
+    void setEcefPosition_whenValid_getEcefPositionReturnsSameValue() {
         final var estimation = new GNSSEstimation();
 
         // check default value
@@ -759,7 +759,7 @@ class GNSSEstimationTest {
     }
 
     @Test
-    void testGetSetEcefVelocity() {
+    void setEcefVelocity_whenValid_getEcefVelocityReturnsSameValue() {
         final var estimation = new GNSSEstimation();
 
         // check default value
@@ -788,7 +788,7 @@ class GNSSEstimationTest {
     }
 
     @Test
-    void testGetSetPositionAndVelocity() {
+    void setPositionAndVelocity_whenValid_getPositionAndVelocityReturnsSameValue() {
         final var estimation = new GNSSEstimation();
 
         // check default value
@@ -822,7 +822,7 @@ class GNSSEstimationTest {
     }
 
     @Test
-    void testAsArray() {
+    void asArray_whenArrayHasValidOrWrongLength_fillsArrayOrThrows() {
         final var randomizer = new UniformRandomizer();
         final var x = randomizer.nextDouble(MIN_POS_VALUE, MAX_POS_VALUE);
         final var y = randomizer.nextDouble(MIN_POS_VALUE, MAX_POS_VALUE);
@@ -857,7 +857,7 @@ class GNSSEstimationTest {
     }
 
     @Test
-    void testFromArray() {
+    void fromArray_whenArrayHasValidOrWrongLength_setsValuesOrThrows() {
         final var randomizer = new UniformRandomizer();
         final var x = randomizer.nextDouble(MIN_POS_VALUE, MAX_POS_VALUE);
         final var y = randomizer.nextDouble(MIN_POS_VALUE, MAX_POS_VALUE);
@@ -890,7 +890,7 @@ class GNSSEstimationTest {
     }
 
     @Test
-    void testAsMatrix() throws WrongSizeException {
+    void asMatrix_whenMatrixOfAnySizeGiven_fillsColumnWithParameters() throws WrongSizeException {
         final var randomizer = new UniformRandomizer();
         final var x = randomizer.nextDouble(MIN_POS_VALUE, MAX_POS_VALUE);
         final var y = randomizer.nextDouble(MIN_POS_VALUE, MAX_POS_VALUE);
@@ -927,7 +927,7 @@ class GNSSEstimationTest {
     }
 
     @Test
-    void testFromMatrix() throws WrongSizeException {
+    void fromMatrix_whenMatrixHasValidOrWrongSize_setsValuesOrThrows() throws WrongSizeException {
         final var randomizer = new UniformRandomizer();
         final var x = randomizer.nextDouble(MIN_POS_VALUE, MAX_POS_VALUE);
         final var y = randomizer.nextDouble(MIN_POS_VALUE, MAX_POS_VALUE);
@@ -962,7 +962,7 @@ class GNSSEstimationTest {
     }
 
     @Test
-    void testCopyTo() {
+    void copyTo_whenDestinationIsEmpty_copiesAllValues() {
         final var randomizer = new UniformRandomizer();
         final var x = randomizer.nextDouble(MIN_POS_VALUE, MAX_POS_VALUE);
         final var y = randomizer.nextDouble(MIN_POS_VALUE, MAX_POS_VALUE);
@@ -992,7 +992,7 @@ class GNSSEstimationTest {
     }
 
     @Test
-    void testCopyFrom() {
+    void copyFrom_whenSourceHasValues_copiesAllValues() {
         final var randomizer = new UniformRandomizer();
         final var x = randomizer.nextDouble(MIN_POS_VALUE, MAX_POS_VALUE);
         final var y = randomizer.nextDouble(MIN_POS_VALUE, MAX_POS_VALUE);
@@ -1022,7 +1022,7 @@ class GNSSEstimationTest {
     }
 
     @Test
-    void testHashCode() {
+    void hashCode_whenEqualOrDifferentInstances_matchesOnlyForEqualOnes() {
         final var randomizer = new UniformRandomizer();
         final var x = randomizer.nextDouble(MIN_POS_VALUE, MAX_POS_VALUE);
         final var y = randomizer.nextDouble(MIN_POS_VALUE, MAX_POS_VALUE);
@@ -1044,7 +1044,7 @@ class GNSSEstimationTest {
     }
 
     @Test
-    void testEquals() {
+    void equals_whenSameEqualDifferentOrNullObject_returnsExpectedResult() {
         final var randomizer = new UniformRandomizer();
         final var x = randomizer.nextDouble(MIN_POS_VALUE, MAX_POS_VALUE);
         final var y = randomizer.nextDouble(MIN_POS_VALUE, MAX_POS_VALUE);
@@ -1075,7 +1075,7 @@ class GNSSEstimationTest {
     }
 
     @Test
-    void testEqualsWithThreshold() {
+    void equals_whenThresholdGiven_returnsTrueOnlyForSameOrEqualValues() {
         final var randomizer = new UniformRandomizer();
         final var x = randomizer.nextDouble(MIN_POS_VALUE, MAX_POS_VALUE);
         final var y = randomizer.nextDouble(MIN_POS_VALUE, MAX_POS_VALUE);
@@ -1099,7 +1099,7 @@ class GNSSEstimationTest {
     }
 
     @Test
-    void testClone() throws CloneNotSupportedException {
+    void clone_whenInstanceHasValues_returnsEqualInstance() throws CloneNotSupportedException {
         final var randomizer = new UniformRandomizer();
         final var x = randomizer.nextDouble(MIN_POS_VALUE, MAX_POS_VALUE);
         final var y = randomizer.nextDouble(MIN_POS_VALUE, MAX_POS_VALUE);
@@ -1120,7 +1120,7 @@ class GNSSEstimationTest {
     }
 
     @Test
-    void testSerializeDeserialize() throws IOException, ClassNotFoundException {
+    void equals_whenSerializedAndDeserialized_returnsTrueForCopy() throws IOException, ClassNotFoundException {
         final var randomizer = new UniformRandomizer();
         final var x = randomizer.nextDouble(MIN_POS_VALUE, MAX_POS_VALUE);
         final var y = randomizer.nextDouble(MIN_POS_VALUE, MAX_POS_VALUE);

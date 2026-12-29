@@ -122,6 +122,15 @@ public class ECEFPosition implements Serializable, Cloneable {
     }
 
     /**
+     * Sets cartesian x coordinate of body position resolved along ECEF-frame axes.
+     *
+     * @param x cartesian x coordinate of body position to be set.
+     */
+    public void setX(final Distance x) {
+        this.x = convertDistance(x);
+    }
+
+    /**
      * Gets cartesian y coordinate of body position expressed in meters (m) with respect
      * ECEF frame, resolved along ECEF axes.
      *
@@ -139,6 +148,15 @@ public class ECEFPosition implements Serializable, Cloneable {
      */
     public void setY(final double y) {
         this.y = y;
+    }
+
+    /**
+     * Sets cartesian y coordinate of body position resolved along ECEF-frame axes.
+     *
+     * @param y cartesian y coordinate of body position to be set.
+     */
+    public void setY(final Distance y) {
+        this.y = convertDistance(y);
     }
 
     /**
@@ -162,6 +180,15 @@ public class ECEFPosition implements Serializable, Cloneable {
     }
 
     /**
+     * Sets cartesian z coordinate of body position resolved along ECEF-frame axes.
+     *
+     * @param z cartesian z coordinate of body position to be set.
+     */
+    public void setZ(final Distance z) {
+        this.z = convertDistance(z);
+    }
+
+    /**
      * Sets cartesian coordinates of body position expressed in meters (m) and resolved
      * along ECEF-frame axes.
      *
@@ -173,6 +200,19 @@ public class ECEFPosition implements Serializable, Cloneable {
         this.x = x;
         this.y = y;
         this.z = z;
+    }
+
+    /**
+     * Sets cartesian coordinates of body position and resolved along ECEF-frame axes.
+     *
+     * @param x cartesian x coordinate of body position.
+     * @param y cartesian y coordinate of body position.
+     * @param z cartesian z coordinate of body position.
+     */
+    public void setCoordinates(final Distance x, final Distance y, final Distance z) {
+        setX(x);
+        setY(y);
+        setZ(z);
     }
 
     /**
@@ -225,15 +265,6 @@ public class ECEFPosition implements Serializable, Cloneable {
     }
 
     /**
-     * Sets cartesian x coordinate of body position resolved along ECEF-frame axes.
-     *
-     * @param x cartesian x coordinate of body position to be set.
-     */
-    public void setX(final Distance x) {
-        this.x = convertDistance(x);
-    }
-
-    /**
      * Gets cartesian y coordinate of body position resolved along ECEF-frame axes.
      *
      * @param result instance where cartesian y coordinate of body position will be
@@ -254,15 +285,6 @@ public class ECEFPosition implements Serializable, Cloneable {
     }
 
     /**
-     * Sets cartesian y coordinate of body position resolved along ECEF-frame axes.
-     *
-     * @param y cartesian y coordinate of body position to be set.
-     */
-    public void setY(final Distance y) {
-        this.y = convertDistance(y);
-    }
-
-    /**
      * Gets cartesian z coordinate of body position resolved along ECEF-frame axes.
      *
      * @param result instance where cartesian z coordinate of body position will be
@@ -280,28 +302,6 @@ public class ECEFPosition implements Serializable, Cloneable {
      */
     public Distance getDistanceZ() {
         return new Distance(z, DistanceUnit.METER);
-    }
-
-    /**
-     * Sets cartesian z coordinate of body position resolved along ECEF-frame axes.
-     *
-     * @param z cartesian z coordinate of body position to be set.
-     */
-    public void setZ(final Distance z) {
-        this.z = convertDistance(z);
-    }
-
-    /**
-     * Sets cartesian coordinates of body position and resolved along ECEF-frame axes.
-     *
-     * @param x cartesian x coordinate of body position.
-     * @param y cartesian y coordinate of body position.
-     * @param z cartesian z coordinate of body position.
-     */
-    public void setCoordinates(final Distance x, final Distance y, final Distance z) {
-        setX(x);
-        setY(y);
-        setZ(z);
     }
 
     /**
@@ -440,14 +440,14 @@ public class ECEFPosition implements Serializable, Cloneable {
      * @return true if both objects are considered to be equal, false otherwise.
      */
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(final Object o) {
         if (this == o) {
             return true;
         }
         if (o == null || getClass() != o.getClass()) {
             return false;
         }
-        final ECEFPosition other = (ECEFPosition) o;
+        final var other = (ECEFPosition) o;
         return equals(other);
     }
 

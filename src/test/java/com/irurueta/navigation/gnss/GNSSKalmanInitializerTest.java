@@ -27,7 +27,7 @@ class GNSSKalmanInitializerTest {
     private static final double MAX_VALUE = 1e-3;
 
     @Test
-    void testInitialize() {
+    void initialize_whenEstimationAndConfigGiven_returnsStateWithDiagonalCovariance() {
         final var randomizer = new UniformRandomizer();
         final var x = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
         final var y = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);

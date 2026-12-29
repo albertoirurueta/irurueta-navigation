@@ -58,7 +58,7 @@ class CoordinateTransformationTest {
     private static final double ABSOLUTE_ERROR = 1e-6;
 
     @Test
-    void testConstants() {
+    void constants_whenAccessed_haveExpectedValues() {
         assertEquals(3, CoordinateTransformation.ROWS);
         assertEquals(3, CoordinateTransformation.COLS);
         assertEquals(1e-11, CoordinateTransformation.DEFAULT_THRESHOLD, 0.0);
@@ -66,7 +66,8 @@ class CoordinateTransformationTest {
     }
 
     @Test
-    void testConstructor() throws WrongSizeException, InvalidRotationMatrixException {
+    void constructor_whenValidOrInvalidArguments_initializesValuesOrThrows()
+            throws WrongSizeException, InvalidRotationMatrixException {
 
         // test constructor with source and destination
         var c = new CoordinateTransformation(FrameType.LOCAL_NAVIGATION_FRAME,
@@ -202,7 +203,7 @@ class CoordinateTransformationTest {
     }
 
     @Test
-    void testGetMatrix() throws InvalidRotationMatrixException, WrongSizeException {
+    void getMatrix_whenMatrixWasSet_returnsCopyOfMatrix() throws InvalidRotationMatrixException, WrongSizeException {
 
         final var randomizer = new UniformRandomizer();
         final var roll = Math.toRadians(randomizer.nextDouble(MIN_ANGLE_DEGREES, MAX_ANGLE_DEGREES));
@@ -214,9 +215,9 @@ class CoordinateTransformationTest {
         final var c = new CoordinateTransformation(m, FrameType.LOCAL_NAVIGATION_FRAME,
                 FrameType.EARTH_CENTERED_EARTH_FIXED_FRAME);
 
-        var m2 = c.getMatrix();
+        final var m2 = c.getMatrix();
 
-        var m3 = new Matrix(1, 1);
+        final var m3 = new Matrix(1, 1);
         c.getMatrix(m3);
 
         assertEquals(m, m2);
@@ -227,7 +228,8 @@ class CoordinateTransformationTest {
     }
 
     @Test
-    void testSetMatrixWithThreshold() throws WrongSizeException, InvalidRotationMatrixException {
+    void setMatrix_whenThresholdProvided_storesCopyOrThrowsForInvalidInput()
+            throws WrongSizeException, InvalidRotationMatrixException {
 
         final var randomizer = new UniformRandomizer();
         final var roll = Math.toRadians(randomizer.nextDouble(MIN_ANGLE_DEGREES, MAX_ANGLE_DEGREES));
@@ -263,7 +265,8 @@ class CoordinateTransformationTest {
     }
 
     @Test
-    void testSetMatrixWithoutThreshold() throws WrongSizeException, InvalidRotationMatrixException {
+    void setMatrix_whenNoThresholdProvided_storesCopyOrThrowsForInvalidMatrix()
+            throws WrongSizeException, InvalidRotationMatrixException {
 
         final var randomizer = new UniformRandomizer();
         final var roll = Math.toRadians(randomizer.nextDouble(MIN_ANGLE_DEGREES, MAX_ANGLE_DEGREES));
@@ -293,7 +296,7 @@ class CoordinateTransformationTest {
     }
 
     @Test
-    void testIsValidMatrixWithThreshold() throws WrongSizeException {
+    void isValidMatrix_whenThresholdProvided_detectsInvalidMatrices() throws WrongSizeException {
 
         final var randomizer = new UniformRandomizer();
         final var roll = Math.toRadians(randomizer.nextDouble(MIN_ANGLE_DEGREES, MAX_ANGLE_DEGREES));
@@ -318,7 +321,7 @@ class CoordinateTransformationTest {
     }
 
     @Test
-    void testIsValidMatrixWithoutThreshold() throws WrongSizeException {
+    void isValidMatrix_whenNoThresholdProvided_detectsInvalidMatrices() throws WrongSizeException {
 
         final var randomizer = new UniformRandomizer();
         final var roll = Math.toRadians(randomizer.nextDouble(MIN_ANGLE_DEGREES, MAX_ANGLE_DEGREES));
@@ -340,7 +343,7 @@ class CoordinateTransformationTest {
     }
 
     @Test
-    void testGetSetEulerAngles() {
+    void setEulerAngles_whenRadians_getEulerAnglesReturnSameValues() {
         final var randomizer = new UniformRandomizer();
         final var roll1 = Math.toRadians(randomizer.nextDouble(MIN_ANGLE_DEGREES, MAX_ANGLE_DEGREES));
         final var pitch1 = Math.toRadians(randomizer.nextDouble(MIN_ANGLE_DEGREES, MAX_ANGLE_DEGREES));
@@ -361,7 +364,7 @@ class CoordinateTransformationTest {
     }
 
     @Test
-    void testGetSetEulerAnglesMeasurements() {
+    void setEulerAngles_whenAngleMeasurements_getEulerAngleMeasurementsReturnSameValues() {
         final var randomizer = new UniformRandomizer();
         final var roll = Math.toRadians(randomizer.nextDouble(MIN_ANGLE_DEGREES, MAX_ANGLE_DEGREES));
         final var pitch = Math.toRadians(randomizer.nextDouble(MIN_ANGLE_DEGREES, MAX_ANGLE_DEGREES));
@@ -399,7 +402,7 @@ class CoordinateTransformationTest {
     }
 
     @Test
-    void testGetSetSourceType() {
+    void setSourceType_whenValidOrNull_updatesValueOrThrows() {
 
         final var c = new CoordinateTransformation(FrameType.LOCAL_NAVIGATION_FRAME,
                 FrameType.EARTH_CENTERED_EARTH_FIXED_FRAME);
@@ -418,7 +421,7 @@ class CoordinateTransformationTest {
     }
 
     @Test
-    void testGetSetDestinationType() {
+    void setDestinationType_whenValidOrNull_updatesValueOrThrows() {
 
         final var c = new CoordinateTransformation(FrameType.LOCAL_NAVIGATION_FRAME,
                 FrameType.EARTH_CENTERED_EARTH_FIXED_FRAME);
@@ -437,7 +440,7 @@ class CoordinateTransformationTest {
     }
 
     @Test
-    void testAsRotation() throws InvalidRotationMatrixException {
+    void asRotation_whenMatrixWasSet_returnsEquivalentRotation() throws InvalidRotationMatrixException {
 
         final var randomizer = new UniformRandomizer();
         final var roll = Math.toRadians(randomizer.nextDouble(MIN_ANGLE_DEGREES, MAX_ANGLE_DEGREES));
@@ -458,7 +461,7 @@ class CoordinateTransformationTest {
     }
 
     @Test
-    void testFromRotation() throws InvalidRotationMatrixException {
+    void fromRotation_whenRotationProvided_setsEquivalentMatrix() throws InvalidRotationMatrixException {
         final var randomizer = new UniformRandomizer();
         final var roll = Math.toRadians(randomizer.nextDouble(MIN_ANGLE_DEGREES, MAX_ANGLE_DEGREES));
         final var pitch = Math.toRadians(randomizer.nextDouble(MIN_ANGLE_DEGREES, MAX_ANGLE_DEGREES));
@@ -474,7 +477,7 @@ class CoordinateTransformationTest {
     }
 
     @Test
-    void testCopyTo() throws InvalidRotationMatrixException {
+    void copyTo_whenOutputProvided_copiesAllValues() throws InvalidRotationMatrixException {
 
         final var randomizer = new UniformRandomizer();
         final var roll = Math.toRadians(randomizer.nextDouble(MIN_ANGLE_DEGREES, MAX_ANGLE_DEGREES));
@@ -497,7 +500,7 @@ class CoordinateTransformationTest {
     }
 
     @Test
-    void testCopyFrom() throws InvalidRotationMatrixException {
+    void copyFrom_whenInputProvided_copiesAllValues() throws InvalidRotationMatrixException {
 
         final var randomizer = new UniformRandomizer();
         final var roll = Math.toRadians(randomizer.nextDouble(MIN_ANGLE_DEGREES, MAX_ANGLE_DEGREES));
@@ -520,7 +523,7 @@ class CoordinateTransformationTest {
     }
 
     @Test
-    void testHashCode() throws InvalidRotationMatrixException {
+    void hashCode_whenInstancesAreEqualOrDifferent_matchesEquality() throws InvalidRotationMatrixException {
 
         final var randomizer = new UniformRandomizer();
         final var roll = Math.toRadians(randomizer.nextDouble(MIN_ANGLE_DEGREES, MAX_ANGLE_DEGREES));
@@ -542,7 +545,7 @@ class CoordinateTransformationTest {
     }
 
     @Test
-    void testEquals() throws InvalidRotationMatrixException {
+    void equals_whenSameEqualDifferentOrNull_returnsExpectedResult() throws InvalidRotationMatrixException {
 
         final var randomizer = new UniformRandomizer();
         final var roll = Math.toRadians(randomizer.nextDouble(MIN_ANGLE_DEGREES, MAX_ANGLE_DEGREES));
@@ -573,7 +576,7 @@ class CoordinateTransformationTest {
     }
 
     @Test
-    void testEqualsWithThreshold() throws InvalidRotationMatrixException {
+    void equals_whenThresholdProvided_returnsTrueOnlyForMatchingValues() throws InvalidRotationMatrixException {
 
         final var randomizer = new UniformRandomizer();
         final var roll = Math.toRadians(randomizer.nextDouble(MIN_ANGLE_DEGREES, MAX_ANGLE_DEGREES));
@@ -597,7 +600,8 @@ class CoordinateTransformationTest {
     }
 
     @Test
-    void testInverse() throws InvalidRotationMatrixException, WrongSizeException, RankDeficientMatrixException,
+    void inverse_whenOutputProvidedOrInPlace_computesInverseTransformation()
+            throws InvalidRotationMatrixException, WrongSizeException, RankDeficientMatrixException,
             DecomposerException {
 
         final var randomizer = new UniformRandomizer();
@@ -633,7 +637,8 @@ class CoordinateTransformationTest {
     }
 
     @Test
-    void testInverseAndReturnNew() throws InvalidRotationMatrixException, WrongSizeException,
+    void inverseAndReturnNew_whenMatrixIsRotation_returnsInverseTransformation()
+            throws InvalidRotationMatrixException, WrongSizeException,
             RankDeficientMatrixException, DecomposerException {
 
         final var randomizer = new UniformRandomizer();
@@ -657,7 +662,7 @@ class CoordinateTransformationTest {
     }
 
     @Test
-    void testEcefToNedMatrix() throws WrongSizeException {
+    void ecefToNedMatrix_whenRadiansOrAngles_computesExpectedMatrix() throws WrongSizeException {
         final var cosLat = Math.cos(Math.toRadians(LATITUDE_DEGREES));
         final var sinLat = Math.sin(Math.toRadians(LATITUDE_DEGREES));
         final var cosLong = Math.cos(Math.toRadians(LONGITUDE_DEGREES));
@@ -701,7 +706,7 @@ class CoordinateTransformationTest {
     }
 
     @Test
-    void testEcefToNedCoordinateTransformationMatrix() {
+    void ecefToNedCoordinateTransformationMatrix_whenRadiansOrAngles_returnsEcefToNed() {
 
         final var c1 = new CoordinateTransformation(FrameType.BODY_FRAME, FrameType.BODY_FRAME);
         CoordinateTransformation.ecefToNedCoordinateTransformationMatrix(Math.toRadians(LATITUDE_DEGREES),
@@ -737,7 +742,7 @@ class CoordinateTransformationTest {
     }
 
     @Test
-    void testNedToEcefMatrix() throws WrongSizeException {
+    void nedToEcefMatrix_whenRadiansOrAngles_computesTransposedEcefToNedMatrix() throws WrongSizeException {
         final var cen = CoordinateTransformation.ecefToNedMatrix(
                 Math.toRadians(LATITUDE_DEGREES), Math.toRadians(LONGITUDE_DEGREES));
         final var cne = cen.transposeAndReturnNew();
@@ -767,7 +772,7 @@ class CoordinateTransformationTest {
     }
 
     @Test
-    void testNedToEcefCoordinateTransformationMatrix() {
+    void nedToEcefCoordinateTransformationMatrix_whenRadiansOrAngles_returnsNedToEcef() {
         final var c1 = new CoordinateTransformation(FrameType.BODY_FRAME, FrameType.BODY_FRAME);
         CoordinateTransformation.nedToEcefCoordinateTransformationMatrix(
                 Math.toRadians(LATITUDE_DEGREES), Math.toRadians(LONGITUDE_DEGREES), c1);
@@ -802,7 +807,7 @@ class CoordinateTransformationTest {
     }
 
     @Test
-    void testEcefToEciMatrixFromTimeInterval() throws WrongSizeException {
+    void ecefToEciMatrixFromTimeInterval_whenTimeOrSeconds_computesExpectedMatrix() throws WrongSizeException {
         final var timeInterval = new Time(TIME_INTERVAL_SECONDS, TimeUnit.SECOND);
         final var cei1 = new Matrix(3, 3);
         CoordinateTransformation.ecefToEciMatrixFromTimeInterval(timeInterval, cei1);
@@ -829,7 +834,7 @@ class CoordinateTransformationTest {
     }
 
     @Test
-    void testEcefToEciMatrixFromAngle() throws WrongSizeException {
+    void ecefToEciMatrixFromAngle_whenAngleOrRadians_computesExpectedMatrix() throws WrongSizeException {
         final var alpha = CoordinateTransformation.EARTH_ROTATION_RATE * TIME_INTERVAL_SECONDS;
         final var angle = new Angle(alpha, AngleUnit.RADIANS);
         final var cei1 = new Matrix(3, 3);
@@ -860,7 +865,7 @@ class CoordinateTransformationTest {
     }
 
     @Test
-    void testEcefToEciCoordinateTransformationMatrixFromTimeInterval() {
+    void ecefToEciCoordinateTransformationMatrixFromTimeInterval_whenTimeOrSeconds_returnsEcefToEci() {
         final var timeInterval = new Time(TIME_INTERVAL_SECONDS, TimeUnit.SECOND);
         final var c1 = new CoordinateTransformation(FrameType.BODY_FRAME, FrameType.BODY_FRAME);
         CoordinateTransformation.ecefToEciCoordinateTransformationMatrixFromTimeInterval(timeInterval, c1);
@@ -890,7 +895,7 @@ class CoordinateTransformationTest {
     }
 
     @Test
-    void testEcefToEciCoordinateTransformationMatrixFromAngle() {
+    void ecefToEciCoordinateTransformationMatrixFromAngle_whenAngleOrRadians_returnsEcefToEci() {
         final var alpha = CoordinateTransformation.EARTH_ROTATION_RATE * TIME_INTERVAL_SECONDS;
         final var angle = new Angle(alpha, AngleUnit.RADIANS);
 
@@ -921,7 +926,8 @@ class CoordinateTransformationTest {
     }
 
     @Test
-    void testEciToEcefMatrixFromTimeInterval() throws WrongSizeException, RankDeficientMatrixException,
+    void eciToEcefMatrixFromTimeInterval_whenTimeOrSeconds_computesInverseOfEcefToEci()
+            throws WrongSizeException, RankDeficientMatrixException,
             DecomposerException {
 
         final var timeInterval = new Time(TIME_INTERVAL_SECONDS, TimeUnit.SECOND);
@@ -946,7 +952,7 @@ class CoordinateTransformationTest {
     }
 
     @Test
-    void testEciToEcefMatrixFromAngle() throws WrongSizeException {
+    void eciToEcefMatrixFromAngle_whenAngleOrRadians_computesExpectedMatrix() throws WrongSizeException {
         final var alpha = CoordinateTransformation.EARTH_ROTATION_RATE * TIME_INTERVAL_SECONDS;
         final var angle = new Angle(alpha, AngleUnit.RADIANS);
         final var cie1 = new Matrix(3, 3);
@@ -970,7 +976,7 @@ class CoordinateTransformationTest {
     }
 
     @Test
-    void testEciToEcefCoordinateTransformationMatrixFromTimeInterval() {
+    void eciToEcefCoordinateTransformationMatrixFromTimeInterval_whenTimeOrSeconds_returnsEciToEcef() {
         final var timeInterval = new Time(TIME_INTERVAL_SECONDS, TimeUnit.SECOND);
         final var c1 = new CoordinateTransformation(FrameType.BODY_FRAME, FrameType.BODY_FRAME);
         CoordinateTransformation.eciToEcefCoordinateTransformationMatrixFromTimeInterval(timeInterval, c1);
@@ -1000,7 +1006,7 @@ class CoordinateTransformationTest {
     }
 
     @Test
-    void testEciToEcefCoordinateTransformationMatrixFromAngle() {
+    void eciToEcefCoordinateTransformationMatrixFromAngle_whenAngleOrRadians_returnsEciToEcef() {
         final var alpha = CoordinateTransformation.EARTH_ROTATION_RATE * TIME_INTERVAL_SECONDS;
         final var angle = new Angle(alpha, AngleUnit.RADIANS);
 
@@ -1031,7 +1037,7 @@ class CoordinateTransformationTest {
     }
 
     @Test
-    void testClone() throws InvalidRotationMatrixException, CloneNotSupportedException {
+    void clone_whenInvoked_returnsEqualInstance() throws InvalidRotationMatrixException, CloneNotSupportedException {
         final var randomizer = new UniformRandomizer();
         final var roll = Math.toRadians(randomizer.nextDouble(MIN_ANGLE_DEGREES, MAX_ANGLE_DEGREES));
         final var pitch = Math.toRadians(randomizer.nextDouble(MIN_ANGLE_DEGREES, MAX_ANGLE_DEGREES));
@@ -1049,7 +1055,8 @@ class CoordinateTransformationTest {
     }
 
     @Test
-    void testSerializeAndDeserialize() throws InvalidRotationMatrixException, IOException, ClassNotFoundException {
+    void equals_whenSerializedAndDeserialized_returnsTrueForCopy()
+            throws InvalidRotationMatrixException, IOException, ClassNotFoundException {
         final var randomizer = new UniformRandomizer();
         final var roll = Math.toRadians(randomizer.nextDouble(MIN_ANGLE_DEGREES, MAX_ANGLE_DEGREES));
         final var pitch = Math.toRadians(randomizer.nextDouble(MIN_ANGLE_DEGREES, MAX_ANGLE_DEGREES));

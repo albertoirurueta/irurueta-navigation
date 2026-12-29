@@ -22,7 +22,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class InvalidSourceAndDestinationFrameTypeExceptionTest {
 
     @Test
-    void testConstructor() {
+    void constructor_whenMessageOrCauseProvided_exposesThem() {
         var ex = new InvalidSourceAndDestinationFrameTypeException();
         assertNotNull(ex);
 

@@ -367,6 +367,22 @@ public class GeodesicLine {
         lineInit(g, lat1, lon1, azimuth, pSalp1, pCalp1, caps);
     }
 
+    /**
+     * Constructor for a geodesic line whose azimuth at point 1 is also given by its sine and cosine, and which
+     * sets point 3 in terms of either distance or arc length.
+     *
+     * @param g       a {@link Geodesic} object used to compute the necessary information about the GeodesicLine.
+     * @param lat1    latitude of point 1 (degrees).
+     * @param lon1    longitude of point 1 (degrees).
+     * @param azi1    azimuth at point 1 (degrees).
+     * @param salp1   sine of the azimuth at point 1.
+     * @param calp1   cosine of the azimuth at point 1.
+     * @param caps    bitor'ed combination of {@link GeodesicMask} values specifying the capabilities the
+     *                GeodesicLine object should possess.
+     * @param arcmode boolean flag determining the meaning of the <i>s13A13</i>.
+     * @param s13A13  if <i>arcmode</i> is false, this is the distance between point 1 and point 3 (meters);
+     *                otherwise it is the arc length between point 1 and point 3 (degrees).
+     */
     protected GeodesicLine(
             final Geodesic g, final double lat1, final double lon1, final double azi1,
             final double salp1, final double calp1, final int caps, final boolean arcmode, final double s13A13) {
@@ -408,39 +424,6 @@ public class GeodesicLine {
      */
     public GeodesicData position(final double s12, final int outmask) {
         return position(false, s12, outmask);
-    }
-
-    /**
-     * Compute the position of point 2 which is an arc length <i>a12</i> (degrees) from point 1.
-     * The values of <i>lon2</i> and <i>azi2</i> returned are in the range [&minus;180&deg;, 180&deg;].
-     * The GeodesicLine object <i>must</i> have been constructed with <i>caps</i> |=
-     * {@link GeodesicMask#DISTANCE_IN}; otherwise no parameters are set.
-     *
-     * @param a12 arc length from point 1 to point 2 (degrees); it can be negative.
-     * @return a {@link GeodesicData} object with the following fields: <i>lat1</i>, <i>lon1</i>,
-     * <i>azi1</i>, <i>lat2</i>, <i>lon2</i>, <i>azi2</i>, <i>s12</i>, <i>a12</i>. Some of these
-     * results may be missing if the GeodesicLine did not include the relevant capability.
-     */
-    public GeodesicData arcPosition(final double a12) {
-        return position(true, a12, GeodesicMask.STANDARD);
-    }
-
-    /**
-     * Compute the position of point 2 which is an arc length <i>a12</i> (degrees) from point 1 and
-     * with a subset of th geodesic results returned.
-     * Requesting a value which the GeodesicLine object is not capable of computing is not an error
-     * (no parameters will be set). The value of <i>lon2</i> returned is in the range
-     * [&minus;180&deg;, 180&deg;], unless the <i>outmask</i> includes the
-     * {@link GeodesicMask#LONG_UNROLL} flags.
-     *
-     * @param a12     arc length from point 1 to point 2 (degrees); it can be negative.
-     * @param outmask a bitor'ed combination of {@link GeodesicMask} values specifying which results
-     *                should be returned.
-     * @return a {@link GeodesicData} object giving <i>lat1</i>, <i>lon2</i>, <i>azi2</i>, and
-     * <i>a12</i>.
-     */
-    public GeodesicData arcPosition(final double a12, final int outmask) {
-        return position(true, a12, outmask);
     }
 
     /**
@@ -673,6 +656,39 @@ public class GeodesicLine {
     }
 
     /**
+     * Compute the position of point 2 which is an arc length <i>a12</i> (degrees) from point 1.
+     * The values of <i>lon2</i> and <i>azi2</i> returned are in the range [&minus;180&deg;, 180&deg;].
+     * The GeodesicLine object <i>must</i> have been constructed with <i>caps</i> |=
+     * {@link GeodesicMask#DISTANCE_IN}; otherwise no parameters are set.
+     *
+     * @param a12 arc length from point 1 to point 2 (degrees); it can be negative.
+     * @return a {@link GeodesicData} object with the following fields: <i>lat1</i>, <i>lon1</i>,
+     * <i>azi1</i>, <i>lat2</i>, <i>lon2</i>, <i>azi2</i>, <i>s12</i>, <i>a12</i>. Some of these
+     * results may be missing if the GeodesicLine did not include the relevant capability.
+     */
+    public GeodesicData arcPosition(final double a12) {
+        return position(true, a12, GeodesicMask.STANDARD);
+    }
+
+    /**
+     * Compute the position of point 2 which is an arc length <i>a12</i> (degrees) from point 1 and
+     * with a subset of th geodesic results returned.
+     * Requesting a value which the GeodesicLine object is not capable of computing is not an error
+     * (no parameters will be set). The value of <i>lon2</i> returned is in the range
+     * [&minus;180&deg;, 180&deg;], unless the <i>outmask</i> includes the
+     * {@link GeodesicMask#LONG_UNROLL} flags.
+     *
+     * @param a12     arc length from point 1 to point 2 (degrees); it can be negative.
+     * @param outmask a bitor'ed combination of {@link GeodesicMask} values specifying which results
+     *                should be returned.
+     * @return a {@link GeodesicData} object giving <i>lat1</i>, <i>lon2</i>, <i>azi2</i>, and
+     * <i>a12</i>.
+     */
+    public GeodesicData arcPosition(final double a12, final int outmask) {
+        return position(true, a12, outmask);
+    }
+
+    /**
      * Specify position of point 3 in terms of distance.
      * This is only useful if the GeodesicLine object has been constructed with <i>caps</i> |=
      * {@link GeodesicMask#DISTANCE_IN}.
@@ -857,12 +873,26 @@ public class GeodesicLine {
     }
 
     /**
+     * Indicates whether this object has been initialized.
+     *
      * @return true if the object has been initialized.
      */
     private boolean init() {
         return caps != 0;
     }
 
+    /**
+     * Initializes this geodesic line.
+     *
+     * @param g     a {@link Geodesic} object used to compute the necessary information about the GeodesicLine.
+     * @param lat1  latitude of point 1 (degrees).
+     * @param lon1  longitude of point 1 (degrees).
+     * @param azi1  azimuth at point 1 (degrees).
+     * @param salp1 sine of the azimuth at point 1.
+     * @param calp1 cosine of the azimuth at point 1.
+     * @param caps  bitor'ed combination of {@link GeodesicMask} values specifying the capabilities the
+     *              GeodesicLine object should possess.
+     */
     private void lineInit(
             final Geodesic g, final double lat1, final double lon1, final double azi1, final double salp1,
             final double calp1, final int caps) {

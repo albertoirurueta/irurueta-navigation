@@ -46,6 +46,20 @@ final class LaterationConversions {
     }
 
     /**
+     * Gets the centers of provided spheres.
+     *
+     * @param spheres spheres to get centers from.
+     * @return centers of provided spheres.
+     */
+    static Point3D[] centers(final Sphere[] spheres) {
+        final var result = new Point3D[spheres.length];
+        for (var i = 0; i < spheres.length; i++) {
+            result[i] = spheres[i].getCenter();
+        }
+        return result;
+    }
+
+    /**
      * Gets the radii of provided circles.
      *
      * @param circles circles to get radii from.
@@ -55,6 +69,20 @@ final class LaterationConversions {
         final var result = new double[circles.length];
         for (var i = 0; i < circles.length; i++) {
             result[i] = circles[i].getRadius();
+        }
+        return result;
+    }
+
+    /**
+     * Gets the radii of provided spheres.
+     *
+     * @param spheres spheres to get radii from.
+     * @return radii of provided spheres.
+     */
+    static double[] radii(final Sphere[] spheres) {
+        final var result = new double[spheres.length];
+        for (var i = 0; i < spheres.length; i++) {
+            result[i] = spheres[i].getRadius();
         }
         return result;
     }
@@ -70,34 +98,6 @@ final class LaterationConversions {
         final var result = new Circle[positions.length];
         for (var i = 0; i < positions.length; i++) {
             result[i] = new Circle(positions[i], distances[i]);
-        }
-        return result;
-    }
-
-    /**
-     * Gets the centers of provided spheres.
-     *
-     * @param spheres spheres to get centers from.
-     * @return centers of provided spheres.
-     */
-    static Point3D[] centers(final Sphere[] spheres) {
-        final var result = new Point3D[spheres.length];
-        for (var i = 0; i < spheres.length; i++) {
-            result[i] = spheres[i].getCenter();
-        }
-        return result;
-    }
-
-    /**
-     * Gets the radii of provided spheres.
-     *
-     * @param spheres spheres to get radii from.
-     * @return radii of provided spheres.
-     */
-    static double[] radii(final Sphere[] spheres) {
-        final var result = new double[spheres.length];
-        for (var i = 0; i < spheres.length; i++) {
-            result[i] = spheres[i].getRadius();
         }
         return result;
     }

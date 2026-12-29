@@ -63,12 +63,12 @@ class GNSSConfigTest {
     private static final double THRESHOLD = 1e-6;
 
     @Test
-    void testConstants() {
+    void constants_whenMinSatellitesRead_equalsExpectedValue() {
         assertEquals(GNSSConfig.MIN_SATELLITES, MIN_SATELLITES);
     }
 
     @Test
-    void testConstructor() {
+    void constructor_whenValidOrInvalidArguments_initializesValuesOrThrows() {
         // test empty constructor
         var config = new GNSSConfig();
 
@@ -592,7 +592,7 @@ class GNSSConfigTest {
     }
 
     @Test
-    void testGetSetEpochInterval() {
+    void setEpochInterval_whenValidOrNegative_storesValueOrThrows() {
         final var config = new GNSSConfig();
 
         // check default value
@@ -612,7 +612,7 @@ class GNSSConfigTest {
     }
 
     @Test
-    void testGetSetEpochIntervalTime() {
+    void setEpochIntervalTime_whenValidOrNegative_storesValueOrThrows() {
         final var config = new GNSSConfig();
 
         // check default value
@@ -640,7 +640,7 @@ class GNSSConfigTest {
     }
 
     @Test
-    void testGetSetInitialEstimatedEcefPositionX() {
+    void setInitialEstimatedEcefPositionX_whenValid_getInitialEstimatedEcefPositionXReturnsSameValue() {
         final var config = new GNSSConfig();
 
         // check default value
@@ -656,7 +656,7 @@ class GNSSConfigTest {
     }
 
     @Test
-    void testGetSetInitialEstimatedEcefPositionXDistance() {
+    void setInitialEstimatedEcefPositionXDistance_whenValid_getInitialEstimatedEcefPositionXDistanceReturnsSameValue() {
         final var config = new GNSSConfig();
 
         // check default value
@@ -681,7 +681,7 @@ class GNSSConfigTest {
     }
 
     @Test
-    void testGetSetInitialEstimatedEcefPositionY() {
+    void setInitialEstimatedEcefPositionY_whenValid_getInitialEstimatedEcefPositionYReturnsSameValue() {
         final var config = new GNSSConfig();
 
         // check default value
@@ -697,7 +697,7 @@ class GNSSConfigTest {
     }
 
     @Test
-    void testGetSetInitialEstimatedEcefPositionYDistance() {
+    void setInitialEstimatedEcefPositionYDistance_whenValid_getInitialEstimatedEcefPositionYDistanceReturnsSameValue() {
         final var config = new GNSSConfig();
 
         // check default value
@@ -722,7 +722,7 @@ class GNSSConfigTest {
     }
 
     @Test
-    void testGetSetInitialEstimatedEcefPositionZ() {
+    void setInitialEstimatedEcefPositionZ_whenValid_getInitialEstimatedEcefPositionZReturnsSameValue() {
         final var config = new GNSSConfig();
 
         // check default value
@@ -738,7 +738,7 @@ class GNSSConfigTest {
     }
 
     @Test
-    void testGetSetInitialEstimatedEcefPositionZDistance() {
+    void setInitialEstimatedEcefPositionZDistance_whenValid_getInitialEstimatedEcefPositionZDistanceReturnsSameValue() {
         final var config = new GNSSConfig();
 
         // check default value
@@ -763,7 +763,7 @@ class GNSSConfigTest {
     }
 
     @Test
-    void testGetSetInitialEstimatedEcefPosition() {
+    void setInitialEstimatedEcefPosition_whenValid_getInitialEstimatedEcefPositionReturnsSameValue() {
         final var config = new GNSSConfig();
 
         // check default value
@@ -791,7 +791,7 @@ class GNSSConfigTest {
     }
 
     @Test
-    void testGetSetInitialEstimatedPosition() {
+    void setInitialEstimatedPosition_whenValid_getInitialEstimatedPositionReturnsSameValue() {
         final var config = new GNSSConfig();
 
         // check default value
@@ -817,7 +817,7 @@ class GNSSConfigTest {
     }
 
     @Test
-    void testGetSetNumberOfSatellites() {
+    void setNumberOfSatellites_whenValidOrTooFew_storesValueOrThrows() {
         final var config = new GNSSConfig();
 
         // check default value
@@ -837,7 +837,7 @@ class GNSSConfigTest {
     }
 
     @Test
-    void testGetSetOrbitalRadiusOfSatellites() {
+    void setOrbitalRadiusOfSatellites_whenValidOrNegative_storesValueOrThrows() {
         final var config = new GNSSConfig();
 
         // check default value
@@ -857,7 +857,7 @@ class GNSSConfigTest {
     }
 
     @Test
-    void testGetSetOrbitalRadiusOfSatellitesDistance() {
+    void setOrbitalRadiusOfSatellitesDistance_whenValidOrNegative_storesValueOrThrows() {
         final var config = new GNSSConfig();
 
         // check default value
@@ -887,7 +887,7 @@ class GNSSConfigTest {
     }
 
     @Test
-    void testGetSetSatellitesInclinationDegrees() {
+    void setSatellitesInclinationDegrees_whenValid_getSatellitesInclinationDegreesReturnsSameValue() {
         final var config = new GNSSConfig();
 
         // check default value
@@ -903,7 +903,7 @@ class GNSSConfigTest {
     }
 
     @Test
-    void testGetSetSatellitesInclinationAngle() {
+    void setSatellitesInclinationAngle_whenValid_getSatellitesInclinationAngleReturnsSameValue() {
         final var config = new GNSSConfig();
 
         // check default value
@@ -928,7 +928,7 @@ class GNSSConfigTest {
     }
 
     @Test
-    void testGetSetConstellationLongitudeOffsetDegrees() {
+    void setConstellationLongitudeOffsetDegrees_whenValid_getConstellationLongitudeOffsetDegreesReturnsSameValue() {
         final var config = new GNSSConfig();
 
         // check default value
@@ -944,7 +944,7 @@ class GNSSConfigTest {
     }
 
     @Test
-    void testGetSetConstellationLongitudeOffsetAngle() {
+    void setConstellationLongitudeOffsetAngle_whenValid_getConstellationLongitudeOffsetAngleReturnsSameValue() {
         final var config = new GNSSConfig();
 
         // check default value
@@ -969,7 +969,7 @@ class GNSSConfigTest {
     }
 
     @Test
-    void testGetSetConstellationTimingOffset() {
+    void setConstellationTimingOffset_whenValid_getConstellationTimingOffsetReturnsSameValue() {
         final var config = new GNSSConfig();
 
         // check default value
@@ -985,7 +985,7 @@ class GNSSConfigTest {
     }
 
     @Test
-    void testGetSetConstellationTimingOffsetTime() {
+    void setConstellationTimingOffsetTime_whenValid_getConstellationTimingOffsetTimeReturnsSameValue() {
         final var config = new GNSSConfig();
 
         // check default value
@@ -1011,7 +1011,7 @@ class GNSSConfigTest {
     }
 
     @Test
-    void testGetSetMaskAngleDegrees() {
+    void setMaskAngleDegrees_whenValid_getMaskAngleDegreesReturnsSameValue() {
         final var config = new GNSSConfig();
 
         // check default value
@@ -1027,7 +1027,7 @@ class GNSSConfigTest {
     }
 
     @Test
-    void testGetSetMaskAngle() {
+    void setMaskAngle_whenValid_getMaskAngleReturnsSameValue() {
         final var config = new GNSSConfig();
 
         // check default value
@@ -1052,7 +1052,7 @@ class GNSSConfigTest {
     }
 
     @Test
-    void testGetSetSISErrorSD() {
+    void setSISErrorSD_whenValidOrNegative_storesValueOrThrows() {
         final var config = new GNSSConfig();
 
         // check default value
@@ -1071,7 +1071,7 @@ class GNSSConfigTest {
     }
 
     @Test
-    void testGetSetSISErrorSDDistance() {
+    void setSISErrorSDDistance_whenValidOrNegative_storesValueOrThrows() {
         final var config = new GNSSConfig();
 
         // check default value
@@ -1100,7 +1100,7 @@ class GNSSConfigTest {
     }
 
     @Test
-    void testGetSetZenithIonosphereErrorSD() {
+    void setZenithIonosphereErrorSD_whenValidOrNegative_storesValueOrThrows() {
         final var config = new GNSSConfig();
 
         // check default value
@@ -1119,7 +1119,7 @@ class GNSSConfigTest {
     }
 
     @Test
-    void testGetSetZenithIonosphereErrorSDDistance() {
+    void setZenithIonosphereErrorSDDistance_whenValidOrNegative_storesValueOrThrows() {
         final var config = new GNSSConfig();
 
         // check default value
@@ -1148,7 +1148,7 @@ class GNSSConfigTest {
     }
 
     @Test
-    void testGetSetZenithTroposphereErrorSD() {
+    void setZenithTroposphereErrorSD_whenValidOrNegative_storesValueOrThrows() {
         final var config = new GNSSConfig();
 
         // check default value
@@ -1167,7 +1167,7 @@ class GNSSConfigTest {
     }
 
     @Test
-    void testGetSetZenithTroposphereErrorSDDistance() {
+    void setZenithTroposphereErrorSDDistance_whenValidOrNegative_storesValueOrThrows() {
         final var config = new GNSSConfig();
 
         // check default value
@@ -1196,7 +1196,7 @@ class GNSSConfigTest {
     }
 
     @Test
-    void testGetSetCodeTrackingErrorSD() {
+    void setCodeTrackingErrorSD_whenValidOrNegative_storesValueOrThrows() {
         final var config = new GNSSConfig();
 
         // check default value
@@ -1215,7 +1215,7 @@ class GNSSConfigTest {
     }
 
     @Test
-    void testGetSetCodeTrackingErrorSpeed() {
+    void setCodeTrackingErrorSDSpeed_whenValid_getCodeTrackingErrorSDSpeedReturnsSameValue() {
         final var config = new GNSSConfig();
 
         // check default value
@@ -1240,7 +1240,7 @@ class GNSSConfigTest {
     }
 
     @Test
-    void testGetSetRangeRateTrackingErrorSD() {
+    void setRangeRateTrackingErrorSD_whenValidOrNegative_storesValueOrThrows() {
         final var config = new GNSSConfig();
 
         // check default value
@@ -1259,7 +1259,7 @@ class GNSSConfigTest {
     }
 
     @Test
-    void testGetSetRangeRateTrackingErrorSDSpeed() {
+    void setRangeRateTrackingErrorSDSpeed_whenValidOrNegative_storesValueOrThrows() {
         final var config = new GNSSConfig();
 
         // check default value
@@ -1288,7 +1288,7 @@ class GNSSConfigTest {
     }
 
     @Test
-    void testGetSetInitialReceiverClockOffset() {
+    void setInitialReceiverClockOffset_whenValid_getInitialReceiverClockOffsetReturnsSameValue() {
         final var config = new GNSSConfig();
 
         // check default value
@@ -1304,7 +1304,7 @@ class GNSSConfigTest {
     }
 
     @Test
-    void testGetSetInitialReceiverClockOffsetDistance() {
+    void setInitialReceiverClockOffsetDistance_whenValid_getInitialReceiverClockOffsetDistanceReturnsSameValue() {
         final var config = new GNSSConfig();
 
         // check default value
@@ -1329,7 +1329,7 @@ class GNSSConfigTest {
     }
 
     @Test
-    void testGetSetInitialReceiverClockDrift() {
+    void setInitialReceiverClockDrift_whenValid_getInitialReceiverClockDriftReturnsSameValue() {
         final var config = new GNSSConfig();
 
         // check default value
@@ -1345,7 +1345,7 @@ class GNSSConfigTest {
     }
 
     @Test
-    void testGetSetInitialReceiverClockDriftSpeed() {
+    void setInitialReceiverClockDriftSpeed_whenValid_getInitialReceiverClockDriftSpeedReturnsSameValue() {
         final var config = new GNSSConfig();
 
         final var initialReceiverClockDrift1 = config.getInitialReceiverClockDriftSpeed();
@@ -1369,7 +1369,7 @@ class GNSSConfigTest {
     }
 
     @Test
-    void testSetValues1() {
+    void setValues_whenEcefCoordinatesAndRawValues_updatesValuesOrThrows() {
         final var config = new GNSSConfig();
 
         // check default values
@@ -1487,7 +1487,7 @@ class GNSSConfigTest {
     }
 
     @Test
-    void testSetValues2() {
+    void setValues_whenDistanceCoordinatesAndMeasurements_updatesValuesOrThrows() {
         final var config = new GNSSConfig();
 
         // check default values
@@ -1633,7 +1633,7 @@ class GNSSConfigTest {
     }
 
     @Test
-    void testSetValues3() {
+    void setValues_whenEcefPositionAndRawValues_updatesValuesOrThrows() {
         final var config = new GNSSConfig();
 
         // check default values
@@ -1745,7 +1745,7 @@ class GNSSConfigTest {
     }
 
     @Test
-    void testSetValues4() {
+    void setValues_whenEcefPositionAndMeasurements_updatesValuesOrThrows() {
         final var config = new GNSSConfig();
 
         // check default values
@@ -1877,7 +1877,7 @@ class GNSSConfigTest {
     }
 
     @Test
-    void testSetValues5() {
+    void setValues_whenPointPositionAndRawValues_updatesValuesOrThrows() {
         final var config = new GNSSConfig();
 
         // check default values
@@ -1990,7 +1990,7 @@ class GNSSConfigTest {
     }
 
     @Test
-    void testSetValues6() {
+    void setValues_whenPointPositionAndMeasurements_updatesValuesOrThrows() {
         final var config = new GNSSConfig();
 
         // check default values
@@ -2120,7 +2120,7 @@ class GNSSConfigTest {
     }
 
     @Test
-    void testCopyTo() {
+    void copyTo_whenDestinationIsEmpty_copiesAllValues() {
         final var randomizer = new UniformRandomizer();
         final var epochInterval = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
         final var initialEstimatedEcefPositionX = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
@@ -2170,7 +2170,7 @@ class GNSSConfigTest {
     }
 
     @Test
-    void testCopyFrom() {
+    void copyFrom_whenSourceHasValues_copiesAllValues() {
         final var randomizer = new UniformRandomizer();
         final var epochInterval = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
         final var initialEstimatedEcefPositionX = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
@@ -2219,7 +2219,7 @@ class GNSSConfigTest {
     }
 
     @Test
-    void testHashCode() {
+    void hashCode_whenEqualOrDifferentInstances_matchesOnlyForEqualOnes() {
         final var randomizer = new UniformRandomizer();
         final var epochInterval = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
         final var initialEstimatedEcefPositionX = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
@@ -2256,7 +2256,7 @@ class GNSSConfigTest {
     }
 
     @Test
-    void testEquals() {
+    void equals_whenSameEqualDifferentOrNullObject_returnsExpectedResult() {
         final var randomizer = new UniformRandomizer();
         final var epochInterval = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
         final var initialEstimatedEcefPositionX = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
@@ -2302,7 +2302,7 @@ class GNSSConfigTest {
     }
 
     @Test
-    void testEqualsWithThreshold() {
+    void equals_whenThresholdGiven_returnsTrueOnlyForSameOrEqualValues() {
         final var randomizer = new UniformRandomizer();
         final var epochInterval = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
         final var initialEstimatedEcefPositionX = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
@@ -2341,7 +2341,7 @@ class GNSSConfigTest {
     }
 
     @Test
-    void testClone() throws CloneNotSupportedException {
+    void clone_whenInstanceHasValues_returnsEqualInstance() throws CloneNotSupportedException {
         final var randomizer = new UniformRandomizer();
         final var epochInterval = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
         final var initialEstimatedEcefPositionX = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
@@ -2373,7 +2373,7 @@ class GNSSConfigTest {
     }
 
     @Test
-    void testSerializeDeserialize() throws IOException, ClassNotFoundException {
+    void equals_whenSerializedAndDeserialized_returnsTrueForCopy() throws IOException, ClassNotFoundException {
         final var randomizer = new UniformRandomizer();
         final var epochInterval = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
         final var initialEstimatedEcefPositionX = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
