@@ -10,8 +10,7 @@ solvers) and `utils`.
   nested types), declare `public` first, then `protected`, then package-private, then `private`. For example, in tests
   the `public` listener callbacks go before the package-private `setUp` and `@Test` methods. Checkstyle enforces it for
   methods, constructors and nested types (`MethodVisibilityOrder`, `ConstructorVisibilityOrder` and
-  `NestedTypeVisibilityOrder` in `checkstyle.xml` and `checkstyle-test.xml`), and for fields only in main code
-  (`DeclarationOrder` in `checkstyle.xml`).
+  `NestedTypeVisibilityOrder`) and for fields (`DeclarationOrder`), in `checkstyle.xml` and `checkstyle-test.xml`.
 - **Declare the overloads of a method next to each other**, in main and test code. Ordering by visibility still applies,
   so keep overloads in the same visibility band. Checkstyle enforces contiguity (`OverloadMethodsDeclarationOrder` in
   `checkstyle.xml` and `checkstyle-test.xml`).
@@ -21,8 +20,8 @@ solvers) and `utils`.
   sides that do not convey the type (including generic mocks, where `var` would infer a raw type). Not enforced by
   Checkstyle.
 - **Declare parameters and never reassigned local variables `final`.** Not enforced by Checkstyle.
-- **No Hungarian notation:** never prefix fields with `m` (use `listener`, not `mListener`). Checkstyle enforces it in
-  main code only (`MemberName` in `checkstyle.xml`).
+- **No Hungarian notation:** never prefix fields with `m` (use `listener`, not `mListener`). Checkstyle enforces it
+  (`MemberName` in `checkstyle.xml` and `checkstyle-test.xml`).
 - **Name test methods `methodBeingTested_whenCondition_expectedResult`**, each part in `lowerCamelCase`, e.g.
   `setThreshold_whenValid_getThresholdReturnsSameValue`. Use `constructor` as the first part for constructor tests and
   `constants` for constant checks. Tell apart similar tests with a more precise condition, never a numeric suffix.

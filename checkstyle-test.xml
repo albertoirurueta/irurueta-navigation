@@ -26,6 +26,14 @@
 				value="Test method name must follow methodBeingTested_whenCondition_expectedResult, each part in lowerCamelCase and the second one starting with when."/>
 		</module>
 
+		<!-- no Hungarian notation (m prefix) for member variables, as in checkstyle.xml -->
+		<module name="MemberName">
+			<property name="format" value="^(?!m[A-Z])[a-z][a-zA-Z0-9]*$"/>
+		</module>
+
+		<!-- order of kinds of members, and of fields by visibility -->
+		<module name="DeclarationOrder"/>
+
 		<!-- member ordering by visibility (public, protected, package-private, private), see CLAUDE.md.
 		     DeclarationOrder only checks fields (and constructors before methods); these checks cover methods,
 		     constructors and nested types. Members without a modifier in an interface or annotation are public.
