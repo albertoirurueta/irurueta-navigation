@@ -15,6 +15,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - `NEDtoECEFPositionConverter` and `ECEFtoNEDPositionConverter`, which convert only the position between geodetic
   coordinates (latitude, longitude, height) and ECEF, store the result into a given instance, create no object per call
   and give the same results as the position and velocity converters.
+- Builders, which replace the constructors and `create` overloads listed under `Removed`. Overloads of a builder method
+  accept each representation of a value (primitives, units, points or value objects), the last call wins and `build()`
+  validates the values with the existing setters:
+  - `ECEFFrame.builder()`, `ECIFrame.builder()` and `NEDFrame.builder()`.
+  - `ECEFPositionAndVelocity.builder()`, `GNSSConfig.builder()`, `GNSSEstimation.builder()`,
+    `GNSSMeasurement.builder()`, `GNSSKalmanFilteredEstimator.builder()` and
+    `GNSSLeastSquaresPositionAndVelocityEstimator.builder()`.
+  - `builder()` in the homogeneous linear, inhomogeneous linear and non-linear 2D and 3D lateration solvers.
+  - `RobustLateration2DSolver.builder(method)` and `RobustLateration3DSolver.builder(method)`, which cover the five
+    robust methods. Settings that the method does not support are ignored without being validated.
 
 ### Changed
 
@@ -40,6 +50,106 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   `IllegalArgumentException`, so the message of the latter is now the cause's `toString()` instead of `null`.
 - `NEDtoECEFPositionVelocityConverter` and `ECEFtoNEDPositionVelocityConverter` no longer create any object per call.
   Their public API and results do not change, other than the polar axis fix below.
+
+### Removed
+
+**Breaking changes.** The following constructors and `create` overloads have been removed, without a deprecation period.
+Values they took can be given to the builder of the class or to the setters of an instance. In the builders, an angle
+given as `double` is in radians in the frames, and in degrees in `GNSSConfig` (methods ending in `Degrees`). Unlike the
+constructors, `coordinateTransformation` of the frame builders keeps a copy of the given transformation.
+
+The frames keep `()`, the copy constructor and `(x, y, z, vx, vy, vz, c)` (`NEDFrame`:
+`(latitude, longitude, height, vn, ve, vd, c)`), all `double` but the `CoordinateTransformation` `c`. Below, `x3` means
+three parameters of that type and `[c]` an optional trailing `CoordinateTransformation`. Replace removed constructors by
+`builder()` with `position`, `velocity`, `positionAndVelocity` and `coordinateTransformation`.
+
+- `ECEFFrame`: every combination of a position (`double` x3, `Distance` x3, `Point3D` or `ECEFPosition`), an optional
+  velocity (`double` x3, `Speed` x3 or `ECEFVelocity`) and `[c]`, except the kept one;
+  `(ECEFPositionAndVelocity, [c])`; and `(c)`.
+- `ECIFrame`: every combination of a position (`double` x3, `Distance` x3 or `Point3D`), an optional velocity (`double`
+  x3 or `Speed` x3) and `[c]`, except the kept one; and `(c)`.
+- `NEDFrame`: every combination of a position (latitude and longitude as `double` x2 or `Angle` x2, height as `double`
+  or `Distance`), an optional velocity (`double` x3 or `Speed` x3) and `[c]`, except the kept one (there was no
+  `(double, double, Distance, c)`); `(NEDPosition, [c])`, `(NEDPosition, NEDVelocity, [c])`; and `(c)`.
+
+`ECEFPositionAndVelocity` keeps `()`, the copy constructor and `(x, y, z, vx, vy, vz)` with `double` values. Removed,
+replaced by `ECEFPositionAndVelocity.builder()` with `position` and `velocity`:
+
+- Every combination of a position (`double` x3, `Distance` x3, `Point3D` or `ECEFPosition`) and an optional velocity
+  (`double` x3, `Speed` x3 or `ECEFVelocity`), except the kept one.
+- The velocity-only `(ECEFVelocity)` and `(Speed, Speed, Speed)`.
+
+`GNSSEstimation` keeps `()`, the copy constructor and the one with eight `double` values. Removed, replaced by
+`GNSSEstimation.builder()` with `position`, `velocity`, `positionAndVelocity`, `clockOffset` and `clockDrift`:
+
+- `(ECEFPosition, ECEFVelocity, double, double)` and `(ECEFPosition, ECEFVelocity, Distance, Speed)`.
+- `(ECEFPositionAndVelocity, double, double)` and `(ECEFPositionAndVelocity, Distance, Speed)`.
+- `(Point3D, double, double, double, double, double)` and `(Point3D, Speed, Speed, Speed, Distance, Speed)`.
+- `(Distance, Distance, Distance, Speed, Speed, Speed, Distance, Speed)`.
+
+`GNSSMeasurement` keeps `()`, the copy constructor and the one with eight `double` values. Removed, replaced by
+`GNSSMeasurement.builder()` with `pseudoRange`, `pseudoRate`, `position`, `velocity` and `positionAndVelocity`:
+
+- `(double, double, ECEFPosition, ECEFVelocity)` and `(Distance, Speed, ECEFPosition, ECEFVelocity)`.
+- `(double, double, ECEFPositionAndVelocity)` and `(Distance, Speed, ECEFPositionAndVelocity)`.
+- `(Distance, Speed, Point3D, Speed, Speed, Speed)`.
+- `(Distance, Speed, Distance, Distance, Distance, Speed, Speed, Speed)`.
+
+`GNSSConfig` keeps `()` and the copy constructor. All six constructors with 15 or 17 positional arguments are removed,
+replaced by `GNSSConfig.builder()` (one method per property) or by the setters:
+
+- With `double` values: `(epochInterval, ...)` taking the initial position as three `double`, `ECEFPosition` or
+  `Point3D`.
+- With `Time`, `Distance`, `Angle` and `Speed` values: the same taking the initial position as three `Distance`,
+  `ECEFPosition` or `Point3D`.
+
+`GNSSKalmanFilteredEstimator` keeps `()`, `(listener)`, `(config, double epochInterval)` and
+`(config, double epochInterval, listener)`. Removed, replaced by `GNSSKalmanFilteredEstimator.builder()` with `config`,
+`epochInterval` and `listener`, where `[listener]` is optional:
+
+- `(GNSSKalmanConfig, [listener])` and `(GNSSKalmanConfig, Time, [listener])`.
+- `(double, [listener])` and `(Time, [listener])`.
+
+`GNSSLeastSquaresPositionAndVelocityEstimator` keeps `()`, `(listener)`, `(measurements)` and
+`(measurements, listener)`. Removed, replaced by `GNSSLeastSquaresPositionAndVelocityEstimator.builder()` with
+`measurements`, `priorPositionAndVelocity`, `priorEstimation` and `listener`:
+
+- `(measurements, ECEFPositionAndVelocity, [listener])`.
+- `(measurements, GNSSEstimation, [listener])`.
+
+Lateration solvers and their abstract bases keep `()`, `(listener)`, `(positions, distances)` and
+`(positions, distances, listener)`; the PROSAC and PROMedS solvers keep `()`, `(listener)`,
+`(qualityScores, positions, distances)` and `(qualityScores, positions, distances, listener)`. Below, `shapes` is
+`Circle[]` in 2D and `Sphere[]` in 3D, `points` is `Point2D[]` or `Point3D[]`, `distances`, `deviations` and `scores`
+are `double[]`, and `[listener]` is optional. Use the builder of the solver, or its setters.
+
+- Linear solvers (`HomogeneousLinearLeastSquares...` and `InhomogeneousLinearLeastSquares...`, 2D and 3D):
+  `(shapes, [listener])`. Use `circles` or `spheres`.
+- `NonLinearLeastSquaresLateration2DSolver` and `NonLinearLeastSquaresLateration3DSolver`: `(initialPosition,
+  [listener])`, `(points, distances, initialPosition, [listener])`, `(points, distances, deviations, [listener])`,
+  `(points, distances, deviations, initialPosition, [listener])`, `(shapes, [listener])`,
+  `(shapes, initialPosition, [listener])`, `(shapes, deviations, [listener])` and
+  `(shapes, deviations, initialPosition, [listener])`. Use `distanceStandardDeviations` and `initialPosition`.
+- RANSAC, MSAC and LMedS robust solvers: `(points, distances, deviations, [listener])`, `(shapes, [listener])` and
+  `(shapes, deviations, [listener])`. Use `RobustLateration{2D,3D}Solver.builder(method)`.
+- PROSAC and PROMedS robust solvers: `(scores, [listener])`, `(points, distances, [listener])`,
+  `(points, distances, deviations, [listener])`, `(scores, points, distances, deviations, [listener])`,
+  `(shapes, [listener])`, `(shapes, deviations, [listener])`, `(scores, shapes, [listener])` and
+  `(scores, shapes, deviations, [listener])`. Use `builder(method)` with `qualityScores`.
+- `RobustLateration2DSolver` and `RobustLateration3DSolver`, `protected` constructors: `(points, distances, deviations,
+  [listener])`, `(shapes, [listener])` and `(shapes, deviations, [listener])`. Subclasses use a kept constructor and the
+  setters.
+- `RobustLateration2DSolver` and `RobustLateration3DSolver`, static `create` overloads: only `create()` and
+  `create(method)` are kept; use `builder(method)`. Here `[listener]` and `[method]` are independently optional:
+  `(listener, [method])`, `(points, distances, [listener], [method])`,
+  `(points, distances, deviations, [listener], [method])`, `(shapes, [method])`, `(shapes, listener, [method])`,
+  `(shapes, deviations, [listener], [method])`, `(scores, [method])`, `(scores, listener, [method])`,
+  `(scores, points, distances, [listener], [method])`, `(scores, points, distances, deviations, [listener], [method])`,
+  `(scores, shapes, [method])` and `(scores, shapes, deviations, [listener], [method])`.
+- `NonLinearLeastSquaresLaterationSolver`, `protected` constructors: `(initialPosition, [listener])`,
+  `(points, distances, initialPosition, [listener])`, `(points, distances, deviations, [listener])` and
+  `(points, distances, deviations, initialPosition, [listener])`.
+- `RobustLaterationSolver`, `protected` constructors: `(points, distances, deviations, [listener])`.
 
 ### Fixed
 

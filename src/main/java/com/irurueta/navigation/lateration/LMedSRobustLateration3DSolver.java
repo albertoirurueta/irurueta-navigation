@@ -16,7 +16,6 @@
 package com.irurueta.navigation.lateration;
 
 import com.irurueta.geometry.Point3D;
-import com.irurueta.geometry.Sphere;
 import com.irurueta.navigation.LockedException;
 import com.irurueta.navigation.NotReadyException;
 import com.irurueta.numerical.robust.LMedSRobustEstimator;
@@ -106,40 +105,6 @@ public class LMedSRobustLateration3DSolver extends RobustLateration3DSolver {
     /**
      * Constructor.
      *
-     * @param positions                  known positions of static nodes.
-     * @param distances                  euclidean distances from static nodes to mobile node to be
-     *                                   estimated.
-     * @param distanceStandardDeviations standard deviations of provided measured distances.
-     * @throws IllegalArgumentException if either positions or distances are null,
-     *                                  don't have the same length or their length is smaller than required (4 points).
-     */
-    public LMedSRobustLateration3DSolver(final Point3D[] positions, final double[] distances,
-                                         final double[] distanceStandardDeviations) {
-        super(positions, distances, distanceStandardDeviations);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param positions                  known positions of static nodes.
-     * @param distances                  euclidean distances from static nodes to mobile node.
-     * @param distanceStandardDeviations standard deviations of provided measured distances.
-     * @param listener                   listener to be notified of events such as when estimation starts,
-     *                                   ends or its progress significantly changes.
-     * @throws IllegalArgumentException if either positions, distances or
-     *                                  standard deviations are null, don't have the same length or their length is
-     *                                  smaller than required (4 points).
-     */
-    public LMedSRobustLateration3DSolver(
-            final Point3D[] positions, final double[] distances,
-            final double[] distanceStandardDeviations,
-            final RobustLaterationSolverListener<Point3D> listener) {
-        super(positions, distances, distanceStandardDeviations, listener);
-    }
-
-    /**
-     * Constructor.
-     *
      * @param positions known positions of static nodes.
      * @param distances euclidean distances from static nodes to mobile node.
      * @param listener  listener to be notified of events such as when estimation starts,
@@ -151,60 +116,6 @@ public class LMedSRobustLateration3DSolver extends RobustLateration3DSolver {
             final Point3D[] positions, final double[] distances,
             final RobustLaterationSolverListener<Point3D> listener) {
         super(positions, distances, listener);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param spheres spheres defining positions and distances.
-     * @throws IllegalArgumentException if spheres is null or if length of spheres array
-     *                                  is less than required (4 points).
-     */
-    public LMedSRobustLateration3DSolver(final Sphere[] spheres) {
-        super(spheres);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param spheres                    spheres defining positions and distances.
-     * @param distanceStandardDeviations standard deviations of provided measured distances.
-     * @throws IllegalArgumentException if spheres is null, length of spheres array is less
-     *                                  than required (4 points) or don't have the same length.
-     */
-    public LMedSRobustLateration3DSolver(final Sphere[] spheres,
-                                         final double[] distanceStandardDeviations) {
-        super(spheres, distanceStandardDeviations);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param spheres  spheres defining positions and distances.
-     * @param listener listener to be notified of events such as when estimation starts,
-     *                 ends or its progress significantly changes.
-     * @throws IllegalArgumentException if spheres is null or if length of spheres array
-     *                                  is less than required (4 points).
-     */
-    public LMedSRobustLateration3DSolver(
-            final Sphere[] spheres, final RobustLaterationSolverListener<Point3D> listener) {
-        super(spheres, listener);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param spheres                    spheres defining positions and distances.
-     * @param distanceStandardDeviations standard deviations of provided measured distances.
-     * @param listener                   listener to be notified of events such as when estimation stats,
-     *                                   ends or its progress significantly changes.
-     * @throws IllegalArgumentException if spheres is null, length of spheres array is less
-     *                                  than required (4 points) or don't have the same length.
-     */
-    public LMedSRobustLateration3DSolver(
-            final Sphere[] spheres, final double[] distanceStandardDeviations,
-            final RobustLaterationSolverListener<Point3D> listener) {
-        super(spheres, distanceStandardDeviations, listener);
     }
 
     /**
@@ -251,6 +162,7 @@ public class LMedSRobustLateration3DSolver extends RobustLateration3DSolver {
      * @throws IllegalArgumentException if provided value is zero or negative.
      * @throws LockedException          if this solver is locked.
      */
+    @Override
     public void setStopThreshold(final double stopThreshold) throws LockedException {
         if (isLocked()) {
             throw new LockedException();

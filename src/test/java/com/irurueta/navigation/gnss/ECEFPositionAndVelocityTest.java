@@ -70,218 +70,18 @@ class ECEFPositionAndVelocityTest {
         assertEquals(0.0, positionAndVelocity.getVy(), 0.0);
         assertEquals(0.0, positionAndVelocity.getVz(), 0.0);
 
-        // test constructor with position coordinates
         final var randomizer = new UniformRandomizer();
         final var x = randomizer.nextDouble(MIN_POSITION_VALUE, MAX_POSITION_VALUE);
         final var y = randomizer.nextDouble(MIN_POSITION_VALUE, MAX_POSITION_VALUE);
         final var z = randomizer.nextDouble(MIN_POSITION_VALUE, MAX_POSITION_VALUE);
-
-        positionAndVelocity = new ECEFPositionAndVelocity(x, y, z);
-
-        // check default values
-        assertEquals(positionAndVelocity.getX(), x, 0.0);
-        assertEquals(positionAndVelocity.getY(), y, 0.0);
-        assertEquals(positionAndVelocity.getZ(), z, 0.0);
-        assertEquals(0.0, positionAndVelocity.getVx(), 0.0);
-        assertEquals(0.0, positionAndVelocity.getVy(), 0.0);
-        assertEquals(0.0, positionAndVelocity.getVz(), 0.0);
-
-        // test constructor with position distance
-        final var distanceX = new Distance(x, DistanceUnit.METER);
-        final var distanceY = new Distance(y, DistanceUnit.METER);
-        final var distanceZ = new Distance(z, DistanceUnit.METER);
-
-        positionAndVelocity = new ECEFPositionAndVelocity(distanceX, distanceY, distanceZ);
-
-        // check default values
-        assertEquals(x, positionAndVelocity.getX(), 0.0);
-        assertEquals(y, positionAndVelocity.getY(), 0.0);
-        assertEquals(z, positionAndVelocity.getZ(), 0.0);
-        assertEquals(0.0, positionAndVelocity.getVx(), 0.0);
-        assertEquals(0.0, positionAndVelocity.getVy(), 0.0);
-        assertEquals(0.0, positionAndVelocity.getVz(), 0.0);
-
-        // test constructor with ECEF position
-        final var ecefPosition = new ECEFPosition(x, y, z);
-        positionAndVelocity = new ECEFPositionAndVelocity(ecefPosition);
-
-        // check default values
-        assertEquals(x, positionAndVelocity.getX(), 0.0);
-        assertEquals(y, positionAndVelocity.getY(), 0.0);
-        assertEquals(z, positionAndVelocity.getZ(), 0.0);
-        assertEquals(0.0, positionAndVelocity.getVx(), 0.0);
-        assertEquals(0.0, positionAndVelocity.getVy(), 0.0);
-        assertEquals(0.0, positionAndVelocity.getVz(), 0.0);
-
-        // test constructor with position
-        final var position = new InhomogeneousPoint3D(x, y, z);
-        positionAndVelocity = new ECEFPositionAndVelocity(position);
-
-        // check default values
-        assertEquals(x, positionAndVelocity.getX(), 0.0);
-        assertEquals(y,positionAndVelocity.getY(), 0.0);
-        assertEquals(z, positionAndVelocity.getZ(), 0.0);
-        assertEquals(0.0, positionAndVelocity.getVx(), 0.0);
-        assertEquals(0.0, positionAndVelocity.getVy(), 0.0);
-        assertEquals(0.0, positionAndVelocity.getVz(), 0.0);
-
-        // test constructor with speed coordinates
         final var vx = randomizer.nextDouble(MIN_SPEED_VALUE, MAX_SPEED_VALUE);
         final var vy = randomizer.nextDouble(MIN_SPEED_VALUE, MAX_SPEED_VALUE);
         final var vz = randomizer.nextDouble(MIN_SPEED_VALUE, MAX_SPEED_VALUE);
 
-        final var speedX = new Speed(vx, SpeedUnit.METERS_PER_SECOND);
-        final var speedY = new Speed(vy, SpeedUnit.METERS_PER_SECOND);
-        final var speedZ = new Speed(vz, SpeedUnit.METERS_PER_SECOND);
-
-        positionAndVelocity = new ECEFPositionAndVelocity(speedX, speedY, speedZ);
-
-        // check default values
-        assertEquals(0.0, positionAndVelocity.getX(), 0.0);
-        assertEquals(0.0, positionAndVelocity.getY(), 0.0);
-        assertEquals(0.0, positionAndVelocity.getZ(), 0.0);
-        assertEquals(vx, positionAndVelocity.getVx(), 0.0);
-        assertEquals(vy, positionAndVelocity.getVy(), 0.0);
-        assertEquals(vz, positionAndVelocity.getVz(), 0.0);
-
-        // test constructor with ECEF velocity
-        final var ecefVelocity = new ECEFVelocity(vx, vy, vz);
-
-        positionAndVelocity = new ECEFPositionAndVelocity(ecefVelocity);
-
-        // check default values
-        assertEquals(0.0, positionAndVelocity.getX(), 0.0);
-        assertEquals(0.0, positionAndVelocity.getY(), 0.0);
-        assertEquals(0.0, positionAndVelocity.getZ(), 0.0);
-        assertEquals(vx, positionAndVelocity.getVx(), 0.0);
-        assertEquals(vy, positionAndVelocity.getVy(), 0.0);
-        assertEquals(vz, positionAndVelocity.getVz(), 0.0);
-
-        // test constructor with position and speed coordinates
+        // test constructor with position and velocity coordinates
         positionAndVelocity = new ECEFPositionAndVelocity(x, y, z, vx, vy, vz);
 
-        // check default values
-        assertEquals(x, positionAndVelocity.getX(), 0.0);
-        assertEquals(y, positionAndVelocity.getY(), 0.0);
-        assertEquals(z, positionAndVelocity.getZ(), 0.0);
-        assertEquals(vx, positionAndVelocity.getVx(), 0.0);
-        assertEquals(vy, positionAndVelocity.getVy(), 0.0);
-        assertEquals(vz, positionAndVelocity.getVz(), 0.0);
-
-        // test constructor with position and speed coordinates
-        positionAndVelocity = new ECEFPositionAndVelocity(x, y, z, speedX, speedY, speedZ);
-
-        // check default values
-        assertEquals(x, positionAndVelocity.getX(), 0.0);
-        assertEquals(y, positionAndVelocity.getY(), 0.0);
-        assertEquals(z, positionAndVelocity.getZ(), 0.0);
-        assertEquals(vx, positionAndVelocity.getVx(), 0.0);
-        assertEquals(vy, positionAndVelocity.getVy(), 0.0);
-        assertEquals(vz, positionAndVelocity.getVz(), 0.0);
-
-        // test constructor with position coordinates and ECEF velocity
-        positionAndVelocity = new ECEFPositionAndVelocity(x, y, z, ecefVelocity);
-
-        // check default values
-        assertEquals(x, positionAndVelocity.getX(), 0.0);
-        assertEquals(y, positionAndVelocity.getY(), 0.0);
-        assertEquals(z, positionAndVelocity.getZ(), 0.0);
-        assertEquals(vx, positionAndVelocity.getVx(), 0.0);
-        assertEquals(vy, positionAndVelocity.getVy(), 0.0);
-        assertEquals(vz, positionAndVelocity.getVz(), 0.0);
-
-        // test constructor with position distance and speed coordinates
-        positionAndVelocity = new ECEFPositionAndVelocity(distanceX, distanceY, distanceZ, vx, vy, vz);
-
-        // check default values
-        assertEquals(x, positionAndVelocity.getX(), 0.0);
-        assertEquals(y, positionAndVelocity.getY(), 0.0);
-        assertEquals(z, positionAndVelocity.getZ(), 0.0);
-        assertEquals(vx, positionAndVelocity.getVx(), 0.0);
-        assertEquals(vy, positionAndVelocity.getVy(), 0.0);
-        assertEquals(vz, positionAndVelocity.getVz(), 0.0);
-
-        // test constructor with position distance and speed coordinates
-        positionAndVelocity = new ECEFPositionAndVelocity(distanceX, distanceY, distanceZ, speedX, speedY, speedZ);
-
-        // check default values
-        assertEquals(x, positionAndVelocity.getX(), 0.0);
-        assertEquals(y, positionAndVelocity.getY(), 0.0);
-        assertEquals(z, positionAndVelocity.getZ(), 0.0);
-        assertEquals(vx, positionAndVelocity.getVx(), 0.0);
-        assertEquals(vy, positionAndVelocity.getVy(), 0.0);
-        assertEquals(vz, positionAndVelocity.getVz(), 0.0);
-
-        // test constructor with position distance and ECEF velocity
-        positionAndVelocity = new ECEFPositionAndVelocity(distanceX, distanceY, distanceZ, ecefVelocity);
-
-        // check default values
-        assertEquals(x, positionAndVelocity.getX(), 0.0);
-        assertEquals(y, positionAndVelocity.getY(), 0.0);
-        assertEquals(z, positionAndVelocity.getZ(), 0.0);
-        assertEquals(vx, positionAndVelocity.getVx(), 0.0);
-        assertEquals(vy, positionAndVelocity.getVy(), 0.0);
-        assertEquals(vz, positionAndVelocity.getVz(), 0.0);
-
-        // test constructor with ECEF position and speed coordinates
-        positionAndVelocity = new ECEFPositionAndVelocity(ecefPosition, vx, vy, vz);
-
-        // check default values
-        assertEquals(x, positionAndVelocity.getX(), 0.0);
-        assertEquals(y, positionAndVelocity.getY(), 0.0);
-        assertEquals(z, positionAndVelocity.getZ(), 0.0);
-        assertEquals(vx, positionAndVelocity.getVx(), 0.0);
-        assertEquals(vy, positionAndVelocity.getVy(), 0.0);
-        assertEquals(vz, positionAndVelocity.getVz(), 0.0);
-
-        // test constructor with ECEF position and speed coordinates
-        positionAndVelocity = new ECEFPositionAndVelocity(ecefPosition, speedX, speedY, speedZ);
-
-        // check default values
-        assertEquals(x, positionAndVelocity.getX(), 0.0);
-        assertEquals(y, positionAndVelocity.getY(), 0.0);
-        assertEquals(z, positionAndVelocity.getZ(), 0.0);
-        assertEquals(vx, positionAndVelocity.getVx(), 0.0);
-        assertEquals(vy, positionAndVelocity.getVy(), 0.0);
-        assertEquals(vz, positionAndVelocity.getVz(), 0.0);
-
-        // test constructor with ECEF position and velocity
-        positionAndVelocity = new ECEFPositionAndVelocity(ecefPosition, ecefVelocity);
-
-        // check default values
-        assertEquals(x, positionAndVelocity.getX(), 0.0);
-        assertEquals(y, positionAndVelocity.getY(), 0.0);
-        assertEquals(z, positionAndVelocity.getZ(), 0.0);
-        assertEquals(vx, positionAndVelocity.getVx(), 0.0);
-        assertEquals(vy, positionAndVelocity.getVy(), 0.0);
-        assertEquals(vz, positionAndVelocity.getVz(), 0.0);
-
-        // test constructor with position and speed coordinates
-        positionAndVelocity = new ECEFPositionAndVelocity(position, vx, vy, vz);
-
-        // check default values
-        assertEquals(x, positionAndVelocity.getX(), 0.0);
-        assertEquals(y, positionAndVelocity.getY(), 0.0);
-        assertEquals(z, positionAndVelocity.getZ(), 0.0);
-        assertEquals(vx, positionAndVelocity.getVx(), 0.0);
-        assertEquals(vy, positionAndVelocity.getVy(), 0.0);
-        assertEquals(vz, positionAndVelocity.getVz(), 0.0);
-
-        // test constructor with position and speed coordinates
-        positionAndVelocity = new ECEFPositionAndVelocity(position, speedX, speedY, speedZ);
-
-        // check default values
-        assertEquals(x, positionAndVelocity.getX(), 0.0);
-        assertEquals(y, positionAndVelocity.getY(), 0.0);
-        assertEquals(z, positionAndVelocity.getZ(), 0.0);
-        assertEquals(vx, positionAndVelocity.getVx(), 0.0);
-        assertEquals(vy, positionAndVelocity.getVy(), 0.0);
-        assertEquals(vz, positionAndVelocity.getVz(), 0.0);
-
-        // test constructor with position and ECEF velocity
-        positionAndVelocity = new ECEFPositionAndVelocity(position, ecefVelocity);
-
-        // check default values
+        // check values
         assertEquals(x, positionAndVelocity.getX(), 0.0);
         assertEquals(y, positionAndVelocity.getY(), 0.0);
         assertEquals(z, positionAndVelocity.getZ(), 0.0);
@@ -294,7 +94,7 @@ class ECEFPositionAndVelocityTest {
 
         final var positionAndVelocity2 = new ECEFPositionAndVelocity(positionAndVelocity);
 
-        // check default values
+        // check values
         assertEquals(x, positionAndVelocity2.getX(), 0.0);
         assertEquals(y, positionAndVelocity2.getY(), 0.0);
         assertEquals(z, positionAndVelocity2.getZ(), 0.0);

@@ -115,7 +115,6 @@ class GNSSLeastSquaresPositionAndVelocityEstimatorTest implements GNSSLeastSquar
         assertFalse(estimator.isReady());
         assertFalse(estimator.isRunning());
 
-
         // test constructor with measurements
         final var measurement1 = new GNSSMeasurement();
         final var measurement2 = new GNSSMeasurement();
@@ -142,41 +141,6 @@ class GNSSLeastSquaresPositionAndVelocityEstimatorTest implements GNSSLeastSquar
         final var emptyList = Collections.<GNSSMeasurement>emptyList();
         assertThrows(IllegalArgumentException.class, () -> new GNSSLeastSquaresPositionAndVelocityEstimator(
                 emptyList));
-
-        // test constructor with measurements and prior position and velocity
-        final var priorPositionAndVelocity = new ECEFPositionAndVelocity();
-
-        estimator = new GNSSLeastSquaresPositionAndVelocityEstimator(measurements, priorPositionAndVelocity);
-
-        // check default values
-        assertSame(measurements, estimator.getMeasurements());
-        assertSame(priorPositionAndVelocity, estimator.getPriorPositionAndVelocity());
-        assertNull(estimator.getListener());
-        assertEquals(GNSSLeastSquaresPositionAndVelocityEstimator.CONVERGENCE_THRESHOLD,
-                estimator.getConvergenceThreshold(), 0.0);
-        assertTrue(estimator.isReady());
-        assertFalse(estimator.isRunning());
-
-        // Force IllegalArgumentException
-        assertThrows(IllegalArgumentException.class, () -> new GNSSLeastSquaresPositionAndVelocityEstimator(emptyList,
-                priorPositionAndVelocity));
-
-        // test constructor with measurements and prior result
-        final var priorEstimation = new GNSSEstimation();
-        estimator = new GNSSLeastSquaresPositionAndVelocityEstimator(measurements, priorEstimation);
-
-        // check default values
-        assertSame(measurements, estimator.getMeasurements());
-        assertNotNull(estimator.getPriorPositionAndVelocity());
-        assertNull(estimator.getListener());
-        assertEquals(GNSSLeastSquaresPositionAndVelocityEstimator.CONVERGENCE_THRESHOLD,
-                estimator.getConvergenceThreshold(), 0.0);
-        assertTrue(estimator.isReady());
-        assertFalse(estimator.isRunning());
-
-        // Force IllegalArgumentException
-        assertThrows(IllegalArgumentException.class, () -> new GNSSLeastSquaresPositionAndVelocityEstimator(
-                emptyList, priorEstimation));
 
         // test constructor with listener
         estimator = new GNSSLeastSquaresPositionAndVelocityEstimator(this);
@@ -205,39 +169,6 @@ class GNSSLeastSquaresPositionAndVelocityEstimatorTest implements GNSSLeastSquar
         // Force IllegalArgumentException
         assertThrows(IllegalArgumentException.class, () -> new GNSSLeastSquaresPositionAndVelocityEstimator(
                 emptyList, this));
-
-        // test constructor with measurements, prior position and velocity and listener
-        estimator = new GNSSLeastSquaresPositionAndVelocityEstimator(measurements, priorPositionAndVelocity,
-                this);
-
-        // check default values
-        assertSame(measurements, estimator.getMeasurements());
-        assertSame(priorPositionAndVelocity, estimator.getPriorPositionAndVelocity());
-        assertSame(this, estimator.getListener());
-        assertEquals(GNSSLeastSquaresPositionAndVelocityEstimator.CONVERGENCE_THRESHOLD,
-                estimator.getConvergenceThreshold(), 0.0);
-        assertTrue(estimator.isReady());
-        assertFalse(estimator.isRunning());
-
-        // Force IllegalArgumentException
-        assertThrows(IllegalArgumentException.class, () -> new GNSSLeastSquaresPositionAndVelocityEstimator(
-                emptyList, priorPositionAndVelocity, this));
-
-        // test constructor with measurements and prior result
-        estimator = new GNSSLeastSquaresPositionAndVelocityEstimator(measurements, priorEstimation, this);
-
-        // check default values
-        assertSame(measurements, estimator.getMeasurements());
-        assertNotNull(estimator.getPriorPositionAndVelocity());
-        assertSame(this, estimator.getListener());
-        assertEquals(GNSSLeastSquaresPositionAndVelocityEstimator.CONVERGENCE_THRESHOLD,
-                estimator.getConvergenceThreshold(), 0.0);
-        assertTrue(estimator.isReady());
-        assertFalse(estimator.isRunning());
-
-        // Force IllegalArgumentException
-        assertThrows(IllegalArgumentException.class, () -> new GNSSLeastSquaresPositionAndVelocityEstimator(
-                emptyList, priorEstimation, this));
     }
 
     @Test
@@ -380,7 +311,10 @@ class GNSSLeastSquaresPositionAndVelocityEstimatorTest implements GNSSLeastSquar
             NEDtoECEFPositionVelocityConverter.convertNEDtoECEF(nedUserPosition, nedUserVelocity, ecefUserPosition,
                     ecefUserVelocity);
 
-            final var ecefUserPositionAndVelocity = new ECEFPositionAndVelocity(ecefUserPosition, ecefUserVelocity);
+            final var ecefUserPositionAndVelocity = ECEFPositionAndVelocity.builder()
+                    .position(ecefUserPosition)
+                    .velocity(ecefUserVelocity)
+                    .build();
 
             final var config = generateConfig();
             final var maskAngle = Math.toRadians(config.getMaskAngleDegrees());
@@ -405,7 +339,10 @@ class GNSSLeastSquaresPositionAndVelocityEstimatorTest implements GNSSLeastSquar
                 NEDtoECEFPositionVelocityConverter.convertNEDtoECEF(nedSatPosition, nedSatVelocity, ecefSatPosition,
                         ecefSatVelocity);
 
-                final var ecefSatPositionAndVelocity = new ECEFPositionAndVelocity(ecefSatPosition, ecefSatVelocity);
+                final var ecefSatPositionAndVelocity = ECEFPositionAndVelocity.builder()
+                        .position(ecefSatPosition)
+                        .velocity(ecefSatVelocity)
+                        .build();
 
                 final var bias = GNSSBiasesGenerator.generateBias(ecefSatPosition, ecefUserPosition, config, random);
 
@@ -494,7 +431,10 @@ class GNSSLeastSquaresPositionAndVelocityEstimatorTest implements GNSSLeastSquar
             NEDtoECEFPositionVelocityConverter.convertNEDtoECEF(nedUserPosition, nedUserVelocity, ecefUserPosition,
                     ecefUserVelocity);
 
-            final var ecefUserPositionAndVelocity = new ECEFPositionAndVelocity(ecefUserPosition, ecefUserVelocity);
+            final var ecefUserPositionAndVelocity = ECEFPositionAndVelocity.builder()
+                    .position(ecefUserPosition)
+                    .velocity(ecefUserVelocity)
+                    .build();
 
             final var config = generateConfig();
             final var maskAngle = Math.toRadians(config.getMaskAngleDegrees());
@@ -518,7 +458,10 @@ class GNSSLeastSquaresPositionAndVelocityEstimatorTest implements GNSSLeastSquar
                 NEDtoECEFPositionVelocityConverter.convertNEDtoECEF(nedSatPosition, nedSatVelocity, ecefSatPosition,
                         ecefSatVelocity);
 
-                final var ecefSatPositionAndVelocity = new ECEFPositionAndVelocity(ecefSatPosition, ecefSatVelocity);
+                final var ecefSatPositionAndVelocity = ECEFPositionAndVelocity.builder()
+                        .position(ecefSatPosition)
+                        .velocity(ecefSatVelocity)
+                        .build();
 
                 final var bias = GNSSBiasesGenerator.generateBias(ecefSatPosition, ecefUserPosition, config, random);
 
@@ -549,8 +492,11 @@ class GNSSLeastSquaresPositionAndVelocityEstimatorTest implements GNSSLeastSquar
             final var priorPositionAndVelocity = new ECEFPositionAndVelocity(priorX, priorY, priorZ, priorVx, priorVy,
                     priorVz);
 
-            final var estimator = new GNSSLeastSquaresPositionAndVelocityEstimator(measurements,
-                    priorPositionAndVelocity, this);
+            final var estimator = GNSSLeastSquaresPositionAndVelocityEstimator.builder()
+                    .measurements(measurements)
+                    .priorPositionAndVelocity(priorPositionAndVelocity)
+                    .listener(this)
+                    .build();
 
             // check initial values
             reset();
@@ -632,10 +578,12 @@ class GNSSLeastSquaresPositionAndVelocityEstimatorTest implements GNSSLeastSquar
         final var initialReceiverClockOffset = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
         final var initialReceiverClockDrift = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
 
-        return new GNSSConfig(epochInterval, initialEstimatedEcefPositionX, initialEstimatedEcefPositionY,
+        final var config = new GNSSConfig();
+        config.setValues(epochInterval, initialEstimatedEcefPositionX, initialEstimatedEcefPositionY,
                 initialEstimatedEcefPositionZ, numberOfSatellites, orbitalRadiusOfSatellites,
                 satellitesInclinationDegrees, constellationLongitudeOffsetDegrees, constellationTimingOffset,
                 maskAngleDegrees, sisErrorSD, zenithIonosphereErrorSD, zenithTroposphereErrorSD, codeTrackingErrorSD,
                 rangeRateTrackingErrorSD, initialReceiverClockOffset, initialReceiverClockDrift);
+        return config;
     }
 }

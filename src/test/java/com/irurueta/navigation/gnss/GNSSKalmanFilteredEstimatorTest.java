@@ -114,7 +114,6 @@ class GNSSKalmanFilteredEstimatorTest implements GNSSKalmanFilteredEstimatorList
 
     @Test
     void constructor_whenCalledWithEveryOverload_initializesDefaultsAndArguments() {
-
         // test empty constructor
         var estimator = new GNSSKalmanFilteredEstimator();
 
@@ -139,54 +138,10 @@ class GNSSKalmanFilteredEstimatorTest implements GNSSKalmanFilteredEstimatorList
         assertFalse(estimator.isRunning());
         assertFalse(estimator.isPropagateReady());
 
-        // test constructor with configuration
         final var config = generateKalmanConfig();
-        estimator = new GNSSKalmanFilteredEstimator(config);
-
-        // check default values
-        assertNull(estimator.getListener());
-        assertEquals(0.0, estimator.getEpochInterval(), 0.0);
-        estimator.getEpochIntervalAsTime(epochIntervalTime);
-        assertEquals(new Time(0.0, TimeUnit.SECOND), epochIntervalTime);
-        assertEquals(new Time(0.0, TimeUnit.SECOND), estimator.getEpochIntervalAsTime());
         final var config2 = new GNSSKalmanConfig();
-        assertTrue(estimator.getConfig(config2));
-        assertEquals(config, config2);
-        assertEquals(config, estimator.getConfig());
-        assertNull(estimator.getMeasurements());
-        assertNull(estimator.getEstimation());
-        assertFalse(estimator.getEstimation(null));
-        assertNull(estimator.getState());
-        assertFalse(estimator.getState(null));
-        assertNull(estimator.getLastStateTimestamp());
-        assertFalse(estimator.getLastStateTimestampAsTime(lastStateTimestamp));
-        assertNull(estimator.getLastStateTimestampAsTime());
-        assertFalse(estimator.isRunning());
-        assertFalse(estimator.isPropagateReady());
-
-        // test constructor with epoch interval
         final var randomizer = new UniformRandomizer();
         final var epochInterval = randomizer.nextDouble(MIN_EPOCH_INTERVAL, MAX_EPOCH_INTERVAL);
-        estimator = new GNSSKalmanFilteredEstimator(epochInterval);
-
-        // check default values
-        assertNull(estimator.getListener());
-        assertEquals(epochInterval, estimator.getEpochInterval(), 0.0);
-        estimator.getEpochIntervalAsTime(epochIntervalTime);
-        assertEquals(epochIntervalTime, new Time(epochInterval, TimeUnit.SECOND));
-        assertEquals(new Time(epochInterval, TimeUnit.SECOND), estimator.getEpochIntervalAsTime());
-        assertFalse(estimator.getConfig(config2));
-        assertNull(estimator.getConfig());
-        assertNull(estimator.getMeasurements());
-        assertNull(estimator.getEstimation());
-        assertFalse(estimator.getEstimation(null));
-        assertNull(estimator.getState());
-        assertFalse(estimator.getState(null));
-        assertNull(estimator.getLastStateTimestamp());
-        assertFalse(estimator.getLastStateTimestampAsTime(lastStateTimestamp));
-        assertNull(estimator.getLastStateTimestampAsTime());
-        assertFalse(estimator.isRunning());
-        assertFalse(estimator.isPropagateReady());
 
         // test constructor with listener
         estimator = new GNSSKalmanFilteredEstimator(this);
@@ -233,144 +188,8 @@ class GNSSKalmanFilteredEstimatorTest implements GNSSKalmanFilteredEstimatorList
         assertFalse(estimator.isRunning());
         assertFalse(estimator.isPropagateReady());
 
-        // test constructor with config and listener
-        estimator = new GNSSKalmanFilteredEstimator(config, this);
-
-        // check default values
-        assertSame(this, estimator.getListener());
-        assertEquals(0.0, estimator.getEpochInterval(), 0.0);
-        estimator.getEpochIntervalAsTime(epochIntervalTime);
-        assertEquals(new Time(0.0, TimeUnit.SECOND), epochIntervalTime);
-        assertEquals(new Time(0.0, TimeUnit.SECOND), estimator.getEpochIntervalAsTime());
-        assertTrue(estimator.getConfig(config2));
-        assertEquals(config, config2);
-        assertEquals(config, estimator.getConfig());
-        assertNull(estimator.getMeasurements());
-        assertNull(estimator.getEstimation());
-        assertFalse(estimator.getEstimation(null));
-        assertNull(estimator.getState());
-        assertFalse(estimator.getState(null));
-        assertNull(estimator.getLastStateTimestamp());
-        assertFalse(estimator.getLastStateTimestampAsTime(lastStateTimestamp));
-        assertNull(estimator.getLastStateTimestampAsTime());
-        assertFalse(estimator.isRunning());
-        assertFalse(estimator.isPropagateReady());
-
-        // test constructor with epoch interval and listener
-        estimator = new GNSSKalmanFilteredEstimator(epochInterval, this);
-
-        // check default values
-        assertSame(this, estimator.getListener());
-        assertEquals(epochInterval, estimator.getEpochInterval(), 0.0);
-        estimator.getEpochIntervalAsTime(epochIntervalTime);
-        assertEquals(epochIntervalTime, new Time(epochInterval, TimeUnit.SECOND));
-        assertEquals(new Time(epochInterval, TimeUnit.SECOND), estimator.getEpochIntervalAsTime());
-        assertFalse(estimator.getConfig(config2));
-        assertNull(estimator.getConfig());
-        assertNull(estimator.getMeasurements());
-        assertNull(estimator.getEstimation());
-        assertFalse(estimator.getEstimation(null));
-        assertNull(estimator.getState());
-        assertFalse(estimator.getState(null));
-        assertNull(estimator.getLastStateTimestamp());
-        assertFalse(estimator.getLastStateTimestampAsTime(lastStateTimestamp));
-        assertNull(estimator.getLastStateTimestampAsTime());
-        assertFalse(estimator.isRunning());
-        assertFalse(estimator.isPropagateReady());
-
         // test constructor with config, epoch interval and listener
         estimator = new GNSSKalmanFilteredEstimator(config, epochInterval, this);
-
-        // check default values
-        assertSame(this, estimator.getListener());
-        assertEquals(epochInterval, estimator.getEpochInterval(), 0.0);
-        estimator.getEpochIntervalAsTime(epochIntervalTime);
-        assertEquals(epochIntervalTime, new Time(epochInterval, TimeUnit.SECOND));
-        assertEquals(new Time(epochInterval, TimeUnit.SECOND), estimator.getEpochIntervalAsTime());
-        assertTrue(estimator.getConfig(config2));
-        assertEquals(config, config2);
-        assertEquals(config, estimator.getConfig());
-        assertNull(estimator.getMeasurements());
-        assertNull(estimator.getEstimation());
-        assertFalse(estimator.getEstimation(null));
-        assertNull(estimator.getState());
-        assertFalse(estimator.getState(null));
-        assertNull(estimator.getLastStateTimestamp());
-        assertFalse(estimator.getLastStateTimestampAsTime(lastStateTimestamp));
-        assertNull(estimator.getLastStateTimestampAsTime());
-        assertFalse(estimator.isRunning());
-        assertFalse(estimator.isPropagateReady());
-
-        // test constructor with epoch interval time
-        epochIntervalTime = new Time(epochInterval, TimeUnit.SECOND);
-        estimator = new GNSSKalmanFilteredEstimator(epochIntervalTime);
-
-        // check default values
-        assertNull(estimator.getListener());
-        assertEquals(epochInterval, estimator.getEpochInterval(), 0.0);
-        estimator.getEpochIntervalAsTime(epochIntervalTime);
-        assertEquals(epochIntervalTime, new Time(epochInterval, TimeUnit.SECOND));
-        assertEquals(new Time(epochInterval, TimeUnit.SECOND), estimator.getEpochIntervalAsTime());
-        assertFalse(estimator.getConfig(config2));
-        assertNull(estimator.getConfig());
-        assertNull(estimator.getMeasurements());
-        assertNull(estimator.getEstimation());
-        assertFalse(estimator.getEstimation(null));
-        assertNull(estimator.getState());
-        assertFalse(estimator.getState(null));
-        assertNull(estimator.getLastStateTimestamp());
-        assertFalse(estimator.getLastStateTimestampAsTime(lastStateTimestamp));
-        assertNull(estimator.getLastStateTimestampAsTime());
-        assertFalse(estimator.isRunning());
-        assertFalse(estimator.isPropagateReady());
-
-        // test constructor with config en epoch interval time
-        estimator = new GNSSKalmanFilteredEstimator(config, epochIntervalTime);
-
-        // check default values
-        assertNull(estimator.getListener());
-        assertEquals(epochInterval, estimator.getEpochInterval(), 0.0);
-        estimator.getEpochIntervalAsTime(epochIntervalTime);
-        assertEquals(epochIntervalTime, new Time(epochInterval, TimeUnit.SECOND));
-        assertEquals(new Time(epochInterval, TimeUnit.SECOND), estimator.getEpochIntervalAsTime());
-        assertTrue(estimator.getConfig(config2));
-        assertEquals(config, config2);
-        assertEquals(config, estimator.getConfig());
-        assertNull(estimator.getMeasurements());
-        assertNull(estimator.getEstimation());
-        assertFalse(estimator.getEstimation(null));
-        assertNull(estimator.getState());
-        assertFalse(estimator.getState(null));
-        assertNull(estimator.getLastStateTimestamp());
-        assertFalse(estimator.getLastStateTimestampAsTime(lastStateTimestamp));
-        assertNull(estimator.getLastStateTimestampAsTime());
-        assertFalse(estimator.isRunning());
-        assertFalse(estimator.isPropagateReady());
-
-        // test cons constructor with epoch interval time and listener
-        estimator = new GNSSKalmanFilteredEstimator(epochIntervalTime, this);
-
-        // check default values
-        assertSame(this, estimator.getListener());
-        assertEquals(epochInterval, estimator.getEpochInterval(), 0.0);
-        estimator.getEpochIntervalAsTime(epochIntervalTime);
-        assertEquals(epochIntervalTime, new Time(epochInterval, TimeUnit.SECOND));
-        assertEquals(new Time(epochInterval, TimeUnit.SECOND), estimator.getEpochIntervalAsTime());
-        assertFalse(estimator.getConfig(config2));
-        assertNull(estimator.getConfig());
-        assertNull(estimator.getMeasurements());
-        assertNull(estimator.getEstimation());
-        assertFalse(estimator.getEstimation(null));
-        assertNull(estimator.getState());
-        assertFalse(estimator.getState(null));
-        assertNull(estimator.getLastStateTimestamp());
-        assertFalse(estimator.getLastStateTimestampAsTime(lastStateTimestamp));
-        assertNull(estimator.getLastStateTimestampAsTime());
-        assertFalse(estimator.isRunning());
-        assertFalse(estimator.isPropagateReady());
-
-        // test constructor with config, epoch interval time and listener
-        estimator = new GNSSKalmanFilteredEstimator(config, epochIntervalTime, this);
 
         // check default values
         assertSame(this, estimator.getListener());
@@ -509,7 +328,10 @@ class GNSSKalmanFilteredEstimatorTest implements GNSSKalmanFilteredEstimatorList
             NEDtoECEFPositionVelocityConverter.convertNEDtoECEF(nedUserPosition, nedUserVelocity, ecefUserPosition,
                     ecefUserVelocity);
 
-            final var ecefUserPositionAndVelocity = new ECEFPositionAndVelocity(ecefUserPosition, ecefUserVelocity);
+            final var ecefUserPositionAndVelocity = ECEFPositionAndVelocity.builder()
+                    .position(ecefUserPosition)
+                    .velocity(ecefUserVelocity)
+                    .build();
 
             final var config = generateConfig();
             final var numSatellites = config.getNumberOfSatellites();
@@ -535,7 +357,10 @@ class GNSSKalmanFilteredEstimatorTest implements GNSSKalmanFilteredEstimatorList
                 NEDtoECEFPositionVelocityConverter.convertNEDtoECEF(nedSatPosition, nedSatVelocity, ecefSatPosition,
                         ecefSatVelocity);
 
-                final var ecefSatPositionAndVelocity = new ECEFPositionAndVelocity(ecefSatPosition, ecefSatVelocity);
+                final var ecefSatPositionAndVelocity = ECEFPositionAndVelocity.builder()
+                        .position(ecefSatPosition)
+                        .velocity(ecefSatVelocity)
+                        .build();
 
                 final var bias = GNSSBiasesGenerator.generateBias(ecefSatPosition, ecefUserPosition, config, random);
 
@@ -551,7 +376,10 @@ class GNSSKalmanFilteredEstimatorTest implements GNSSKalmanFilteredEstimatorList
             }
 
             final var kalmanConfig = generateKalmanConfig();
-            final var estimator = new GNSSKalmanFilteredEstimator(kalmanConfig, this);
+            final var estimator = GNSSKalmanFilteredEstimator.builder()
+                    .config(kalmanConfig)
+                    .listener(this)
+                    .build();
 
             reset();
             assertEquals(0, updateStart);
@@ -645,7 +473,9 @@ class GNSSKalmanFilteredEstimatorTest implements GNSSKalmanFilteredEstimatorList
     void updateMeasurements_whenNotReady_throwsNotReadyException() {
 
         final var kalmanConfig = generateKalmanConfig();
-        final var estimator = new GNSSKalmanFilteredEstimator(kalmanConfig);
+        final var estimator = GNSSKalmanFilteredEstimator.builder()
+                .config(kalmanConfig)
+                .build();
 
         assertThrows(NotReadyException.class,
                 () -> estimator.updateMeasurements(Collections.emptyList(), 0.0));
@@ -677,7 +507,10 @@ class GNSSKalmanFilteredEstimatorTest implements GNSSKalmanFilteredEstimatorList
             NEDtoECEFPositionVelocityConverter.convertNEDtoECEF(nedUserPosition, nedUserVelocity, ecefUserPosition,
                     ecefUserVelocity);
 
-            final var ecefUserPositionAndVelocity = new ECEFPositionAndVelocity(ecefUserPosition, ecefUserVelocity);
+            final var ecefUserPositionAndVelocity = ECEFPositionAndVelocity.builder()
+                    .position(ecefUserPosition)
+                    .velocity(ecefUserVelocity)
+                    .build();
 
             final var config = generateConfig();
             final var numSatellites = config.getNumberOfSatellites();
@@ -703,7 +536,10 @@ class GNSSKalmanFilteredEstimatorTest implements GNSSKalmanFilteredEstimatorList
                 NEDtoECEFPositionVelocityConverter.convertNEDtoECEF(nedSatPosition, nedSatVelocity, ecefSatPosition,
                         ecefSatVelocity);
 
-                final var ecefSatPositionAndVelocity = new ECEFPositionAndVelocity(ecefSatPosition, ecefSatVelocity);
+                final var ecefSatPositionAndVelocity = ECEFPositionAndVelocity.builder()
+                        .position(ecefSatPosition)
+                        .velocity(ecefSatVelocity)
+                        .build();
 
                 final var bias = GNSSBiasesGenerator.generateBias(ecefSatPosition, ecefUserPosition, config, random);
 
@@ -719,7 +555,10 @@ class GNSSKalmanFilteredEstimatorTest implements GNSSKalmanFilteredEstimatorList
             }
 
             final var kalmanConfig = generateKalmanConfig();
-            final var estimator = new GNSSKalmanFilteredEstimator(kalmanConfig, this);
+            final var estimator = GNSSKalmanFilteredEstimator.builder()
+                    .config(kalmanConfig)
+                    .listener(this)
+                    .build();
 
             reset();
             assertEquals(0, updateStart);
@@ -852,7 +691,9 @@ class GNSSKalmanFilteredEstimatorTest implements GNSSKalmanFilteredEstimatorList
     void propagate_whenNotReady_throwsNotReadyException() {
 
         final var kalmanConfig = generateKalmanConfig();
-        final var estimator = new GNSSKalmanFilteredEstimator(kalmanConfig);
+        final var estimator = GNSSKalmanFilteredEstimator.builder()
+                .config(kalmanConfig)
+                .build();
 
         assertThrows(NotReadyException.class, () -> estimator.propagate(0.0));
     }
@@ -882,7 +723,10 @@ class GNSSKalmanFilteredEstimatorTest implements GNSSKalmanFilteredEstimatorList
             NEDtoECEFPositionVelocityConverter.convertNEDtoECEF(nedUserPosition, nedUserVelocity, ecefUserPosition,
                     ecefUserVelocity);
 
-            final var ecefUserPositionAndVelocity = new ECEFPositionAndVelocity(ecefUserPosition, ecefUserVelocity);
+            final var ecefUserPositionAndVelocity = ECEFPositionAndVelocity.builder()
+                    .position(ecefUserPosition)
+                    .velocity(ecefUserVelocity)
+                    .build();
 
             final var config = generateConfig();
             final var numSatellites = config.getNumberOfSatellites();
@@ -908,7 +752,10 @@ class GNSSKalmanFilteredEstimatorTest implements GNSSKalmanFilteredEstimatorList
                 NEDtoECEFPositionVelocityConverter.convertNEDtoECEF(nedSatPosition, nedSatVelocity, ecefSatPosition,
                         ecefSatVelocity);
 
-                final var ecefSatPositionAndVelocity = new ECEFPositionAndVelocity(ecefSatPosition, ecefSatVelocity);
+                final var ecefSatPositionAndVelocity = ECEFPositionAndVelocity.builder()
+                        .position(ecefSatPosition)
+                        .velocity(ecefSatVelocity)
+                        .build();
 
                 final var bias = GNSSBiasesGenerator.generateBias(ecefSatPosition, ecefUserPosition, config, random);
 
@@ -924,7 +771,10 @@ class GNSSKalmanFilteredEstimatorTest implements GNSSKalmanFilteredEstimatorList
             }
 
             final var kalmanConfig = generateKalmanConfig();
-            final var estimator = new GNSSKalmanFilteredEstimator(kalmanConfig, this);
+            final var estimator = GNSSKalmanFilteredEstimator.builder()
+                    .config(kalmanConfig)
+                    .listener(this)
+                    .build();
 
             reset();
             assertEquals(0, updateStart);
@@ -1075,10 +925,12 @@ class GNSSKalmanFilteredEstimatorTest implements GNSSKalmanFilteredEstimatorList
         final var initialReceiverClockOffset = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
         final var initialReceiverClockDrift = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
 
-        return new GNSSConfig(epochInterval, initialEstimatedEcefPositionX, initialEstimatedEcefPositionY,
+        final var config = new GNSSConfig();
+        config.setValues(epochInterval, initialEstimatedEcefPositionX, initialEstimatedEcefPositionY,
                 initialEstimatedEcefPositionZ, numberOfSatellites, orbitalRadiusOfSatellites,
                 satellitesInclinationDegrees, constellationLongitudeOffsetDegrees, constellationTimingOffset,
                 maskAngleDegrees, sisErrorSD, zenithIonosphereErrorSD, zenithTroposphereErrorSD, codeTrackingErrorSD,
                 rangeRateTrackingErrorSD, initialReceiverClockOffset, initialReceiverClockDrift);
+        return config;
     }
 }

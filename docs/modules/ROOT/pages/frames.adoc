@@ -47,6 +47,27 @@ approximation of a small area of the Earth's surface is sufficient).
 for the position/velocity half of a frame, used by the position/velocity-only converters below when attitude
 doesn't need to be carried along.
 
+== Creating frames
+
+`ECIFrame`, `ECEFFrame` and `NEDFrame` have constructors without arguments, to copy another instance, and with a
+`double` position, velocity and `CoordinateTransformation`. For any other combination use `builder()`, whose methods
+accept each representation of a value: the position and velocity as `double` values or units, and also as points or
+value objects such as `Point3D`, `ECEFPosition` or `NEDVelocity`, depending on the frame. A value that is not given
+keeps its default, and if it is given twice the last call wins.
+
+[source,java]
+----
+var frame = NEDFrame.builder()
+        .position(latitudeAngle, longitudeAngle, heightDistance)
+        .velocity(vn, ve, vd)
+        .coordinateTransformation(c) // BODY_FRAME to LOCAL_NAVIGATION_FRAME
+        .build();
+----
+
+`coordinateTransformation` checks the frame types of the transformation, so it is the only method that throws
+`InvalidSourceAndDestinationFrameTypeException`, and it keeps a copy of it. Builders are meant for configuration code:
+loops that create or refill a frame for each sample should use the setters or the full constructor.
+
 == Attitude: the coordinate transformation matrix
 
 `CoordinateTransformation` holds the 3x3 rotation matrix, stem:[\mathbf{C}^\alpha_\beta], that transforms a vector's resolving
@@ -218,7 +239,10 @@ The reverse conversion has the same shape:
 
 [source,java]
 ----
-var ecef = new ECEFFrame(x, y, z, vx, vy, vz);
+var ecef = ECEFFrame.builder()
+        .position(x, y, z)
+        .velocity(vx, vy, vz)
+        .build();
 var ned = ECEFtoNEDFrameConverter.convertECEFtoNEDAndReturnNew(ecef);
 
 var latitude = ned.getLatitude();
@@ -260,7 +284,9 @@ z^e_{eb} &= \left[(1-e^2)R_E(L_b) + h_b\right]\sin L_b
 
 [source,java]
 ----
-var ned = new NEDFrame(Math.toRadians(41.3851), Math.toRadians(2.1734), 50.0);
+var ned = NEDFrame.builder()
+        .position(Math.toRadians(41.3851), Math.toRadians(2.1734), 50.0)
+        .build();
 var ecef = NEDtoECEFFrameConverter.convertNEDtoECEFAndReturnNew(ned);
 
 var x = ecef.getX();
@@ -293,9 +319,12 @@ and position transforms with (2.146), stem:[\mathbf{r}^e_{eb} = \mathbf{C}^i_e\,
 
 [source,java]
 ----
-var eci = new ECIFrame(x, y, z, vx, vy, vz);
+var eci = ECIFrame.builder()
+        .position(x, y, z)
+        .velocity(vx, vy, vz)
+        .build();
 var propagationInterval = new Time(1.0, TimeUnit.SECOND);
-var ecef = ECItoECEFFrameConverter.convertECItoECEFAndReturnNew(eci, propagationInterval);
+var ecef = ECItoECEFFrameConverter.convertECItoECEFAndReturnNew(propagationInterval, eci);
 ----
 
 _API reference:_ `ECIFrame` (link:{javadoc-base}/frames/ECIFrame.html[javadoc], link:{github-base}/frames/ECIFrame.java[source]) +

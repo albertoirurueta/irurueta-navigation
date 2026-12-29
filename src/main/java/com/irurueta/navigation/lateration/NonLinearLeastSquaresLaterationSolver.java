@@ -26,6 +26,7 @@ import com.irurueta.numerical.fitting.LevenbergMarquardtMultiDimensionFitter;
 import com.irurueta.numerical.fitting.LevenbergMarquardtMultiDimensionFunctionEvaluator;
 
 import java.util.Arrays;
+import java.util.function.Function;
 
 /**
  * Solves a Trilateration problem with an instance of the least squares optimizer.
@@ -95,32 +96,6 @@ public abstract class NonLinearLeastSquaresLaterationSolver<P extends Point<?>> 
     /**
      * Constructor.
      *
-     * @param initialPosition initial position to start lateration solving.
-     */
-    protected NonLinearLeastSquaresLaterationSolver(final P initialPosition) {
-        super();
-        this.initialPosition = initialPosition;
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param positions       known positions of static nodes.
-     * @param distances       euclidean distances from static nodes to mobile node.
-     * @param initialPosition initial position to start lateration solving.
-     * @throws IllegalArgumentException if either positions or distances are null, don't have the same length or their
-     *                                  length is smaller than required (3 for 2D points or 4 for 3D points) or fitter
-     *                                  is null.
-     */
-    protected NonLinearLeastSquaresLaterationSolver(
-            final P[] positions, final double[] distances, final P initialPosition) {
-        this(initialPosition);
-        internalSetPositionsAndDistances(positions, distances);
-    }
-
-    /**
-     * Constructor.
-     *
      * @param listener listener to be notified of events raised by this instance.
      */
     protected NonLinearLeastSquaresLaterationSolver(final LaterationSolverListener<P> listener) {
@@ -140,107 +115,6 @@ public abstract class NonLinearLeastSquaresLaterationSolver<P extends Point<?>> 
             final P[] positions, final double[] distances, final LaterationSolverListener<P> listener) {
         super(listener);
         internalSetPositionsAndDistances(positions, distances);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param initialPosition initial position to start lateration solving.
-     * @param listener        listener to be notified of events raised by this instance.
-     */
-    protected NonLinearLeastSquaresLaterationSolver(
-            final P initialPosition, final LaterationSolverListener<P> listener) {
-        super(listener);
-        this.initialPosition = initialPosition;
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param positions       known positions of static nodes.
-     * @param distances       euclidean distances from static nodes to mobile node.
-     * @param initialPosition initial position to start lateration solving.
-     * @param listener        listener to be notified of events raised by this instance.
-     * @throws IllegalArgumentException if either positions or distances are null, don't have the same length or their
-     *                                  length is smaller than required (3 for 2D points or 4 for 3D points) or fitter
-     *                                  is null.
-     */
-    protected NonLinearLeastSquaresLaterationSolver(
-            final P[] positions, final double[] distances, final P initialPosition,
-            final LaterationSolverListener<P> listener) {
-        this(initialPosition, listener);
-        internalSetPositionsAndDistances(positions, distances);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param positions                  known positions of static nodes.
-     * @param distances                  euclidean distances from static nodes to mobile node.
-     * @param distanceStandardDeviations standard deviations of provided measured distances.
-     * @throws IllegalArgumentException if either positions, distances or standard deviations
-     *                                  are null, don't have the same length of their length is smaller than required
-     *                                  (2 points).
-     */
-    protected NonLinearLeastSquaresLaterationSolver(
-            final P[] positions, final double[] distances, final double[] distanceStandardDeviations) {
-        super();
-        internalSetPositionsDistancesAndStandardDeviations(positions, distances, distanceStandardDeviations);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param positions                  known positions of static nodes.
-     * @param distances                  euclidean distances from static nodes to mobile node.
-     * @param distanceStandardDeviations standard deviations of provided measured distances.
-     * @param initialPosition            initial position to start lateration solving.
-     * @throws IllegalArgumentException if either positions, distances or standard deviations
-     *                                  are null, don't have the same length of their length is smaller than required
-     *                                  (2 points).
-     */
-    protected NonLinearLeastSquaresLaterationSolver(
-            final P[] positions, final double[] distances, final double[] distanceStandardDeviations,
-            final P initialPosition) {
-        this(initialPosition);
-        internalSetPositionsDistancesAndStandardDeviations(positions, distances, distanceStandardDeviations);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param positions                  known positions of static nodes.
-     * @param distances                  euclidean distances from static nodes to mobile node.
-     * @param distanceStandardDeviations standard deviations of provided measured distances.
-     * @param listener                   listener to be notified of events raised by this instance.
-     * @throws IllegalArgumentException if either positions, distances or standard deviations
-     *                                  are null, don't have the same length of their length is smaller than required
-     *                                  (2 points).
-     */
-    protected NonLinearLeastSquaresLaterationSolver(
-            final P[] positions, final double[] distances, final double[] distanceStandardDeviations,
-            final LaterationSolverListener<P> listener) {
-        super(listener);
-        internalSetPositionsDistancesAndStandardDeviations(positions, distances, distanceStandardDeviations);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param positions                  known positions of static nodes.
-     * @param distances                  euclidean distances from static nodes to mobile node.
-     * @param distanceStandardDeviations standard deviations of provided measured distances.
-     * @param initialPosition            initial position to start lateration solving.
-     * @param listener                   listener to be notified of events raised by this instance.
-     * @throws IllegalArgumentException if either positions, distances or standard deviations
-     *                                  are null, don't have the same length of their length is smaller than required
-     *                                  (2 points).
-     */
-    protected NonLinearLeastSquaresLaterationSolver(
-            final P[] positions, final double[] distances, final double[] distanceStandardDeviations,
-            final P initialPosition, final LaterationSolverListener<P> listener) {
-        this(initialPosition, listener);
-        internalSetPositionsDistancesAndStandardDeviations(positions, distances, distanceStandardDeviations);
     }
 
     /**
@@ -506,6 +380,123 @@ public abstract class NonLinearLeastSquaresLaterationSolver<P extends Point<?>> 
             fitter.setInputData(x, y, distanceStandardDeviations);
         } catch (final AlgebraException ignore) {
             // never happens
+        }
+    }
+
+    /**
+     * Base builder of non-linear lateration solvers.
+     * Standard deviations of distances are set on the solver together with the positions and distances (or the circles
+     * or spheres), so they cannot be provided without them.
+     *
+     * @param <P> a {@link Point} type.
+     * @param <S> type of the solver to be built.
+     * @param <B> type of the builder.
+     */
+    public abstract static class Builder<P extends Point<?>, S extends NonLinearLeastSquaresLaterationSolver<P>,
+            B extends Builder<P, S, B>> extends LaterationSolver.Builder<P, S, B> {
+
+        /**
+         * Creates the call which sets the samples of the solver along with standard deviations, or null if no samples
+         * have been provided.
+         */
+        private Function<double[], BuilderSetting<S>> samplesWithStandardDeviations;
+
+        /**
+         * Standard deviations of distances.
+         */
+        private double[] standardDeviations;
+
+        /**
+         * Indicates whether standard deviations have been provided, even if they are null.
+         */
+        private boolean standardDeviationsGiven;
+
+        /**
+         * Sets the initial position, or null if not provided.
+         */
+        private BuilderSetting<S> initialPositionSetting;
+
+        /**
+         * Constructor.
+         */
+        Builder() {
+        }
+
+        /**
+         * Sets positions and distances.
+         * The last call setting samples wins.
+         *
+         * @param positions positions.
+         * @param distances distances.
+         * @return this builder.
+         */
+        @Override
+        public B positionsAndDistances(final P[] positions, final double[] distances) {
+            return samples(
+                    solver -> solver.setPositionsAndDistances(positions, distances),
+                    deviations -> solver -> solver.setPositionsDistancesAndStandardDeviations(
+                            positions, distances, deviations));
+        }
+
+        /**
+         * Sets standard deviations of the measured distances (or of the radii of circles or spheres).
+         * If not provided, {@link NonLinearLeastSquaresLaterationSolver#DEFAULT_DISTANCE_STANDARD_DEVIATION} is used.
+         *
+         * @param distanceStandardDeviations standard deviations of measured distances.
+         * @return this builder.
+         */
+        public B distanceStandardDeviations(final double[] distanceStandardDeviations) {
+            standardDeviations = distanceStandardDeviations;
+            standardDeviationsGiven = true;
+            return self();
+        }
+
+        /**
+         * Sets initial position to start lateration solving.
+         *
+         * @param initialPosition initial position.
+         * @return this builder.
+         */
+        public B initialPosition(final P initialPosition) {
+            initialPositionSetting = solver -> solver.setInitialPosition(initialPosition);
+            return self();
+        }
+
+        /**
+         * Stores the calls which set the samples of the solver, without and with standard deviations.
+         *
+         * @param setting                       call setting samples without standard deviations.
+         * @param settingWithStandardDeviations creates the call setting samples with the provided standard deviations.
+         * @return this builder.
+         */
+        B samples(
+                final BuilderSetting<S> setting,
+                final Function<double[], BuilderSetting<S>> settingWithStandardDeviations) {
+            samplesWithStandardDeviations = settingWithStandardDeviations;
+            return samples(setting);
+        }
+
+        /**
+         * Applies samples, standard deviations and initial position to the solver being built.
+         *
+         * @param solver solver being built.
+         * @throws LockedException if solver is locked, which cannot happen on a new instance.
+         * @throws IllegalArgumentException if provided values are invalid, or standard deviations are provided without
+         *                                   positions and distances.
+         */
+        @Override
+        void applyInputs(final S solver) throws LockedException {
+            if (!standardDeviationsGiven) {
+                super.applyInputs(solver);
+            } else if (samplesWithStandardDeviations != null) {
+                samplesWithStandardDeviations.apply(standardDeviations).applyTo(solver);
+            } else {
+                throw new IllegalArgumentException("Standard deviations require positions and distances");
+            }
+
+            if (initialPositionSetting != null) {
+                initialPositionSetting.applyTo(solver);
+            }
         }
     }
 }

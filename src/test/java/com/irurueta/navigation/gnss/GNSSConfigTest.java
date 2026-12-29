@@ -91,7 +91,6 @@ class GNSSConfigTest {
         assertEquals(0.0, config.getInitialReceiverClockOffset(), 0.0);
         assertEquals(0.0, config.getInitialReceiverClockDrift(), 0.0);
 
-        // test constructor with values
         final var randomizer = new UniformRandomizer();
         final var epochInterval = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
         final var initialEstimatedEcefPositionX = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
@@ -110,89 +109,7 @@ class GNSSConfigTest {
         final var rangeRateTrackingErrorSD = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
         final var initialReceiverClockOffset = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
         final var initialReceiverClockDrift = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
-
-        config = new GNSSConfig(epochInterval, initialEstimatedEcefPositionX, initialEstimatedEcefPositionY,
-                initialEstimatedEcefPositionZ, numberOfSatellites, orbitalRadiusOfSatellites,
-                satellitesInclinationDegrees, constellationLongitudeOffsetDegrees, constellationTimingOffset,
-                maskAngleDegrees, sisErrorSD, zenithIonosphereErrorSD, zenithTroposphereErrorSD, codeTrackingErrorSD,
-                rangeRateTrackingErrorSD, initialReceiverClockOffset, initialReceiverClockDrift);
-
-        // check default values
-        assertEquals(epochInterval, config.getEpochInterval(), 0.0);
-        assertEquals(initialEstimatedEcefPositionX, config.getInitialEstimatedEcefPositionX(), 0.0);
-        assertEquals(initialEstimatedEcefPositionY, config.getInitialEstimatedEcefPositionY(), 0.0);
-        assertEquals(initialEstimatedEcefPositionZ, config.getInitialEstimatedEcefPositionZ(), 0.0);
-        assertEquals(numberOfSatellites, config.getNumberOfSatellites());
-        assertEquals(orbitalRadiusOfSatellites, config.getOrbitalRadiusOfSatellites(), 0.0);
-        assertEquals(satellitesInclinationDegrees, config.getSatellitesInclinationDegrees(), 0.0);
-        assertEquals(constellationLongitudeOffsetDegrees, config.getConstellationLongitudeOffsetDegrees(), 0.0);
-        assertEquals(constellationTimingOffset, config.getConstellationTimingOffset(), 0.0);
-        assertEquals(maskAngleDegrees, config.getMaskAngleDegrees(), 0.0);
-        assertEquals(sisErrorSD, config.getSISErrorSD(), 0.0);
-        assertEquals(zenithIonosphereErrorSD, config.getZenithIonosphereErrorSD(), 0.0);
-        assertEquals(zenithTroposphereErrorSD, config.getZenithTroposphereErrorSD(), 0.0);
-        assertEquals(codeTrackingErrorSD, config.getCodeTrackingErrorSD(), 0.0);
-        assertEquals(initialReceiverClockOffset, config.getInitialReceiverClockOffset(), 0.0);
-        assertEquals(initialReceiverClockDrift, config.getInitialReceiverClockDrift(), 0.0);
-
-        // Force IllegalArgumentException
-        assertThrows(IllegalArgumentException.class, () -> new GNSSConfig(-1.0,
-                initialEstimatedEcefPositionX, initialEstimatedEcefPositionY, initialEstimatedEcefPositionZ,
-                numberOfSatellites, orbitalRadiusOfSatellites, satellitesInclinationDegrees,
-                constellationLongitudeOffsetDegrees, constellationTimingOffset, maskAngleDegrees, sisErrorSD,
-                zenithIonosphereErrorSD, zenithTroposphereErrorSD, codeTrackingErrorSD, rangeRateTrackingErrorSD,
-                initialReceiverClockOffset, initialReceiverClockDrift));
-        assertThrows(IllegalArgumentException.class, () -> new GNSSConfig(epochInterval, initialEstimatedEcefPositionX,
-                initialEstimatedEcefPositionY, initialEstimatedEcefPositionZ, 3,
-                orbitalRadiusOfSatellites, satellitesInclinationDegrees, constellationLongitudeOffsetDegrees,
-                constellationTimingOffset, maskAngleDegrees, sisErrorSD, zenithIonosphereErrorSD,
-                zenithTroposphereErrorSD, codeTrackingErrorSD, rangeRateTrackingErrorSD, initialReceiverClockOffset,
-                initialReceiverClockDrift));
-        assertThrows(IllegalArgumentException.class, () -> new GNSSConfig(epochInterval, initialEstimatedEcefPositionX,
-                initialEstimatedEcefPositionY, initialEstimatedEcefPositionZ, numberOfSatellites,
-                -1.0, satellitesInclinationDegrees, constellationLongitudeOffsetDegrees,
-                constellationTimingOffset, maskAngleDegrees, sisErrorSD, zenithIonosphereErrorSD,
-                zenithTroposphereErrorSD, codeTrackingErrorSD, rangeRateTrackingErrorSD, initialReceiverClockOffset,
-                initialReceiverClockDrift));
-        assertThrows(IllegalArgumentException.class, () -> new GNSSConfig(epochInterval, initialEstimatedEcefPositionX,
-                initialEstimatedEcefPositionY, initialEstimatedEcefPositionZ, numberOfSatellites,
-                orbitalRadiusOfSatellites, satellitesInclinationDegrees, constellationLongitudeOffsetDegrees,
-                constellationTimingOffset, maskAngleDegrees, -1.0, zenithIonosphereErrorSD,
-                zenithTroposphereErrorSD, codeTrackingErrorSD, rangeRateTrackingErrorSD, initialReceiverClockOffset,
-                initialReceiverClockDrift));
-        assertThrows(IllegalArgumentException.class, () -> new GNSSConfig(epochInterval, initialEstimatedEcefPositionX,
-                initialEstimatedEcefPositionY, initialEstimatedEcefPositionZ, numberOfSatellites,
-                orbitalRadiusOfSatellites, satellitesInclinationDegrees, constellationLongitudeOffsetDegrees,
-                constellationTimingOffset, maskAngleDegrees, sisErrorSD, -1.0,
-                zenithTroposphereErrorSD, codeTrackingErrorSD, rangeRateTrackingErrorSD, initialReceiverClockOffset,
-                initialReceiverClockDrift));
-        assertThrows(IllegalArgumentException.class, () -> new GNSSConfig(epochInterval, initialEstimatedEcefPositionX,
-                initialEstimatedEcefPositionY, initialEstimatedEcefPositionZ, numberOfSatellites,
-                orbitalRadiusOfSatellites, satellitesInclinationDegrees, constellationLongitudeOffsetDegrees,
-                constellationTimingOffset, maskAngleDegrees, sisErrorSD, zenithIonosphereErrorSD,
-                -1.0, codeTrackingErrorSD, rangeRateTrackingErrorSD, initialReceiverClockOffset,
-                initialReceiverClockDrift));
-        assertThrows(IllegalArgumentException.class, () -> new GNSSConfig(epochInterval, initialEstimatedEcefPositionX,
-                initialEstimatedEcefPositionY, initialEstimatedEcefPositionZ, numberOfSatellites,
-                orbitalRadiusOfSatellites, satellitesInclinationDegrees, constellationLongitudeOffsetDegrees,
-                constellationTimingOffset, maskAngleDegrees, sisErrorSD, zenithIonosphereErrorSD,
-                zenithTroposphereErrorSD, -1.0, rangeRateTrackingErrorSD, initialReceiverClockOffset,
-                initialReceiverClockDrift));
-        assertThrows(IllegalArgumentException.class, () -> new GNSSConfig(epochInterval, initialEstimatedEcefPositionX,
-                initialEstimatedEcefPositionY, initialEstimatedEcefPositionZ, numberOfSatellites,
-                orbitalRadiusOfSatellites, satellitesInclinationDegrees, constellationLongitudeOffsetDegrees,
-                constellationTimingOffset, maskAngleDegrees, sisErrorSD, zenithIonosphereErrorSD,
-                zenithTroposphereErrorSD, codeTrackingErrorSD, -1.0, initialReceiverClockOffset,
-                initialReceiverClockDrift));
-
-        // test constructor with unit values
         final var epochIntervalTime = new Time(epochInterval, TimeUnit.SECOND);
-        final var initialEstimatedEcefPositionXDistance = new Distance(initialEstimatedEcefPositionX,
-                DistanceUnit.METER);
-        final var initialEstimatedEcefPositionYDistance = new Distance(initialEstimatedEcefPositionY,
-                DistanceUnit.METER);
-        final var initialEstimatedEcefPositionZDistance = new Distance(initialEstimatedEcefPositionZ,
-                DistanceUnit.METER);
         final var orbitalRadiusOfSatellitesDistance = new Distance(orbitalRadiusOfSatellites, DistanceUnit.METER);
         final var satellitesInclinationAngle = new Angle(satellitesInclinationDegrees, AngleUnit.DEGREES);
         final var constellationLongitudeOffsetAngle = new Angle(constellationLongitudeOffsetDegrees, AngleUnit.DEGREES);
@@ -205,366 +122,12 @@ class GNSSConfigTest {
         final var rangeRateTrackingErrorSDSpeed = new Speed(rangeRateTrackingErrorSD, SpeedUnit.METERS_PER_SECOND);
         final var initialReceiverClockOffsetDistance = new Distance(initialReceiverClockOffset, DistanceUnit.METER);
         final var initialReceiverClockDriftSpeed = new Speed(initialReceiverClockDrift, SpeedUnit.METERS_PER_SECOND);
-
-        config = new GNSSConfig(epochIntervalTime, initialEstimatedEcefPositionXDistance,
-                initialEstimatedEcefPositionYDistance, initialEstimatedEcefPositionZDistance, numberOfSatellites,
-                orbitalRadiusOfSatellitesDistance, satellitesInclinationAngle, constellationLongitudeOffsetAngle,
-                constellationTimingOffsetTime, maskAngle, sisErrorSDDistance, zenithIonosphereErrorSDDistance,
-                zenithTroposphereErrorSDDistance, codeTrackingErrorSDSpeed, rangeRateTrackingErrorSDSpeed,
-                initialReceiverClockOffsetDistance, initialReceiverClockDriftSpeed);
-
-        // check default values
-        assertEquals(epochInterval, config.getEpochInterval(), 0.0);
-        assertEquals(initialEstimatedEcefPositionX, config.getInitialEstimatedEcefPositionX(), 0.0);
-        assertEquals(initialEstimatedEcefPositionY, config.getInitialEstimatedEcefPositionY(), 0.0);
-        assertEquals(initialEstimatedEcefPositionZ, config.getInitialEstimatedEcefPositionZ(), 0.0);
-        assertEquals(numberOfSatellites, config.getNumberOfSatellites());
-        assertEquals(orbitalRadiusOfSatellites, config.getOrbitalRadiusOfSatellites(), 0.0);
-        assertEquals(satellitesInclinationDegrees, config.getSatellitesInclinationDegrees(), ABSOLUTE_ERROR);
-        assertEquals(constellationLongitudeOffsetDegrees, config.getConstellationLongitudeOffsetDegrees(),
-                ABSOLUTE_ERROR);
-        assertEquals(constellationTimingOffset, config.getConstellationTimingOffset(), 0.0);
-        assertEquals(maskAngleDegrees, config.getMaskAngleDegrees(), ABSOLUTE_ERROR);
-        assertEquals(sisErrorSD, config.getSISErrorSD(), 0.0);
-        assertEquals(zenithIonosphereErrorSD, config.getZenithIonosphereErrorSD(), 0.0);
-        assertEquals(zenithTroposphereErrorSD, config.getZenithTroposphereErrorSD(), 0.0);
-        assertEquals(codeTrackingErrorSD, config.getCodeTrackingErrorSD(), 0.0);
-        assertEquals(initialReceiverClockOffset, config.getInitialReceiverClockOffset(), 0.0);
-        assertEquals(initialReceiverClockDrift, config.getInitialReceiverClockDrift(), 0.0);
-
-        // Force IllegalArgumentException
-        final var time = new Time(-1.0, TimeUnit.SECOND);
-        assertThrows(IllegalArgumentException.class, () -> new GNSSConfig(time, initialEstimatedEcefPositionXDistance,
-                initialEstimatedEcefPositionYDistance, initialEstimatedEcefPositionZDistance, numberOfSatellites,
-                orbitalRadiusOfSatellitesDistance, satellitesInclinationAngle, constellationLongitudeOffsetAngle,
-                constellationTimingOffsetTime, maskAngle, sisErrorSDDistance, zenithIonosphereErrorSDDistance,
-                zenithTroposphereErrorSDDistance, codeTrackingErrorSDSpeed, rangeRateTrackingErrorSDSpeed,
-                initialReceiverClockOffsetDistance, initialReceiverClockDriftSpeed));
-        assertThrows(IllegalArgumentException.class, () -> new GNSSConfig(epochIntervalTime,
-                initialEstimatedEcefPositionXDistance, initialEstimatedEcefPositionYDistance,
-                initialEstimatedEcefPositionZDistance, 3, orbitalRadiusOfSatellitesDistance,
-                satellitesInclinationAngle, constellationLongitudeOffsetAngle, constellationTimingOffsetTime,
-                maskAngle, sisErrorSDDistance, zenithIonosphereErrorSDDistance, zenithTroposphereErrorSDDistance,
-                codeTrackingErrorSDSpeed, rangeRateTrackingErrorSDSpeed, initialReceiverClockOffsetDistance,
-                initialReceiverClockDriftSpeed));
-        final var distance = new Distance(-1.0, DistanceUnit.METER);
-        assertThrows(IllegalArgumentException.class, () -> new GNSSConfig(epochIntervalTime,
-                initialEstimatedEcefPositionXDistance, initialEstimatedEcefPositionYDistance,
-                initialEstimatedEcefPositionZDistance, numberOfSatellites, distance, satellitesInclinationAngle,
-                constellationLongitudeOffsetAngle, constellationTimingOffsetTime, maskAngle, sisErrorSDDistance,
-                zenithIonosphereErrorSDDistance, zenithTroposphereErrorSDDistance, codeTrackingErrorSDSpeed,
-                rangeRateTrackingErrorSDSpeed, initialReceiverClockOffsetDistance, initialReceiverClockDriftSpeed));
-        assertThrows(IllegalArgumentException.class, () -> new GNSSConfig(epochIntervalTime,
-                initialEstimatedEcefPositionXDistance, initialEstimatedEcefPositionYDistance,
-                initialEstimatedEcefPositionZDistance, numberOfSatellites, orbitalRadiusOfSatellitesDistance,
-                satellitesInclinationAngle, constellationLongitudeOffsetAngle, constellationTimingOffsetTime, maskAngle,
-                distance, zenithIonosphereErrorSDDistance, zenithTroposphereErrorSDDistance, codeTrackingErrorSDSpeed,
-                rangeRateTrackingErrorSDSpeed, initialReceiverClockOffsetDistance, initialReceiverClockDriftSpeed));
-        assertThrows(IllegalArgumentException.class, () -> new GNSSConfig(epochIntervalTime,
-                initialEstimatedEcefPositionXDistance, initialEstimatedEcefPositionYDistance,
-                initialEstimatedEcefPositionZDistance, numberOfSatellites, orbitalRadiusOfSatellitesDistance,
-                satellitesInclinationAngle, constellationLongitudeOffsetAngle, constellationTimingOffsetTime,
-                maskAngle, sisErrorSDDistance, distance, zenithTroposphereErrorSDDistance, codeTrackingErrorSDSpeed,
-                rangeRateTrackingErrorSDSpeed, initialReceiverClockOffsetDistance, initialReceiverClockDriftSpeed));
-        assertThrows(IllegalArgumentException.class, () -> new GNSSConfig(epochIntervalTime,
-                initialEstimatedEcefPositionXDistance, initialEstimatedEcefPositionYDistance,
-                initialEstimatedEcefPositionZDistance, numberOfSatellites, orbitalRadiusOfSatellitesDistance,
-                satellitesInclinationAngle, constellationLongitudeOffsetAngle, constellationTimingOffsetTime,
-                maskAngle, sisErrorSDDistance, zenithIonosphereErrorSDDistance, distance, codeTrackingErrorSDSpeed,
-                rangeRateTrackingErrorSDSpeed, initialReceiverClockOffsetDistance, initialReceiverClockDriftSpeed));
-        final var speed = new Speed(-1.0, SpeedUnit.METERS_PER_SECOND);
-        assertThrows(IllegalArgumentException.class, () -> new GNSSConfig(epochIntervalTime,
-                initialEstimatedEcefPositionXDistance, initialEstimatedEcefPositionYDistance,
-                initialEstimatedEcefPositionZDistance, numberOfSatellites, orbitalRadiusOfSatellitesDistance,
-                satellitesInclinationAngle, constellationLongitudeOffsetAngle, constellationTimingOffsetTime,
-                maskAngle, sisErrorSDDistance, zenithIonosphereErrorSDDistance, zenithTroposphereErrorSDDistance,
-                speed, rangeRateTrackingErrorSDSpeed, initialReceiverClockOffsetDistance,
-                initialReceiverClockDriftSpeed));
-        assertThrows(IllegalArgumentException.class, () -> new GNSSConfig(epochIntervalTime,
-                initialEstimatedEcefPositionXDistance, initialEstimatedEcefPositionYDistance,
-                initialEstimatedEcefPositionZDistance, numberOfSatellites, orbitalRadiusOfSatellitesDistance,
-                satellitesInclinationAngle, constellationLongitudeOffsetAngle, constellationTimingOffsetTime,
-                maskAngle, sisErrorSDDistance, zenithIonosphereErrorSDDistance, zenithTroposphereErrorSDDistance,
-                codeTrackingErrorSDSpeed, speed, initialReceiverClockOffsetDistance, initialReceiverClockDriftSpeed));
-
-        // test constructor with values and ECEF position
         final var initialEstimatedEcefPosition = new ECEFPosition(initialEstimatedEcefPositionX,
                 initialEstimatedEcefPositionY, initialEstimatedEcefPositionZ);
-        config = new GNSSConfig(epochInterval, initialEstimatedEcefPosition, numberOfSatellites,
-                orbitalRadiusOfSatellites, satellitesInclinationDegrees, constellationLongitudeOffsetDegrees,
-                constellationTimingOffset, maskAngleDegrees, sisErrorSD, zenithIonosphereErrorSD,
-                zenithTroposphereErrorSD, codeTrackingErrorSD, rangeRateTrackingErrorSD, initialReceiverClockOffset,
-                initialReceiverClockDrift);
-
-        // check default values
-        assertEquals(epochInterval, config.getEpochInterval(), 0.0);
-        assertEquals(initialEstimatedEcefPositionX, config.getInitialEstimatedEcefPositionX(), 0.0);
-        assertEquals(initialEstimatedEcefPositionY, config.getInitialEstimatedEcefPositionY(), 0.0);
-        assertEquals(initialEstimatedEcefPositionZ, config.getInitialEstimatedEcefPositionZ(), 0.0);
-        assertEquals(numberOfSatellites, config.getNumberOfSatellites());
-        assertEquals(orbitalRadiusOfSatellites, config.getOrbitalRadiusOfSatellites(), 0.0);
-        assertEquals(satellitesInclinationDegrees, config.getSatellitesInclinationDegrees(), 0.0);
-        assertEquals(constellationLongitudeOffsetDegrees, config.getConstellationLongitudeOffsetDegrees(), 0.0);
-        assertEquals(constellationTimingOffset, config.getConstellationTimingOffset(), 0.0);
-        assertEquals(maskAngleDegrees, config.getMaskAngleDegrees(), 0.0);
-        assertEquals(sisErrorSD, config.getSISErrorSD(), 0.0);
-        assertEquals(zenithIonosphereErrorSD, config.getZenithIonosphereErrorSD(), 0.0);
-        assertEquals(zenithTroposphereErrorSD, config.getZenithTroposphereErrorSD(), 0.0);
-        assertEquals(codeTrackingErrorSD, config.getCodeTrackingErrorSD(), 0.0);
-        assertEquals(initialReceiverClockOffset, config.getInitialReceiverClockOffset(), 0.0);
-        assertEquals(initialReceiverClockDrift, config.getInitialReceiverClockDrift(), 0.0);
-
-        // Force IllegalArgumentException
-        assertThrows(IllegalArgumentException.class, () -> new GNSSConfig(-1.0,
-                initialEstimatedEcefPosition, numberOfSatellites, orbitalRadiusOfSatellites,
-                satellitesInclinationDegrees, constellationLongitudeOffsetDegrees, constellationTimingOffset,
-                maskAngleDegrees, sisErrorSD, zenithIonosphereErrorSD, zenithTroposphereErrorSD, codeTrackingErrorSD,
-                rangeRateTrackingErrorSD, initialReceiverClockOffset, initialReceiverClockDrift));
-        assertThrows(IllegalArgumentException.class, () -> new GNSSConfig(epochInterval, initialEstimatedEcefPosition,
-                3, orbitalRadiusOfSatellites, satellitesInclinationDegrees,
-                constellationLongitudeOffsetDegrees, constellationTimingOffset, maskAngleDegrees, sisErrorSD,
-                zenithIonosphereErrorSD, zenithTroposphereErrorSD, codeTrackingErrorSD, rangeRateTrackingErrorSD,
-                initialReceiverClockOffset, initialReceiverClockDrift));
-        assertThrows(IllegalArgumentException.class, () -> new GNSSConfig(epochInterval, initialEstimatedEcefPosition,
-                numberOfSatellites, -1.0, satellitesInclinationDegrees,
-                constellationLongitudeOffsetDegrees, constellationTimingOffset, maskAngleDegrees, sisErrorSD,
-                zenithIonosphereErrorSD, zenithTroposphereErrorSD, codeTrackingErrorSD, rangeRateTrackingErrorSD,
-                initialReceiverClockOffset, initialReceiverClockDrift));
-        assertThrows(IllegalArgumentException.class, () -> new GNSSConfig(epochInterval, initialEstimatedEcefPosition,
-                numberOfSatellites, orbitalRadiusOfSatellites, satellitesInclinationDegrees,
-                constellationLongitudeOffsetDegrees, constellationTimingOffset, maskAngleDegrees, -1.0,
-                zenithIonosphereErrorSD, zenithTroposphereErrorSD, codeTrackingErrorSD, rangeRateTrackingErrorSD,
-                initialReceiverClockOffset, initialReceiverClockDrift));
-        assertThrows(IllegalArgumentException.class, () -> new GNSSConfig(epochInterval, initialEstimatedEcefPosition,
-                numberOfSatellites, orbitalRadiusOfSatellites, satellitesInclinationDegrees,
-                constellationLongitudeOffsetDegrees, constellationTimingOffset, maskAngleDegrees, sisErrorSD,
-                -1.0, zenithTroposphereErrorSD, codeTrackingErrorSD, rangeRateTrackingErrorSD,
-                initialReceiverClockOffset, initialReceiverClockDrift));
-        assertThrows(IllegalArgumentException.class, () -> new GNSSConfig(epochInterval, initialEstimatedEcefPosition,
-                numberOfSatellites, orbitalRadiusOfSatellites, satellitesInclinationDegrees,
-                constellationLongitudeOffsetDegrees, constellationTimingOffset, maskAngleDegrees, sisErrorSD,
-                zenithIonosphereErrorSD, -1.0, codeTrackingErrorSD, rangeRateTrackingErrorSD,
-                initialReceiverClockOffset, initialReceiverClockDrift));
-        assertThrows(IllegalArgumentException.class, () -> new GNSSConfig(epochInterval, initialEstimatedEcefPosition,
-                numberOfSatellites, orbitalRadiusOfSatellites, satellitesInclinationDegrees,
-                constellationLongitudeOffsetDegrees, constellationTimingOffset, maskAngleDegrees, sisErrorSD,
-                zenithIonosphereErrorSD, zenithTroposphereErrorSD, -1.0, rangeRateTrackingErrorSD,
-                initialReceiverClockOffset, initialReceiverClockDrift));
-        assertThrows(IllegalArgumentException.class, () -> new GNSSConfig(epochInterval, initialEstimatedEcefPosition,
-                numberOfSatellites, orbitalRadiusOfSatellites, satellitesInclinationDegrees,
-                constellationLongitudeOffsetDegrees, constellationTimingOffset, maskAngleDegrees, sisErrorSD,
-                zenithIonosphereErrorSD, zenithTroposphereErrorSD, codeTrackingErrorSD, -1.0,
-                initialReceiverClockOffset, initialReceiverClockDrift));
-
-        // test constructor with unit values and ECEF position
-        config = new GNSSConfig(epochIntervalTime, initialEstimatedEcefPosition, numberOfSatellites,
-                orbitalRadiusOfSatellitesDistance, satellitesInclinationAngle, constellationLongitudeOffsetAngle,
-                constellationTimingOffsetTime, maskAngle, sisErrorSDDistance, zenithIonosphereErrorSDDistance,
-                zenithTroposphereErrorSDDistance, codeTrackingErrorSDSpeed, rangeRateTrackingErrorSDSpeed,
-                initialReceiverClockOffsetDistance, initialReceiverClockDriftSpeed);
-
-        // check default values
-        assertEquals(epochInterval, config.getEpochInterval(), 0.0);
-        assertEquals(initialEstimatedEcefPositionX, config.getInitialEstimatedEcefPositionX(), 0.0);
-        assertEquals(initialEstimatedEcefPositionY, config.getInitialEstimatedEcefPositionY(), 0.0);
-        assertEquals(initialEstimatedEcefPositionZ, config.getInitialEstimatedEcefPositionZ(), 0.0);
-        assertEquals(numberOfSatellites, config.getNumberOfSatellites());
-        assertEquals(orbitalRadiusOfSatellites, config.getOrbitalRadiusOfSatellites(), 0.0);
-        assertEquals(satellitesInclinationDegrees, config.getSatellitesInclinationDegrees(), ABSOLUTE_ERROR);
-        assertEquals(constellationLongitudeOffsetDegrees, config.getConstellationLongitudeOffsetDegrees(),
-                ABSOLUTE_ERROR);
-        assertEquals(constellationTimingOffset, config.getConstellationTimingOffset(), 0.0);
-        assertEquals(maskAngleDegrees, config.getMaskAngleDegrees(), ABSOLUTE_ERROR);
-        assertEquals(sisErrorSD, config.getSISErrorSD(), 0.0);
-        assertEquals(zenithIonosphereErrorSD, config.getZenithIonosphereErrorSD(), 0.0);
-        assertEquals(zenithTroposphereErrorSD, config.getZenithTroposphereErrorSD(), 0.0);
-        assertEquals(codeTrackingErrorSD, config.getCodeTrackingErrorSD(), 0.0);
-        assertEquals(initialReceiverClockOffset, config.getInitialReceiverClockOffset(), 0.0);
-        assertEquals(initialReceiverClockDrift, config.getInitialReceiverClockDrift(), 0.0);
-
-        // Force IllegalArgumentException
-        assertThrows(IllegalArgumentException.class, () -> new GNSSConfig(time, initialEstimatedEcefPosition,
-                numberOfSatellites, orbitalRadiusOfSatellitesDistance, satellitesInclinationAngle,
-                constellationLongitudeOffsetAngle, constellationTimingOffsetTime, maskAngle, sisErrorSDDistance,
-                zenithIonosphereErrorSDDistance, zenithTroposphereErrorSDDistance, codeTrackingErrorSDSpeed,
-                rangeRateTrackingErrorSDSpeed, initialReceiverClockOffsetDistance, initialReceiverClockDriftSpeed));
-        assertThrows(IllegalArgumentException.class, () -> new GNSSConfig(epochIntervalTime,
-                initialEstimatedEcefPosition, 3, orbitalRadiusOfSatellitesDistance,
-                satellitesInclinationAngle, constellationLongitudeOffsetAngle, constellationTimingOffsetTime, maskAngle,
-                sisErrorSDDistance, zenithIonosphereErrorSDDistance, zenithTroposphereErrorSDDistance,
-                codeTrackingErrorSDSpeed, rangeRateTrackingErrorSDSpeed, initialReceiverClockOffsetDistance,
-                initialReceiverClockDriftSpeed));
-        assertThrows(IllegalArgumentException.class, () -> new GNSSConfig(epochIntervalTime,
-                initialEstimatedEcefPosition, numberOfSatellites, distance, satellitesInclinationAngle,
-                constellationLongitudeOffsetAngle, constellationTimingOffsetTime, maskAngle, sisErrorSDDistance,
-                zenithIonosphereErrorSDDistance, zenithTroposphereErrorSDDistance, codeTrackingErrorSDSpeed,
-                rangeRateTrackingErrorSDSpeed, initialReceiverClockOffsetDistance, initialReceiverClockDriftSpeed));
-        assertThrows(IllegalArgumentException.class, () -> new GNSSConfig(epochIntervalTime,
-                initialEstimatedEcefPosition, numberOfSatellites, orbitalRadiusOfSatellitesDistance,
-                satellitesInclinationAngle, constellationLongitudeOffsetAngle, constellationTimingOffsetTime, maskAngle,
-                distance, zenithIonosphereErrorSDDistance, zenithTroposphereErrorSDDistance, codeTrackingErrorSDSpeed,
-                rangeRateTrackingErrorSDSpeed, initialReceiverClockOffsetDistance, initialReceiverClockDriftSpeed));
-        assertThrows(IllegalArgumentException.class, () -> new GNSSConfig(epochIntervalTime,
-                initialEstimatedEcefPosition, numberOfSatellites, orbitalRadiusOfSatellitesDistance,
-                satellitesInclinationAngle, constellationLongitudeOffsetAngle, constellationTimingOffsetTime, maskAngle,
-                sisErrorSDDistance, distance, zenithTroposphereErrorSDDistance, codeTrackingErrorSDSpeed,
-                rangeRateTrackingErrorSDSpeed, initialReceiverClockOffsetDistance, initialReceiverClockDriftSpeed));
-        assertThrows(IllegalArgumentException.class, () -> new GNSSConfig(epochIntervalTime,
-                initialEstimatedEcefPosition, numberOfSatellites, orbitalRadiusOfSatellitesDistance,
-                satellitesInclinationAngle, constellationLongitudeOffsetAngle, constellationTimingOffsetTime, maskAngle,
-                sisErrorSDDistance, zenithIonosphereErrorSDDistance, distance, codeTrackingErrorSDSpeed,
-                rangeRateTrackingErrorSDSpeed, initialReceiverClockOffsetDistance, initialReceiverClockDriftSpeed));
-        assertThrows(IllegalArgumentException.class, () -> new GNSSConfig(epochIntervalTime,
-                initialEstimatedEcefPosition, numberOfSatellites, orbitalRadiusOfSatellitesDistance,
-                satellitesInclinationAngle, constellationLongitudeOffsetAngle, constellationTimingOffsetTime, maskAngle,
-                sisErrorSDDistance, zenithIonosphereErrorSDDistance, zenithTroposphereErrorSDDistance,
-                speed, rangeRateTrackingErrorSDSpeed, initialReceiverClockOffsetDistance,
-                initialReceiverClockDriftSpeed));
-        assertThrows(IllegalArgumentException.class, () -> new GNSSConfig(epochIntervalTime,
-                initialEstimatedEcefPosition, numberOfSatellites, orbitalRadiusOfSatellitesDistance,
-                satellitesInclinationAngle, constellationLongitudeOffsetAngle, constellationTimingOffsetTime, maskAngle,
-                sisErrorSDDistance, zenithIonosphereErrorSDDistance, zenithTroposphereErrorSDDistance,
-                codeTrackingErrorSDSpeed, speed, initialReceiverClockOffsetDistance, initialReceiverClockDriftSpeed));
-
-        // test constructor with values and position point
-        final var initialEstimatedPosition = new InhomogeneousPoint3D(
-                initialEstimatedEcefPositionX, initialEstimatedEcefPositionY, initialEstimatedEcefPositionZ);
-        config = new GNSSConfig(epochInterval, initialEstimatedPosition, numberOfSatellites, orbitalRadiusOfSatellites,
-                satellitesInclinationDegrees, constellationLongitudeOffsetDegrees, constellationTimingOffset,
-                maskAngleDegrees, sisErrorSD, zenithIonosphereErrorSD, zenithTroposphereErrorSD, codeTrackingErrorSD,
-                rangeRateTrackingErrorSD, initialReceiverClockOffset, initialReceiverClockDrift);
-
-        // check default values
-        assertEquals(epochInterval, config.getEpochInterval(), 0.0);
-        assertEquals(initialEstimatedEcefPositionX, config.getInitialEstimatedEcefPositionX(), 0.0);
-        assertEquals(initialEstimatedEcefPositionY, config.getInitialEstimatedEcefPositionY(), 0.0);
-        assertEquals(initialEstimatedEcefPositionZ, config.getInitialEstimatedEcefPositionZ(), 0.0);
-        assertEquals(numberOfSatellites, config.getNumberOfSatellites());
-        assertEquals(orbitalRadiusOfSatellites, config.getOrbitalRadiusOfSatellites(), 0.0);
-        assertEquals(satellitesInclinationDegrees, config.getSatellitesInclinationDegrees(), 0.0);
-        assertEquals(constellationLongitudeOffsetDegrees, config.getConstellationLongitudeOffsetDegrees(), 0.0);
-        assertEquals(constellationTimingOffset, config.getConstellationTimingOffset(), 0.0);
-        assertEquals(maskAngleDegrees, config.getMaskAngleDegrees(), 0.0);
-        assertEquals(sisErrorSD, config.getSISErrorSD(), 0.0);
-        assertEquals(zenithIonosphereErrorSD, config.getZenithIonosphereErrorSD(), 0.0);
-        assertEquals(zenithTroposphereErrorSD, config.getZenithTroposphereErrorSD(), 0.0);
-        assertEquals(codeTrackingErrorSD, config.getCodeTrackingErrorSD(), 0.0);
-        assertEquals(initialReceiverClockOffset, config.getInitialReceiverClockOffset(), 0.0);
-        assertEquals(initialReceiverClockDrift, config.getInitialReceiverClockDrift(), 0.0);
-
-        // Force IllegalArgumentException
-        assertThrows(IllegalArgumentException.class, () -> new GNSSConfig(-1.0, initialEstimatedPosition,
-                numberOfSatellites, orbitalRadiusOfSatellites, satellitesInclinationDegrees,
-                constellationLongitudeOffsetDegrees, constellationTimingOffset, maskAngleDegrees, sisErrorSD,
-                zenithIonosphereErrorSD, zenithTroposphereErrorSD, codeTrackingErrorSD, rangeRateTrackingErrorSD,
-                initialReceiverClockOffset, initialReceiverClockDrift));
-        assertThrows(IllegalArgumentException.class, () -> new GNSSConfig(epochInterval, initialEstimatedPosition,
-                3, orbitalRadiusOfSatellites, satellitesInclinationDegrees,
-                constellationLongitudeOffsetDegrees, constellationTimingOffset, maskAngleDegrees, sisErrorSD,
-                zenithIonosphereErrorSD, zenithTroposphereErrorSD, codeTrackingErrorSD, rangeRateTrackingErrorSD,
-                initialReceiverClockOffset, initialReceiverClockDrift));
-        assertThrows(IllegalArgumentException.class, () -> new GNSSConfig(epochInterval, initialEstimatedPosition,
-                numberOfSatellites, -1.0, satellitesInclinationDegrees,
-                constellationLongitudeOffsetDegrees, constellationTimingOffset, maskAngleDegrees, sisErrorSD,
-                zenithIonosphereErrorSD, zenithTroposphereErrorSD, codeTrackingErrorSD, rangeRateTrackingErrorSD,
-                initialReceiverClockOffset, initialReceiverClockDrift));
-        assertThrows(IllegalArgumentException.class, () -> new GNSSConfig(epochInterval, initialEstimatedPosition,
-                numberOfSatellites, orbitalRadiusOfSatellites, satellitesInclinationDegrees,
-                constellationLongitudeOffsetDegrees, constellationTimingOffset, maskAngleDegrees, -1.0,
-                zenithIonosphereErrorSD, zenithTroposphereErrorSD, codeTrackingErrorSD, rangeRateTrackingErrorSD,
-                initialReceiverClockOffset, initialReceiverClockDrift));
-        assertThrows(IllegalArgumentException.class, () -> new GNSSConfig(epochInterval, initialEstimatedPosition,
-                numberOfSatellites, orbitalRadiusOfSatellites, satellitesInclinationDegrees,
-                constellationLongitudeOffsetDegrees, constellationTimingOffset, maskAngleDegrees, sisErrorSD,
-                -1.0, zenithTroposphereErrorSD, codeTrackingErrorSD, rangeRateTrackingErrorSD,
-                initialReceiverClockOffset, initialReceiverClockDrift));
-        assertThrows(IllegalArgumentException.class, () -> new GNSSConfig(epochInterval, initialEstimatedPosition,
-                numberOfSatellites, orbitalRadiusOfSatellites, satellitesInclinationDegrees,
-                constellationLongitudeOffsetDegrees, constellationTimingOffset, maskAngleDegrees, sisErrorSD,
-                zenithIonosphereErrorSD, -1.0, codeTrackingErrorSD, rangeRateTrackingErrorSD,
-                initialReceiverClockOffset, initialReceiverClockDrift));
-        assertThrows(IllegalArgumentException.class, () -> new GNSSConfig(epochInterval, initialEstimatedPosition,
-                numberOfSatellites, orbitalRadiusOfSatellites, satellitesInclinationDegrees,
-                constellationLongitudeOffsetDegrees, constellationTimingOffset, maskAngleDegrees, sisErrorSD,
-                zenithIonosphereErrorSD, zenithTroposphereErrorSD, -1.0, rangeRateTrackingErrorSD,
-                initialReceiverClockOffset, initialReceiverClockDrift));
-        assertThrows(IllegalArgumentException.class, () -> new GNSSConfig(epochInterval, initialEstimatedPosition,
-                numberOfSatellites, orbitalRadiusOfSatellites, satellitesInclinationDegrees,
-                constellationLongitudeOffsetDegrees, constellationTimingOffset, maskAngleDegrees, sisErrorSD,
-                zenithIonosphereErrorSD, zenithTroposphereErrorSD, codeTrackingErrorSD, -1.0,
-                initialReceiverClockOffset, initialReceiverClockDrift));
-
-        // test constructor with unit values and position point
-        config = new GNSSConfig(epochIntervalTime, initialEstimatedPosition, numberOfSatellites,
-                orbitalRadiusOfSatellitesDistance, satellitesInclinationAngle, constellationLongitudeOffsetAngle,
-                constellationTimingOffsetTime, maskAngle, sisErrorSDDistance, zenithIonosphereErrorSDDistance,
-                zenithTroposphereErrorSDDistance, codeTrackingErrorSDSpeed, rangeRateTrackingErrorSDSpeed,
-                initialReceiverClockOffsetDistance, initialReceiverClockDriftSpeed);
-
-        // check default values
-        assertEquals(epochInterval, config.getEpochInterval(), 0.0);
-        assertEquals(initialEstimatedEcefPositionX, config.getInitialEstimatedEcefPositionX(), 0.0);
-        assertEquals(initialEstimatedEcefPositionY, config.getInitialEstimatedEcefPositionY(), 0.0);
-        assertEquals(initialEstimatedEcefPositionZ, config.getInitialEstimatedEcefPositionZ(), 0.0);
-        assertEquals(config.getNumberOfSatellites(), numberOfSatellites);
-        assertEquals(orbitalRadiusOfSatellites, config.getOrbitalRadiusOfSatellites(), 0.0);
-        assertEquals(satellitesInclinationDegrees, config.getSatellitesInclinationDegrees(), ABSOLUTE_ERROR);
-        assertEquals(constellationLongitudeOffsetDegrees, config.getConstellationLongitudeOffsetDegrees(),
-                ABSOLUTE_ERROR);
-        assertEquals(constellationTimingOffset, config.getConstellationTimingOffset(), 0.0);
-        assertEquals(maskAngleDegrees, config.getMaskAngleDegrees(), ABSOLUTE_ERROR);
-        assertEquals(sisErrorSD, config.getSISErrorSD(), 0.0);
-        assertEquals(zenithIonosphereErrorSD, config.getZenithIonosphereErrorSD(), 0.0);
-        assertEquals(zenithTroposphereErrorSD, config.getZenithTroposphereErrorSD(), 0.0);
-        assertEquals(codeTrackingErrorSD, config.getCodeTrackingErrorSD(), 0.0);
-        assertEquals(initialReceiverClockOffset, config.getInitialReceiverClockOffset(), 0.0);
-        assertEquals(initialReceiverClockDrift, config.getInitialReceiverClockDrift(), 0.0);
-
-        // Force IllegalArgumentException
-        assertThrows(IllegalArgumentException.class, () -> new GNSSConfig(time, initialEstimatedPosition,
-                numberOfSatellites, orbitalRadiusOfSatellitesDistance, satellitesInclinationAngle,
-                constellationLongitudeOffsetAngle, constellationTimingOffsetTime, maskAngle, sisErrorSDDistance,
-                zenithIonosphereErrorSDDistance, zenithTroposphereErrorSDDistance, codeTrackingErrorSDSpeed,
-                rangeRateTrackingErrorSDSpeed, initialReceiverClockOffsetDistance, initialReceiverClockDriftSpeed));
-        assertThrows(IllegalArgumentException.class, () -> new GNSSConfig(epochIntervalTime, initialEstimatedPosition,
-                3, orbitalRadiusOfSatellitesDistance, satellitesInclinationAngle,
-                constellationLongitudeOffsetAngle, constellationTimingOffsetTime, maskAngle, sisErrorSDDistance,
-                zenithIonosphereErrorSDDistance, zenithTroposphereErrorSDDistance, codeTrackingErrorSDSpeed,
-                rangeRateTrackingErrorSDSpeed, initialReceiverClockOffsetDistance, initialReceiverClockDriftSpeed));
-        assertThrows(IllegalArgumentException.class, () -> new GNSSConfig(epochIntervalTime, initialEstimatedPosition,
-                numberOfSatellites, distance, satellitesInclinationAngle, constellationLongitudeOffsetAngle,
-                constellationTimingOffsetTime, maskAngle, sisErrorSDDistance, zenithIonosphereErrorSDDistance,
-                zenithTroposphereErrorSDDistance, codeTrackingErrorSDSpeed, rangeRateTrackingErrorSDSpeed,
-                initialReceiverClockOffsetDistance, initialReceiverClockDriftSpeed));
-        assertThrows(IllegalArgumentException.class, () -> new GNSSConfig(epochIntervalTime, initialEstimatedPosition,
-                numberOfSatellites, orbitalRadiusOfSatellitesDistance, satellitesInclinationAngle,
-                constellationLongitudeOffsetAngle, constellationTimingOffsetTime, maskAngle,
-                distance, zenithIonosphereErrorSDDistance, zenithTroposphereErrorSDDistance, codeTrackingErrorSDSpeed,
-                rangeRateTrackingErrorSDSpeed, initialReceiverClockOffsetDistance, initialReceiverClockDriftSpeed));
-        assertThrows(IllegalArgumentException.class, () -> new GNSSConfig(epochIntervalTime, initialEstimatedPosition,
-                numberOfSatellites, orbitalRadiusOfSatellitesDistance, satellitesInclinationAngle,
-                constellationLongitudeOffsetAngle, constellationTimingOffsetTime, maskAngle, sisErrorSDDistance,
-                distance, zenithTroposphereErrorSDDistance, codeTrackingErrorSDSpeed, rangeRateTrackingErrorSDSpeed,
-                initialReceiverClockOffsetDistance, initialReceiverClockDriftSpeed));
-        assertThrows(IllegalArgumentException.class, () -> new GNSSConfig(epochIntervalTime, initialEstimatedPosition,
-                numberOfSatellites, orbitalRadiusOfSatellitesDistance, satellitesInclinationAngle,
-                constellationLongitudeOffsetAngle, constellationTimingOffsetTime, maskAngle, sisErrorSDDistance,
-                zenithIonosphereErrorSDDistance, distance, codeTrackingErrorSDSpeed, rangeRateTrackingErrorSDSpeed,
-                initialReceiverClockOffsetDistance, initialReceiverClockDriftSpeed));
-        assertThrows(IllegalArgumentException.class, () -> new GNSSConfig(epochIntervalTime, initialEstimatedPosition,
-                numberOfSatellites, orbitalRadiusOfSatellitesDistance, satellitesInclinationAngle,
-                constellationLongitudeOffsetAngle, constellationTimingOffsetTime, maskAngle, sisErrorSDDistance,
-                zenithIonosphereErrorSDDistance, zenithTroposphereErrorSDDistance,
-                speed, rangeRateTrackingErrorSDSpeed, initialReceiverClockOffsetDistance,
-                initialReceiverClockDriftSpeed));
-        assertThrows(IllegalArgumentException.class, () -> new GNSSConfig(epochIntervalTime, initialEstimatedPosition,
-                numberOfSatellites, orbitalRadiusOfSatellitesDistance, satellitesInclinationAngle,
-                constellationLongitudeOffsetAngle, constellationTimingOffsetTime, maskAngle, sisErrorSDDistance,
-                zenithIonosphereErrorSDDistance, zenithTroposphereErrorSDDistance, codeTrackingErrorSDSpeed,
-                speed, initialReceiverClockOffsetDistance, initialReceiverClockDriftSpeed));
 
         // test copy constructor
-        config = new GNSSConfig(epochIntervalTime, initialEstimatedEcefPosition, numberOfSatellites,
+        config = new GNSSConfig();
+        config.setValues(epochIntervalTime, initialEstimatedEcefPosition, numberOfSatellites,
                 orbitalRadiusOfSatellitesDistance, satellitesInclinationAngle, constellationLongitudeOffsetAngle,
                 constellationTimingOffsetTime, maskAngle, sisErrorSDDistance, zenithIonosphereErrorSDDistance,
                 zenithTroposphereErrorSDDistance, codeTrackingErrorSDSpeed, rangeRateTrackingErrorSDSpeed,
@@ -1215,7 +778,7 @@ class GNSSConfigTest {
     }
 
     @Test
-    void setCodeTrackingErrorSDSpeed_whenValid_getCodeTrackingErrorSDSpeedReturnsSameValue() {
+    void setCodeTrackingErrorSDSpeed_whenValidOrNegative_storesValueOrThrows() {
         final var config = new GNSSConfig();
 
         // check default value
@@ -1237,6 +800,10 @@ class GNSSConfigTest {
 
         assertEquals(codeTrackingErrorSD2, codeTrackingErrorSD3);
         assertEquals(codeTrackingErrorSD2, codeTrackingErrorSD4);
+
+        // Force IllegalArgumentException
+        final var speed = new Speed(-1.0, SpeedUnit.METERS_PER_SECOND);
+        assertThrows(IllegalArgumentException.class, () -> config.setCodeTrackingErrorSDSpeed(speed));
     }
 
     @Test
@@ -2140,7 +1707,8 @@ class GNSSConfigTest {
         final var initialReceiverClockOffset = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
         final var initialReceiverClockDrift = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
 
-        final var config1 = new GNSSConfig(epochInterval, initialEstimatedEcefPositionX,
+        final var config1 = new GNSSConfig();
+        config1.setValues(epochInterval, initialEstimatedEcefPositionX,
                 initialEstimatedEcefPositionY, initialEstimatedEcefPositionZ, numberOfSatellites,
                 orbitalRadiusOfSatellites, satellitesInclinationDegrees, constellationLongitudeOffsetDegrees,
                 constellationTimingOffset, maskAngleDegrees, sisErrorSD, zenithIonosphereErrorSD,
@@ -2190,7 +1758,8 @@ class GNSSConfigTest {
         final var initialReceiverClockOffset = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
         final var initialReceiverClockDrift = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
 
-        final var config1 = new GNSSConfig(epochInterval, initialEstimatedEcefPositionX, initialEstimatedEcefPositionY,
+        final var config1 = new GNSSConfig();
+        config1.setValues(epochInterval, initialEstimatedEcefPositionX, initialEstimatedEcefPositionY,
                 initialEstimatedEcefPositionZ, numberOfSatellites, orbitalRadiusOfSatellites,
                 satellitesInclinationDegrees, constellationLongitudeOffsetDegrees, constellationTimingOffset,
                 maskAngleDegrees, sisErrorSD, zenithIonosphereErrorSD, zenithTroposphereErrorSD, codeTrackingErrorSD,
@@ -2239,12 +1808,14 @@ class GNSSConfigTest {
         final var initialReceiverClockOffset = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
         final var initialReceiverClockDrift = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
 
-        final var config1 = new GNSSConfig(epochInterval, initialEstimatedEcefPositionX, initialEstimatedEcefPositionY,
+        final var config1 = new GNSSConfig();
+        config1.setValues(epochInterval, initialEstimatedEcefPositionX, initialEstimatedEcefPositionY,
                 initialEstimatedEcefPositionZ, numberOfSatellites, orbitalRadiusOfSatellites,
                 satellitesInclinationDegrees, constellationLongitudeOffsetDegrees, constellationTimingOffset,
                 maskAngleDegrees, sisErrorSD, zenithIonosphereErrorSD, zenithTroposphereErrorSD, codeTrackingErrorSD,
                 rangeRateTrackingErrorSD, initialReceiverClockOffset, initialReceiverClockDrift);
-        final var config2 = new GNSSConfig(epochInterval, initialEstimatedEcefPositionX, initialEstimatedEcefPositionY,
+        final var config2 = new GNSSConfig();
+        config2.setValues(epochInterval, initialEstimatedEcefPositionX, initialEstimatedEcefPositionY,
                 initialEstimatedEcefPositionZ, numberOfSatellites, orbitalRadiusOfSatellites,
                 satellitesInclinationDegrees, constellationLongitudeOffsetDegrees, constellationTimingOffset,
                 maskAngleDegrees, sisErrorSD, zenithIonosphereErrorSD, zenithTroposphereErrorSD, codeTrackingErrorSD,
@@ -2276,12 +1847,14 @@ class GNSSConfigTest {
         final var initialReceiverClockOffset = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
         final var initialReceiverClockDrift = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
 
-        final var config1 = new GNSSConfig(epochInterval, initialEstimatedEcefPositionX, initialEstimatedEcefPositionY,
+        final var config1 = new GNSSConfig();
+        config1.setValues(epochInterval, initialEstimatedEcefPositionX, initialEstimatedEcefPositionY,
                 initialEstimatedEcefPositionZ, numberOfSatellites, orbitalRadiusOfSatellites,
                 satellitesInclinationDegrees, constellationLongitudeOffsetDegrees, constellationTimingOffset,
                 maskAngleDegrees, sisErrorSD, zenithIonosphereErrorSD, zenithTroposphereErrorSD, codeTrackingErrorSD,
                 rangeRateTrackingErrorSD, initialReceiverClockOffset, initialReceiverClockDrift);
-        final var config2 = new GNSSConfig(epochInterval, initialEstimatedEcefPositionX, initialEstimatedEcefPositionY,
+        final var config2 = new GNSSConfig();
+        config2.setValues(epochInterval, initialEstimatedEcefPositionX, initialEstimatedEcefPositionY,
                 initialEstimatedEcefPositionZ, numberOfSatellites, orbitalRadiusOfSatellites,
                 satellitesInclinationDegrees, constellationLongitudeOffsetDegrees, constellationTimingOffset,
                 maskAngleDegrees, sisErrorSD, zenithIonosphereErrorSD, zenithTroposphereErrorSD, codeTrackingErrorSD,
@@ -2322,12 +1895,14 @@ class GNSSConfigTest {
         final var initialReceiverClockOffset = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
         final var initialReceiverClockDrift = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
 
-        final var config1 = new GNSSConfig(epochInterval, initialEstimatedEcefPositionX, initialEstimatedEcefPositionY,
+        final var config1 = new GNSSConfig();
+        config1.setValues(epochInterval, initialEstimatedEcefPositionX, initialEstimatedEcefPositionY,
                 initialEstimatedEcefPositionZ, numberOfSatellites, orbitalRadiusOfSatellites,
                 satellitesInclinationDegrees, constellationLongitudeOffsetDegrees, constellationTimingOffset,
                 maskAngleDegrees, sisErrorSD, zenithIonosphereErrorSD, zenithTroposphereErrorSD, codeTrackingErrorSD,
                 rangeRateTrackingErrorSD, initialReceiverClockOffset, initialReceiverClockDrift);
-        final var config2 = new GNSSConfig(epochInterval, initialEstimatedEcefPositionX, initialEstimatedEcefPositionY,
+        final var config2 = new GNSSConfig();
+        config2.setValues(epochInterval, initialEstimatedEcefPositionX, initialEstimatedEcefPositionY,
                 initialEstimatedEcefPositionZ, numberOfSatellites, orbitalRadiusOfSatellites,
                 satellitesInclinationDegrees, constellationLongitudeOffsetDegrees, constellationTimingOffset,
                 maskAngleDegrees, sisErrorSD, zenithIonosphereErrorSD, zenithTroposphereErrorSD, codeTrackingErrorSD,
@@ -2361,7 +1936,8 @@ class GNSSConfigTest {
         final var initialReceiverClockOffset = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
         final var initialReceiverClockDrift = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
 
-        final var config1 = new GNSSConfig(epochInterval, initialEstimatedEcefPositionX, initialEstimatedEcefPositionY,
+        final var config1 = new GNSSConfig();
+        config1.setValues(epochInterval, initialEstimatedEcefPositionX, initialEstimatedEcefPositionY,
                 initialEstimatedEcefPositionZ, numberOfSatellites, orbitalRadiusOfSatellites,
                 satellitesInclinationDegrees, constellationLongitudeOffsetDegrees, constellationTimingOffset,
                 maskAngleDegrees, sisErrorSD, zenithIonosphereErrorSD, zenithTroposphereErrorSD, codeTrackingErrorSD,
@@ -2393,7 +1969,8 @@ class GNSSConfigTest {
         final var initialReceiverClockOffset = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
         final var initialReceiverClockDrift = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
 
-        final var config1 = new GNSSConfig(epochInterval, initialEstimatedEcefPositionX, initialEstimatedEcefPositionY,
+        final var config1 = new GNSSConfig();
+        config1.setValues(epochInterval, initialEstimatedEcefPositionX, initialEstimatedEcefPositionY,
                 initialEstimatedEcefPositionZ, numberOfSatellites, orbitalRadiusOfSatellites,
                 satellitesInclinationDegrees, constellationLongitudeOffsetDegrees, constellationTimingOffset,
                 maskAngleDegrees, sisErrorSD, zenithIonosphereErrorSD, zenithTroposphereErrorSD, codeTrackingErrorSD,

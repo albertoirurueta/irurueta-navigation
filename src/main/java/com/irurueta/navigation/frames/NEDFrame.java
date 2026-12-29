@@ -31,6 +31,7 @@ import com.irurueta.units.SpeedUnit;
 
 import java.io.Serializable;
 import java.util.Objects;
+import java.util.function.Consumer;
 
 /**
  * Contains position, velocity and coordinates transformation matrix expressed in NED frame.
@@ -101,283 +102,6 @@ public class NEDFrame implements Frame, Serializable, Cloneable {
     /**
      * Constructor.
      *
-     * @param c Body to NED (Local Navigation frame) coordinate transformation matrix to be set.
-     * @throws InvalidSourceAndDestinationFrameTypeException if source or destination frame types are invalid.
-     */
-    public NEDFrame(final CoordinateTransformation c) throws InvalidSourceAndDestinationFrameTypeException {
-        setCoordinateTransformation(c);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param latitude  latitude expressed in radians.
-     * @param longitude longitude expressed in radians.
-     * @param height    height expressed in meters.
-     */
-    public NEDFrame(final double latitude, final double longitude, final double height) {
-        this();
-        setPosition(latitude, longitude, height);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param latitude  latitude expressed in radians to be set.
-     * @param longitude longitude expressed in radians to be set.
-     * @param height    height to be set.
-     */
-    public NEDFrame(final double latitude, final double longitude, final Distance height) {
-        this();
-        setPosition(latitude, longitude, height);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param latitude  latitude to be set.
-     * @param longitude longitude to be set.
-     * @param height    height expressed in meters to be set.
-     */
-    public NEDFrame(final Angle latitude, final Angle longitude, final double height) {
-        this();
-        setPosition(latitude, longitude, height);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param latitude  latitude to be set.
-     * @param longitude longitude to be set.
-     * @param height    height to be set.
-     */
-    public NEDFrame(final Angle latitude, final Angle longitude, final Distance height) {
-        this();
-        setPosition(latitude, longitude, height);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param position curvilinear position containing latitude, longitude and height.
-     */
-    public NEDFrame(final NEDPosition position) {
-        this();
-        setPosition(position);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param latitude  latitude expressed in radians.
-     * @param longitude longitude expressed in radians.
-     * @param height    height expressed in meters.
-     * @param vn        coordinate of velocity of body frame expressed in meters per second (m/s) with respect ECEF
-     *                  frame and resolved along North axis.
-     * @param ve        coordinate of velocity of body frame expressed in meters per second (m/s) with respect ECEF
-     *                  frame and resolved along East axis.
-     * @param vd        coordinate of velocity of body frame expressed in meters per second (m/s) with respect ECEF
-     *                  frame and resolved along Down axis.
-     */
-    public NEDFrame(final double latitude, final double longitude, final double height,
-                    final double vn, final double ve, final double vd) {
-        this(latitude, longitude, height);
-        setVelocityCoordinates(vn, ve, vd);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param latitude  latitude expressed in radians to be set.
-     * @param longitude longitude expressed in radians to be set.
-     * @param height    height to be set.
-     * @param vn        coordinate of velocity of body frame expressed in meters per second (m/s) with respect ECEF
-     *                  frame and resolved along North axis.
-     * @param ve        coordinate of velocity of body frame expressed in meters per second (m/s) with respect ECEF
-     *                  frame and resolved along East axis.
-     * @param vd        coordinate of velocity of body frame expressed in meters per second (m/s) with respect ECEF
-     *                  frame and resolved along Down axis.
-     */
-    public NEDFrame(final double latitude, final double longitude, final Distance height,
-                    final double vn, final double ve, final double vd) {
-        this(latitude, longitude, height);
-        setVelocityCoordinates(vn, ve, vd);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param latitude  latitude to be set.
-     * @param longitude longitude to be set.
-     * @param height    height expressed in meters to be set.
-     * @param vn        coordinate of velocity of body frame expressed in meters per second (m/s) with respect ECEF
-     *                  frame and resolved along North axis.
-     * @param ve        coordinate of velocity of body frame expressed in meters per second (m/s) with respect ECEF
-     *                  frame and resolved along East axis.
-     * @param vd        coordinate of velocity of body frame expressed in meters per second (m/s) with respect ECEF
-     *                  frame and resolved along Down axis.
-     */
-    public NEDFrame(final Angle latitude, final Angle longitude, final double height,
-                    final double vn, final double ve, final double vd) {
-        this(latitude, longitude, height);
-        setVelocityCoordinates(vn, ve, vd);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param latitude  latitude to be set.
-     * @param longitude longitude to be set.
-     * @param height    height to be set.
-     * @param vn        coordinate of velocity of body frame expressed in meters per second (m/s) with respect ECEF
-     *                  frame and resolved along North axis.
-     * @param ve        coordinate of velocity of body frame expressed in meters per second (m/s) with respect ECEF
-     *                  frame and resolved along East axis.
-     * @param vd        coordinate of velocity of body frame expressed in meters per second (m/s) with respect ECEF
-     *                  frame and resolved along Down axis.
-     */
-    public NEDFrame(final Angle latitude, final Angle longitude, final Distance height,
-                    final double vn, final double ve, final double vd) {
-        this(latitude, longitude, height);
-        setVelocityCoordinates(vn, ve, vd);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param latitude  latitude expressed in radians.
-     * @param longitude longitude expressed in radians.
-     * @param height    height expressed in meters.
-     * @param speedN    coordinate of velocity of body frame with respect ECEF frame and resolved along North axis.
-     * @param speedE    coordinate of velocity of body frame with respect ECEF frame and resolved along East axis.
-     * @param speedD    coordinate of velocity of body frame with respect ECEF frame and resolved along Down axis.
-     */
-    public NEDFrame(final double latitude, final double longitude, final double height,
-                    final Speed speedN, final Speed speedE, final Speed speedD) {
-        this(latitude, longitude, height);
-        setSpeedCoordinates(speedN, speedE, speedD);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param latitude  latitude expressed in radians.
-     * @param longitude longitude expressed in radians.
-     * @param height    height to be set.
-     * @param speedN    coordinate of velocity of body frame with respect ECEF frame and resolved along North axis.
-     * @param speedE    coordinate of velocity of body frame with respect ECEF frame and resolved along East axis.
-     * @param speedD    coordinate of velocity of body frame with respect ECEF frame and resolved along Down axis.
-     */
-    public NEDFrame(final double latitude, final double longitude, final Distance height,
-                    final Speed speedN, final Speed speedE, final Speed speedD) {
-        this(latitude, longitude, height);
-        setSpeedCoordinates(speedN, speedE, speedD);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param latitude  latitude to be set.
-     * @param longitude longitude to be set.
-     * @param height    height expressed in meters to be set
-     * @param speedN    coordinate of velocity of body frame with respect ECEF frame and resolved along North axis.
-     * @param speedE    coordinate of velocity of body frame with respect ECEF frame and resolved along East axis.
-     * @param speedD    coordinate of velocity of body frame with respect ECEF frame and resolved along Down axis.
-     */
-    public NEDFrame(final Angle latitude, final Angle longitude, final double height,
-                    final Speed speedN, final Speed speedE, final Speed speedD) {
-        this(latitude, longitude, height);
-        setSpeedCoordinates(speedN, speedE, speedD);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param latitude  latitude to be set.
-     * @param longitude longitude to be set.
-     * @param height    height to be set.
-     * @param speedN    coordinate of velocity of body frame with respect ECEF frame and resolved along North axis.
-     * @param speedE    coordinate of velocity of body frame with respect ECEF frame and resolved along East axis.
-     * @param speedD    coordinate of velocity of body frame with respect ECEF frame and resolved along Down axis.
-     */
-    public NEDFrame(final Angle latitude, final Angle longitude, final Distance height,
-                    final Speed speedN, final Speed speedE, final Speed speedD) {
-        this(latitude, longitude, height);
-        setSpeedCoordinates(speedN, speedE, speedD);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param position curvilinear position to be set containing latitude, longitude and height.
-     * @param velocity velocity of body frame resolved along North, East, Down axes.
-     */
-    public NEDFrame(final NEDPosition position, final NEDVelocity velocity) {
-        this(position);
-        setVelocity(velocity);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param latitude  latitude expressed in radians.
-     * @param longitude longitude expressed in radians.
-     * @param height    height expressed in meters.
-     * @param c         Body to NED (Local Navigation frame) coordinate transformation matrix to be set.
-     * @throws InvalidSourceAndDestinationFrameTypeException if source or destination frame types are invalid.
-     */
-    public NEDFrame(final double latitude, final double longitude, final double height,
-                    final CoordinateTransformation c) throws InvalidSourceAndDestinationFrameTypeException {
-        this(latitude, longitude, height);
-        setCoordinateTransformation(c);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param latitude  latitude to be set.
-     * @param longitude longitude to be set.
-     * @param height    height expressed in meters to be set.
-     * @param c         Body to NED (Local Navigation frame) coordinate transformation matrix to be set.
-     * @throws InvalidSourceAndDestinationFrameTypeException if source or destination frame types are invalid.
-     */
-    public NEDFrame(final Angle latitude, final Angle longitude, final double height,
-                    final CoordinateTransformation c) throws InvalidSourceAndDestinationFrameTypeException {
-        this(latitude, longitude, height);
-        setCoordinateTransformation(c);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param latitude  latitude to be set.
-     * @param longitude longitude to be set.
-     * @param height    height to be set.
-     * @param c         Body to NED (Local Navigation frame) coordinate transformation matrix to be set.
-     * @throws InvalidSourceAndDestinationFrameTypeException if source or destination frame types are invalid.
-     */
-    public NEDFrame(final Angle latitude, final Angle longitude, final Distance height,
-                    final CoordinateTransformation c) throws InvalidSourceAndDestinationFrameTypeException {
-        this(latitude, longitude, height);
-        setCoordinateTransformation(c);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param position curvilinear position containing latitude, longitude and height.
-     * @param c        Body to NED (Local Navigation frame) coordinate transformation matrix to be set.
-     * @throws InvalidSourceAndDestinationFrameTypeException if source or destination frame types are invalid.
-     */
-    public NEDFrame(final NEDPosition position, final CoordinateTransformation c)
-            throws InvalidSourceAndDestinationFrameTypeException {
-        this(position);
-        setCoordinateTransformation(c);
-    }
-
-    /**
-     * Constructor.
-     *
      * @param latitude  latitude expressed in radians.
      * @param longitude longitude expressed in radians.
      * @param height    height expressed in meters.
@@ -393,163 +117,9 @@ public class NEDFrame implements Frame, Serializable, Cloneable {
     public NEDFrame(final double latitude, final double longitude, final double height,
                     final double vn, final double ve, final double vd,
                     final CoordinateTransformation c) throws InvalidSourceAndDestinationFrameTypeException {
-        this(latitude, longitude, height, vn, ve, vd);
-        setCoordinateTransformation(c);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param latitude  latitude expressed in radians to be set.
-     * @param longitude longitude expressed in radians to be set.
-     * @param height    height to be set.
-     * @param vn        coordinate of velocity of body frame expressed in meters per second (m/s) with respect ECEF
-     *                  frame and resolved along North axis.
-     * @param ve        coordinate of velocity of body frame expressed in meters per second (m/s) with respect ECEF
-     *                  frame and resolved along East axis.
-     * @param vd        coordinate of velocity of body frame expressed in meters per second (m/s) with respect ECEF
-     *                  frame and resolved along Down axis.
-     * @param c         Body to NED (Local Navigation frame) coordinate transformation matrix to be set.
-     * @throws InvalidSourceAndDestinationFrameTypeException if source or destination frame types are invalid.
-     */
-    public NEDFrame(final double latitude, final double longitude, final Distance height,
-                    final double vn, final double ve, final double vd,
-                    final CoordinateTransformation c) throws InvalidSourceAndDestinationFrameTypeException {
-        this(latitude, longitude, height, vn, ve, vd);
-        setCoordinateTransformation(c);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param latitude  latitude to be set.
-     * @param longitude longitude to be set.
-     * @param height    height expressed in meters to be set.
-     * @param vn        coordinate of velocity of body frame expressed in meters per second (m/s) with respect ECEF
-     *                  frame and resolved along North axis.
-     * @param ve        coordinate of velocity of body frame expressed in meters per second (m/s) with respect ECEF
-     *                  frame and resolved along East axis.
-     * @param vd        coordinate of velocity of body frame expressed in meters per second (m/s) with respect ECEF
-     *                  frame and resolved along Down axis.
-     * @param c         Body to NED (Local Navigation frame) coordinate transformation matrix to be set.
-     * @throws InvalidSourceAndDestinationFrameTypeException if source or destination frame types are invalid.
-     */
-    public NEDFrame(final Angle latitude, final Angle longitude, final double height,
-                    final double vn, final double ve, final double vd,
-                    final CoordinateTransformation c) throws InvalidSourceAndDestinationFrameTypeException {
-        this(latitude, longitude, height, vn, ve, vd);
-        setCoordinateTransformation(c);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param latitude  latitude to be set.
-     * @param longitude longitude to be set.
-     * @param height    height to be set.
-     * @param vn        coordinate of velocity of body frame expressed in meters per second (m/s) with respect ECEF
-     *                  frame and resolved along North axis.
-     * @param ve        coordinate of velocity of body frame expressed in meters per second (m/s) with respect ECEF
-     *                  frame and resolved along East axis.
-     * @param vd        coordinate of velocity of body frame expressed in meters per second (m/s) with respect ECEF
-     *                  frame and resolved along Down axis.
-     * @param c         Body to NED (Local Navigation frame) coordinate transformation matrix to be set.
-     * @throws InvalidSourceAndDestinationFrameTypeException if source or destination frame types are invalid.
-     */
-    public NEDFrame(final Angle latitude, final Angle longitude, final Distance height,
-                    final double vn, final double ve, final double vd,
-                    final CoordinateTransformation c) throws InvalidSourceAndDestinationFrameTypeException {
-        this(latitude, longitude, height, vn, ve, vd);
-        setCoordinateTransformation(c);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param latitude  latitude expressed in radians.
-     * @param longitude longitude expressed in radians.
-     * @param height    height expressed in meters.
-     * @param speedN    coordinate of velocity of body frame with respect ECEF frame and resolved along North axis.
-     * @param speedE    coordinate of velocity of body frame with respect ECEF frame and resolved along East axis.
-     * @param speedD    coordinate of velocity of body frame with respect ECEF frame and resolved along Down axis.
-     * @param c         Body to NED (Local Navigation frame) coordinate transformation matrix to be set.
-     * @throws InvalidSourceAndDestinationFrameTypeException if source or destination frame types are invalid.
-     */
-    public NEDFrame(final double latitude, final double longitude, final double height,
-                    final Speed speedN, final Speed speedE, final Speed speedD,
-                    final CoordinateTransformation c) throws InvalidSourceAndDestinationFrameTypeException {
-        this(latitude, longitude, height, speedN, speedE, speedD);
-        setCoordinateTransformation(c);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param latitude  latitude expressed in radians.
-     * @param longitude longitude expressed in radians.
-     * @param height    height to be set.
-     * @param speedN    coordinate of velocity of body frame with respect ECEF frame and resolved along North axis.
-     * @param speedE    coordinate of velocity of body frame with respect ECEF frame and resolved along East axis.
-     * @param speedD    coordinate of velocity of body frame with respect ECEF frame and resolved along Down axis.
-     * @param c         Body to NED (Local Navigation frame) coordinate transformation matrix to be set.
-     * @throws InvalidSourceAndDestinationFrameTypeException if source or destination frame types are invalid.
-     */
-    public NEDFrame(final double latitude, final double longitude, final Distance height,
-                    final Speed speedN, final Speed speedE, final Speed speedD,
-                    final CoordinateTransformation c) throws InvalidSourceAndDestinationFrameTypeException {
-        this(latitude, longitude, height, speedN, speedE, speedD);
-        setCoordinateTransformation(c);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param latitude  latitude to be set.
-     * @param longitude longitude to be set.
-     * @param height    height expressed in meters to be set
-     * @param speedN    coordinate of velocity of body frame with respect ECEF frame and resolved along North axis.
-     * @param speedE    coordinate of velocity of body frame with respect ECEF frame and resolved along East axis.
-     * @param speedD    coordinate of velocity of body frame with respect ECEF frame and resolved along Down axis.
-     * @param c         Body to NED (Local Navigation frame) coordinate transformation matrix to be set.
-     * @throws InvalidSourceAndDestinationFrameTypeException if source or destination frame types are invalid.
-     */
-    public NEDFrame(final Angle latitude, final Angle longitude, final double height,
-                    final Speed speedN, final Speed speedE, final Speed speedD,
-                    final CoordinateTransformation c) throws InvalidSourceAndDestinationFrameTypeException {
-        this(latitude, longitude, height, speedN, speedE, speedD);
-        setCoordinateTransformation(c);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param latitude  latitude to be set.
-     * @param longitude longitude to be set.
-     * @param height    height to be set.
-     * @param speedN    coordinate of velocity of body frame with respect ECEF frame and resolved along North axis.
-     * @param speedE    coordinate of velocity of body frame with respect ECEF frame and resolved along East axis.
-     * @param speedD    coordinate of velocity of body frame with respect ECEF frame and resolved along Down axis.
-     * @param c         Body to NED (Local Navigation frame) coordinate transformation matrix to be set.
-     * @throws InvalidSourceAndDestinationFrameTypeException if source or destination frame types are invalid.
-     */
-    public NEDFrame(final Angle latitude, final Angle longitude, final Distance height,
-                    final Speed speedN, final Speed speedE, final Speed speedD,
-                    final CoordinateTransformation c) throws InvalidSourceAndDestinationFrameTypeException {
-        this(latitude, longitude, height, speedN, speedE, speedD);
-        setCoordinateTransformation(c);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param position curvilinear position to be set containing latitude, longitude and height.
-     * @param velocity velocity of body frame resolved along North, East, Down axes.
-     * @param c        Body to NED (Local Navigation frame) coordinate transformation matrix to be set.
-     * @throws InvalidSourceAndDestinationFrameTypeException if source or destination frame types are invalid.
-     */
-    public NEDFrame(final NEDPosition position, final NEDVelocity velocity,
-                    final CoordinateTransformation c) throws InvalidSourceAndDestinationFrameTypeException {
-        this(position, velocity);
+        this();
+        setPosition(latitude, longitude, height);
+        setVelocityCoordinates(vn, ve, vd);
         setCoordinateTransformation(c);
     }
 
@@ -1269,6 +839,15 @@ public class NEDFrame implements Frame, Serializable, Cloneable {
     }
 
     /**
+     * Creates a builder of NED frames.
+     *
+     * @return a new builder.
+     */
+    public static Builder builder() {
+        return new Builder();
+    }
+
+    /**
      * Makes a copy of this instance.
      *
      * @return a copy of this instance.
@@ -1298,5 +877,184 @@ public class NEDFrame implements Frame, Serializable, Cloneable {
         output.vd = vd;
 
         c.copyTo(output.c);
+    }
+
+    /**
+     * Builder of {@link NEDFrame} instances.
+     * <p>
+     * Builder methods only store the provided values, and {@link #build()} creates a new frame and calls its setters in
+     * a fixed order, so the order of the calls to the builder is irrelevant. When the same value is provided more than
+     * once, the last call wins. The values are read when {@link #build()} is called.
+     */
+    public static final class Builder {
+
+        /**
+         * Sets the position, or null if not provided.
+         */
+        private Consumer<NEDFrame> position;
+
+        /**
+         * Sets the velocity, or null if not provided.
+         */
+        private Consumer<NEDFrame> velocity;
+
+        /**
+         * Validated copy of the coordinate transformation, or null if not provided.
+         */
+        private CoordinateTransformation coordinateTransformation;
+
+        /**
+         * Constructor.
+         */
+        private Builder() {
+        }
+
+        /**
+         * Sets the body position. It replaces any position previously provided to this builder.
+         *
+         * @param latitude latitude expressed in radians (rad).
+         * @param longitude longitude expressed in radians (rad).
+         * @param height height expressed in meters (m).
+         * @return this builder.
+         */
+        public Builder position(final double latitude, final double longitude, final double height) {
+            position = frame -> frame.setPosition(latitude, longitude, height);
+            return this;
+        }
+
+        /**
+         * Sets the body position. It replaces any position previously provided to this builder.
+         *
+         * @param latitude latitude expressed in radians (rad).
+         * @param longitude longitude expressed in radians (rad).
+         * @param height height.
+         * @return this builder.
+         */
+        public Builder position(final double latitude, final double longitude, final Distance height) {
+            position = frame -> frame.setPosition(latitude, longitude, height);
+            return this;
+        }
+
+        /**
+         * Sets the body position. It replaces any position previously provided to this builder.
+         *
+         * @param latitude latitude.
+         * @param longitude longitude.
+         * @param height height expressed in meters (m).
+         * @return this builder.
+         */
+        public Builder position(final Angle latitude, final Angle longitude, final double height) {
+            position = frame -> frame.setPosition(latitude, longitude, height);
+            return this;
+        }
+
+        /**
+         * Sets the body position. It replaces any position previously provided to this builder.
+         *
+         * @param latitude latitude.
+         * @param longitude longitude.
+         * @param height height.
+         * @return this builder.
+         */
+        public Builder position(final Angle latitude, final Angle longitude, final Distance height) {
+            position = frame -> frame.setPosition(latitude, longitude, height);
+            return this;
+        }
+
+        /**
+         * Sets the body position. It replaces any position previously provided to this builder.
+         *
+         * @param nedPosition body position.
+         * @return this builder.
+         */
+        public Builder position(final NEDPosition nedPosition) {
+            position = frame -> frame.setPosition(nedPosition);
+            return this;
+        }
+
+        /**
+         * Sets the body velocity. It replaces any velocity previously provided to this builder.
+         *
+         * @param vn north coordinate of velocity expressed in meters per second (m/s).
+         * @param ve east coordinate of velocity expressed in meters per second (m/s).
+         * @param vd down coordinate of velocity expressed in meters per second (m/s).
+         * @return this builder.
+         */
+        public Builder velocity(final double vn, final double ve, final double vd) {
+            velocity = frame -> frame.setVelocityCoordinates(vn, ve, vd);
+            return this;
+        }
+
+        /**
+         * Sets the body velocity. It replaces any velocity previously provided to this builder.
+         *
+         * @param speedN north coordinate of velocity.
+         * @param speedE east coordinate of velocity.
+         * @param speedD down coordinate of velocity.
+         * @return this builder.
+         */
+        public Builder velocity(final Speed speedN, final Speed speedE, final Speed speedD) {
+            velocity = frame -> frame.setSpeedCoordinates(speedN, speedE, speedD);
+            return this;
+        }
+
+        /**
+         * Sets the body velocity. It replaces any velocity previously provided to this builder.
+         *
+         * @param nedVelocity body velocity.
+         * @return this builder.
+         */
+        public Builder velocity(final NEDVelocity nedVelocity) {
+            velocity = frame -> frame.setVelocity(nedVelocity);
+            return this;
+        }
+
+        /**
+         * Sets the coordinate transformation. This method validates the provided value and keeps a copy of it, so that
+         * later changes to the provided instance do not affect this builder, and every call to {@link #build()} sets a
+         * new copy into the built instance, so that instances built by this builder do not share it.
+         *
+         * @param c body to frame coordinate transformation.
+         * @return this builder.
+         * @throws InvalidSourceAndDestinationFrameTypeException if source or destination frame types are invalid.
+         * @throws NullPointerException if provided value is null.
+         */
+        public Builder coordinateTransformation(final CoordinateTransformation c)
+                throws InvalidSourceAndDestinationFrameTypeException {
+            if (!isValidCoordinateTransformation(c)) {
+                throw new InvalidSourceAndDestinationFrameTypeException();
+            }
+
+            coordinateTransformation = new CoordinateTransformation(c);
+            return this;
+        }
+
+        /**
+         * Creates a new frame and sets the provided values into it. Values which have not been provided keep their
+         * default ones. This method can be called more than once, and each call returns a new instance.
+         * <p>
+         * Builders are meant for configuration code. Loops that create or refill instances for each sample should use
+         * the setters or the full constructor instead.
+         *
+         * @return a new frame.
+         * @throws NullPointerException if any of the provided values is null.
+         */
+        public NEDFrame build() {
+            final var frame = new NEDFrame();
+            if (position != null) {
+                position.accept(frame);
+            }
+            if (velocity != null) {
+                velocity.accept(frame);
+            }
+            if (coordinateTransformation != null) {
+                try {
+                    frame.setCoordinateTransformation(new CoordinateTransformation(coordinateTransformation));
+                } catch (final InvalidSourceAndDestinationFrameTypeException ignore) {
+                    // never happens
+                }
+            }
+            return frame;
+        }
     }
 }

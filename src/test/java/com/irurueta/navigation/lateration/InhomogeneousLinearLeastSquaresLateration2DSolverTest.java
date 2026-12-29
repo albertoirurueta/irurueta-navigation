@@ -151,53 +151,6 @@ class InhomogeneousLinearLeastSquaresLateration2DSolverTest implements Lateratio
                 () -> new InhomogeneousLinearLeastSquaresLateration2DSolver(positions, wrong, listener));
         assertThrows(IllegalArgumentException.class,
                 () -> new InhomogeneousLinearLeastSquaresLateration2DSolver(shortPositions, shortDistances, listener));
-
-        // constructor with circles
-        final var circles = new Circle[3];
-        circles[0] = new Circle(positions[0], distances[0]);
-        circles[1] = new Circle(positions[1], distances[1]);
-        circles[2] = new Circle(positions[2], distances[2]);
-        solver = new InhomogeneousLinearLeastSquaresLateration2DSolver(circles);
-
-        // check correctness
-        assertNull(solver.getListener());
-        assertNotNull(solver.getPositions());
-        assertNotNull(solver.getDistances());
-        assertTrue(solver.isReady());
-        assertNull(solver.getEstimatedPositionCoordinates());
-        assertNull(solver.getEstimatedPosition());
-        assertEquals(2, solver.getNumberOfDimensions());
-        assertNotNull(solver.getCircles());
-        assertEquals(LaterationSolverType.INHOMOGENEOUS_LINEAR_TRILATERATION_SOLVER, solver.getType());
-        assertEquals(3, solver.getMinRequiredPositionsAndDistances());
-
-        // Force IllegalArgumentException
-        final var shortCircles = new Circle[1];
-        assertThrows(IllegalArgumentException.class,
-                () -> new InhomogeneousLinearLeastSquaresLateration2DSolver((Circle[]) null));
-        assertThrows(IllegalArgumentException.class,
-                () -> new InhomogeneousLinearLeastSquaresLateration2DSolver(shortCircles));
-
-        // constructor with circles and listener
-        solver = new InhomogeneousLinearLeastSquaresLateration2DSolver(circles, listener);
-
-        // check correctness
-        assertSame(listener, solver.getListener());
-        assertNotNull(solver.getPositions());
-        assertNotNull(solver.getDistances());
-        assertTrue(solver.isReady());
-        assertNull(solver.getEstimatedPositionCoordinates());
-        assertNull(solver.getEstimatedPosition());
-        assertEquals(2, solver.getNumberOfDimensions());
-        assertNotNull(solver.getCircles());
-        assertEquals(LaterationSolverType.INHOMOGENEOUS_LINEAR_TRILATERATION_SOLVER, solver.getType());
-        assertEquals(3, solver.getMinRequiredPositionsAndDistances());
-
-        // Force IllegalArgumentException
-        assertThrows(IllegalArgumentException.class,
-                () -> new InhomogeneousLinearLeastSquaresLateration2DSolver(null, listener));
-        assertThrows(IllegalArgumentException.class,
-                () -> new InhomogeneousLinearLeastSquaresLateration2DSolver(shortCircles, listener));
     }
 
     @Test
@@ -306,7 +259,8 @@ class InhomogeneousLinearLeastSquaresLateration2DSolverTest implements Lateratio
                 circles[i] = new Circle(center, radius);
             }
 
-            final var solver = new InhomogeneousLinearLeastSquaresLateration2DSolver(circles, this);
+            final var solver = new InhomogeneousLinearLeastSquaresLateration2DSolver(this);
+            solver.setCircles(circles);
 
             reset();
             assertEquals(0, solveStart);
@@ -415,7 +369,8 @@ class InhomogeneousLinearLeastSquaresLateration2DSolverTest implements Lateratio
                 circles[i] = new Circle(center, radius);
             }
 
-            final var solver = new InhomogeneousLinearLeastSquaresLateration2DSolver(circles, this);
+            final var solver = new InhomogeneousLinearLeastSquaresLateration2DSolver(this);
+            solver.setCircles(circles);
 
             reset();
             assertEquals(0, solveStart);

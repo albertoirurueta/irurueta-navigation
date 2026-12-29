@@ -21,7 +21,10 @@ import com.irurueta.navigation.frames.ECEFPosition;
 import com.irurueta.units.*;
 
 import java.io.Serializable;
+import java.util.EnumMap;
+import java.util.Map;
 import java.util.Objects;
+import java.util.function.Consumer;
 
 /**
  * Contains GNSS configuration parameters.
@@ -131,414 +134,6 @@ public class GNSSConfig implements Serializable, Cloneable {
      * Constructor.
      */
     public GNSSConfig() {
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param epochInterval                       minimum interval between GNSS
-     *                                            epochs expressed in seconds (s).
-     * @param initialEstimatedEcefPositionX       x coordinate of initial estimated
-     *                                            position resolved along ECEF axes
-     *                                            and expressed in meters (m).
-     * @param initialEstimatedEcefPositionY       y coordinate of initial estimated
-     *                                            position resolved along ECEF axes
-     *                                            and expressed in meters (m).
-     * @param initialEstimatedEcefPositionZ       z coordinate of initial estimated
-     *                                            position resolved along ECEF axes
-     *                                            and expressed in meters (m).
-     * @param numberOfSatellites                  number of satellites in constellation.
-     * @param orbitalRadiusOfSatellites           orbital radius of satellites
-     *                                            expressed in meters (m).
-     * @param satellitesInclinationDegrees        inclination angle of satellites
-     *                                            expressed in degrees (deg).
-     * @param constellationLongitudeOffsetDegrees longitude offset of constellation
-     *                                            expressed in degrees (deg).
-     * @param constellationTimingOffset           timing offset of constellation
-     *                                            expressed in seconds (s).
-     * @param maskAngleDegrees                    mask angle expressed in degrees
-     *                                            (deg).
-     * @param sisErrorSD                          Signal In Space (SIS) error
-     *                                            Standard Deviation (SD) expressed
-     *                                            in meters (m).
-     * @param zenithIonosphereErrorSD             zenith ionosphere error Standard
-     *                                            Deviation (SD) expressed in meters
-     *                                            (m).
-     * @param zenithTroposphereErrorSD            zenith troposphere error Standard
-     *                                            Deviation (SD) expressed in meters
-     *                                            (m).
-     * @param codeTrackingErrorSD                 code tracking error Standard
-     *                                            Deviation (SD) expressed in meters
-     *                                            per second (m/s).
-     * @param rangeRateTrackingErrorSD            range rate tracking error Standard
-     *                                            Deviation (SD) expressed in meters
-     *                                            per second (m/s).
-     * @param initialReceiverClockOffset          initial receiver clock offset at
-     *                                            time = 0 expressed in meters (m).
-     * @param initialReceiverClockDrift           initial receiver clock drift at
-     *                                            time = 0 expressed in meters per
-     *                                            second (m/s).
-     * @throws IllegalArgumentException if provided epoch interval is negative or
-     *                                  if number of satellites in constellation is
-     *                                  less than 4 or if orbital radius of
-     *                                  satellites is negative or if SIS error SD is
-     *                                  negative, or if zenith ionosphere error SD
-     *                                  is negative, or if zenith troposphere error
-     *                                  SD is negative, or if code tracking error SD
-     *                                  is negative, or if range rate tracking error
-     *                                  SD is negative.
-     */
-    public GNSSConfig(final double epochInterval,
-                      final double initialEstimatedEcefPositionX,
-                      final double initialEstimatedEcefPositionY,
-                      final double initialEstimatedEcefPositionZ,
-                      final int numberOfSatellites,
-                      final double orbitalRadiusOfSatellites,
-                      final double satellitesInclinationDegrees,
-                      final double constellationLongitudeOffsetDegrees,
-                      final double constellationTimingOffset,
-                      final double maskAngleDegrees,
-                      final double sisErrorSD,
-                      final double zenithIonosphereErrorSD,
-                      final double zenithTroposphereErrorSD,
-                      final double codeTrackingErrorSD,
-                      final double rangeRateTrackingErrorSD,
-                      final double initialReceiverClockOffset,
-                      final double initialReceiverClockDrift) {
-        setValues(epochInterval, initialEstimatedEcefPositionX,
-                initialEstimatedEcefPositionY, initialEstimatedEcefPositionZ,
-                numberOfSatellites, orbitalRadiusOfSatellites,
-                satellitesInclinationDegrees, constellationLongitudeOffsetDegrees,
-                constellationTimingOffset, maskAngleDegrees, sisErrorSD,
-                zenithIonosphereErrorSD, zenithTroposphereErrorSD,
-                codeTrackingErrorSD, rangeRateTrackingErrorSD,
-                initialReceiverClockOffset, initialReceiverClockDrift);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param epochInterval                 minimum interval between GNSS epochs.
-     * @param initialEstimatedEcefPositionX x coordinate of initial estimated
-     *                                      position resolved along ECEF axes.
-     * @param initialEstimatedEcefPositionY y coordinate of initial estimated
-     *                                      position resolved along ECEF axes.
-     * @param initialEstimatedEcefPositionZ z coordinate of initial estimated
-     *                                      position resolved along ECEF axes.
-     * @param numberOfSatellites            number of satellites in constellation.
-     * @param orbitalRadiusOfSatellites     orbital radius of satellites.
-     * @param satellitesInclination         inclination angle of satellites.
-     * @param constellationLongitudeOffset  longitude offset of constellation.
-     * @param constellationTimingOffset     timing offset of constellation.
-     * @param maskAngle                     mask angle.
-     * @param sisErrorSD                    Signal In Space (SIS) error Standard
-     *                                      Deviation (SD).
-     * @param zenithIonosphereErrorSD       zenith ionosphere error Standard
-     *                                      Deviation (SD).
-     * @param zenithTroposphereErrorSD      zenith troposphere error Standard
-     *                                      Deviation (SD).
-     * @param codeTrackingErrorSD           code tracking error Standard Deviation
-     *                                      (SD).
-     * @param rangeRateTrackingErrorSD      range rate tracking error Standard
-     *                                      Deviation (SD).
-     * @param initialReceiverClockOffset    initial receiver clock offset at time = 0.
-     * @param initialReceiverClockDrift     initial receiver clock drift at time = 0.
-     * @throws IllegalArgumentException if provided epoch interval is negative or
-     *                                  if number of satellites in constellation is
-     *                                  less than 4 or if orbital radius of
-     *                                  satellites is negative or if SIS error SD is
-     *                                  negative, or if zenith ionosphere error SD
-     *                                  is negative, or if zenith troposphere error
-     *                                  SD is negative, or if code tracking error SD
-     *                                  is negative, or if range rate tracking error
-     *                                  SD is negative.
-     */
-    public GNSSConfig(final Time epochInterval,
-                      final Distance initialEstimatedEcefPositionX,
-                      final Distance initialEstimatedEcefPositionY,
-                      final Distance initialEstimatedEcefPositionZ,
-                      final int numberOfSatellites,
-                      final Distance orbitalRadiusOfSatellites,
-                      final Angle satellitesInclination,
-                      final Angle constellationLongitudeOffset,
-                      final Time constellationTimingOffset,
-                      final Angle maskAngle,
-                      final Distance sisErrorSD,
-                      final Distance zenithIonosphereErrorSD,
-                      final Distance zenithTroposphereErrorSD,
-                      final Speed codeTrackingErrorSD,
-                      final Speed rangeRateTrackingErrorSD,
-                      final Distance initialReceiverClockOffset,
-                      final Speed initialReceiverClockDrift) {
-        setValues(epochInterval, initialEstimatedEcefPositionX,
-                initialEstimatedEcefPositionY, initialEstimatedEcefPositionZ,
-                numberOfSatellites, orbitalRadiusOfSatellites, satellitesInclination,
-                constellationLongitudeOffset, constellationTimingOffset, maskAngle,
-                sisErrorSD, zenithIonosphereErrorSD, zenithTroposphereErrorSD,
-                codeTrackingErrorSD, rangeRateTrackingErrorSD,
-                initialReceiverClockOffset, initialReceiverClockDrift);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param epochInterval                       minimum interval between GNSS
-     *                                            epochs expressed in seconds (s).
-     * @param initialEstimatedEcefPosition        initial estimated position
-     *                                            resolved along ECEF axes.
-     * @param numberOfSatellites                  number of satellites in
-     *                                            constellation.
-     * @param orbitalRadiusOfSatellites           orbital radius of satellites
-     *                                            expressed in meters (m).
-     * @param satellitesInclinationDegrees        inclination angle of satellites
-     *                                            expressed in degrees (deg).
-     * @param constellationLongitudeOffsetDegrees longitude offset of constellation
-     *                                            expressed in degrees (deg).
-     * @param constellationTimingOffset           timing offset of constellation
-     *                                            expressed in seconds (s).
-     * @param maskAngleDegrees                    mask angle expressed in degrees
-     *                                            (deg).
-     * @param sisErrorSD                          Signal In Space (SIS) error
-     *                                            Standard Deviation (SD) expressed
-     *                                            in meters (m).
-     * @param zenithIonosphereErrorSD             zenith ionosphere error Standard
-     *                                            Deviation (SD) expressed in meters
-     *                                            (m).
-     * @param zenithTroposphereErrorSD            zenith troposphere error Standard
-     *                                            Deviation (SD) expressed in meters
-     *                                            (m).
-     * @param codeTrackingErrorSD                 code tracking error Standard
-     *                                            Deviation (SD) expressed in meters
-     *                                            per second (m/s).
-     * @param rangeRateTrackingErrorSD            range rate tracking error Standard
-     *                                            Deviation (SD) expressed in meters
-     *                                            per second (m/s).
-     * @param initialReceiverClockOffset          initial receiver clock offset at
-     *                                            time = 0 expressed in meters (m).
-     * @param initialReceiverClockDrift           initial receiver clock drift at
-     *                                            time = 0 expressed in meters per
-     *                                            second (m/s).
-     * @throws IllegalArgumentException if provided epoch interval is negative or
-     *                                  if number of satellites in constellation is
-     *                                  less than 4 or if orbital radius of
-     *                                  satellites is negative or if SIS error SD is
-     *                                  negative, or if zenith ionosphere error SD
-     *                                  is negative, or if zenith troposphere error
-     *                                  SD is negative, or if code tracking error SD
-     *                                  is negative, or if range rate tracking error
-     *                                  SD is negative.
-     */
-    public GNSSConfig(final double epochInterval,
-                      final ECEFPosition initialEstimatedEcefPosition,
-                      final int numberOfSatellites,
-                      final double orbitalRadiusOfSatellites,
-                      final double satellitesInclinationDegrees,
-                      final double constellationLongitudeOffsetDegrees,
-                      final double constellationTimingOffset,
-                      final double maskAngleDegrees,
-                      final double sisErrorSD,
-                      final double zenithIonosphereErrorSD,
-                      final double zenithTroposphereErrorSD,
-                      final double codeTrackingErrorSD,
-                      final double rangeRateTrackingErrorSD,
-                      final double initialReceiverClockOffset,
-                      final double initialReceiverClockDrift) {
-        setValues(epochInterval, initialEstimatedEcefPosition, numberOfSatellites,
-                orbitalRadiusOfSatellites, satellitesInclinationDegrees,
-                constellationLongitudeOffsetDegrees, constellationTimingOffset,
-                maskAngleDegrees, sisErrorSD, zenithIonosphereErrorSD,
-                zenithTroposphereErrorSD, codeTrackingErrorSD,
-                rangeRateTrackingErrorSD, initialReceiverClockOffset,
-                initialReceiverClockDrift);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param epochInterval                minimum interval between GNSS epochs.
-     * @param initialEstimatedEcefPosition initial estimated position
-     *                                     resolved along ECEF axes.
-     * @param numberOfSatellites           number of satellites in constellation.
-     * @param orbitalRadiusOfSatellites    orbital radius of satellites.
-     * @param satellitesInclination        inclination angle of satellites.
-     * @param constellationLongitudeOffset longitude offset of constellation.
-     * @param constellationTimingOffset    timing offset of constellation.
-     * @param maskAngle                    mask angle.
-     * @param sisErrorSD                   Signal In Space (SIS) error Standard
-     *                                     Deviation (SD).
-     * @param zenithIonosphereErrorSD      zenith ionosphere error Standard
-     *                                     Deviation (SD).
-     * @param zenithTroposphereErrorSD     zenith troposphere error Standard
-     *                                     Deviation (SD).
-     * @param codeTrackingErrorSD          code tracking error Standard Deviation
-     *                                     (SD).
-     * @param rangeRateTrackingErrorSD     range rate tracking error Standard
-     *                                     Deviation (SD).
-     * @param initialReceiverClockOffset   initial receiver clock offset at time = 0.
-     * @param initialReceiverClockDrift    initial receiver clock drift at time = 0.
-     * @throws IllegalArgumentException if provided epoch interval is negative or
-     *                                  if number of satellites in constellation is
-     *                                  less than 4 or if orbital radius of
-     *                                  satellites is negative or if SIS error SD is
-     *                                  negative, or if zenith ionosphere error SD
-     *                                  is negative, or if zenith troposphere error
-     *                                  SD is negative, or if code tracking error SD
-     *                                  is negative, or if range rate tracking error
-     *                                  SD is negative.
-     */
-    public GNSSConfig(final Time epochInterval,
-                      final ECEFPosition initialEstimatedEcefPosition,
-                      final int numberOfSatellites,
-                      final Distance orbitalRadiusOfSatellites,
-                      final Angle satellitesInclination,
-                      final Angle constellationLongitudeOffset,
-                      final Time constellationTimingOffset,
-                      final Angle maskAngle,
-                      final Distance sisErrorSD,
-                      final Distance zenithIonosphereErrorSD,
-                      final Distance zenithTroposphereErrorSD,
-                      final Speed codeTrackingErrorSD,
-                      final Speed rangeRateTrackingErrorSD,
-                      final Distance initialReceiverClockOffset,
-                      final Speed initialReceiverClockDrift) {
-        setValues(epochInterval, initialEstimatedEcefPosition, numberOfSatellites,
-                orbitalRadiusOfSatellites, satellitesInclination,
-                constellationLongitudeOffset, constellationTimingOffset, maskAngle,
-                sisErrorSD, zenithIonosphereErrorSD, zenithTroposphereErrorSD,
-                codeTrackingErrorSD, rangeRateTrackingErrorSD,
-                initialReceiverClockOffset, initialReceiverClockDrift);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param epochInterval                       minimum interval between GNSS
-     *                                            epochs expressed in seconds (s).
-     * @param initialEstimatedPosition            initial estimated position
-     *                                            resolved along ECEF axes and expressed
-     *                                            in meters (m).
-     * @param numberOfSatellites                  number of satellites in
-     *                                            constellation.
-     * @param orbitalRadiusOfSatellites           orbital radius of satellites
-     *                                            expressed in meters (m).
-     * @param satellitesInclinationDegrees        inclination angle of satellites
-     *                                            expressed in degrees (deg).
-     * @param constellationLongitudeOffsetDegrees longitude offset of constellation
-     *                                            expressed in degrees (deg).
-     * @param constellationTimingOffset           timing offset of constellation
-     *                                            expressed in seconds (s).
-     * @param maskAngleDegrees                    mask angle expressed in degrees
-     *                                            (deg).
-     * @param sisErrorSD                          Signal In Space (SIS) error
-     *                                            Standard Deviation (SD) expressed
-     *                                            in meters (m).
-     * @param zenithIonosphereErrorSD             zenith ionosphere error Standard
-     *                                            Deviation (SD) expressed in meters
-     *                                            (m).
-     * @param zenithTroposphereErrorSD            zenith troposphere error Standard
-     *                                            Deviation (SD) expressed in meters
-     *                                            (m).
-     * @param codeTrackingErrorSD                 code tracking error Standard
-     *                                            Deviation (SD) expressed in meters
-     *                                            per second (m/s).
-     * @param rangeRateTrackingErrorSD            range rate tracking error Standard
-     *                                            Deviation (SD) expressed in meters
-     *                                            per second (m/s).
-     * @param initialReceiverClockOffset          initial receiver clock offset at
-     *                                            time = 0 expressed in meters (m).
-     * @param initialReceiverClockDrift           initial receiver clock drift at
-     *                                            time = 0 expressed in meters per
-     *                                            second (m/s).
-     * @throws IllegalArgumentException if provided epoch interval is negative or
-     *                                  if number of satellites in constellation is
-     *                                  less than 4 or if orbital radius of
-     *                                  satellites is negative or if SIS error SD is
-     *                                  negative, or if zenith ionosphere error SD
-     *                                  is negative, or if zenith troposphere error
-     *                                  SD is negative, or if code tracking error SD
-     *                                  is negative, or if range rate tracking error
-     *                                  SD is negative.
-     */
-    public GNSSConfig(final double epochInterval,
-                      final Point3D initialEstimatedPosition,
-                      final int numberOfSatellites,
-                      final double orbitalRadiusOfSatellites,
-                      final double satellitesInclinationDegrees,
-                      final double constellationLongitudeOffsetDegrees,
-                      final double constellationTimingOffset,
-                      final double maskAngleDegrees,
-                      final double sisErrorSD,
-                      final double zenithIonosphereErrorSD,
-                      final double zenithTroposphereErrorSD,
-                      final double codeTrackingErrorSD,
-                      final double rangeRateTrackingErrorSD,
-                      final double initialReceiverClockOffset,
-                      final double initialReceiverClockDrift) {
-        setValues(epochInterval, initialEstimatedPosition, numberOfSatellites,
-                orbitalRadiusOfSatellites, satellitesInclinationDegrees,
-                constellationLongitudeOffsetDegrees, constellationTimingOffset,
-                maskAngleDegrees, sisErrorSD, zenithIonosphereErrorSD,
-                zenithTroposphereErrorSD, codeTrackingErrorSD,
-                rangeRateTrackingErrorSD, initialReceiverClockOffset,
-                initialReceiverClockDrift);
-    }
-
-    /**
-     * Sets values.
-     *
-     * @param epochInterval                minimum interval between GNSS epochs.
-     * @param initialEstimatedPosition     initial estimated position
-     *                                     resolved along ECEF axes and expressed
-     *                                     in meters (m).
-     * @param numberOfSatellites           number of satellites in constellation.
-     * @param orbitalRadiusOfSatellites    orbital radius of satellites.
-     * @param satellitesInclination        inclination angle of satellites.
-     * @param constellationLongitudeOffset longitude offset of constellation.
-     * @param constellationTimingOffset    timing offset of constellation.
-     * @param maskAngle                    mask angle.
-     * @param sisErrorSD                   Signal In Space (SIS) error Standard
-     *                                     Deviation (SD).
-     * @param zenithIonosphereErrorSD      zenith ionosphere error Standard
-     *                                     Deviation (SD).
-     * @param zenithTroposphereErrorSD     zenith troposphere error Standard
-     *                                     Deviation (SD).
-     * @param codeTrackingErrorSD          code tracking error Standard Deviation
-     *                                     (SD).
-     * @param rangeRateTrackingErrorSD     range rate tracking error Standard
-     *                                     Deviation (SD).
-     * @param initialReceiverClockOffset   initial receiver clock offset at time = 0.
-     * @param initialReceiverClockDrift    initial receiver clock drift at time = 0.
-     * @throws IllegalArgumentException if provided epoch interval is negative or
-     *                                  if number of satellites in constellation is
-     *                                  less than 4 or if orbital radius of
-     *                                  satellites is negative or if SIS error SD is
-     *                                  negative, or if zenith ionosphere error SD
-     *                                  is negative, or if zenith troposphere error
-     *                                  SD is negative, or if code tracking error SD
-     *                                  is negative, or if range rate tracking error
-     *                                  SD is negative.
-     */
-    public GNSSConfig(final Time epochInterval,
-                      final Point3D initialEstimatedPosition,
-                      final int numberOfSatellites,
-                      final Distance orbitalRadiusOfSatellites,
-                      final Angle satellitesInclination,
-                      final Angle constellationLongitudeOffset,
-                      final Time constellationTimingOffset,
-                      final Angle maskAngle,
-                      final Distance sisErrorSD,
-                      final Distance zenithIonosphereErrorSD,
-                      final Distance zenithTroposphereErrorSD,
-                      final Speed codeTrackingErrorSD,
-                      final Speed rangeRateTrackingErrorSD,
-                      final Distance initialReceiverClockOffset,
-                      final Speed initialReceiverClockDrift) {
-        setValues(epochInterval, initialEstimatedPosition, numberOfSatellites,
-                orbitalRadiusOfSatellites, satellitesInclination,
-                constellationLongitudeOffset, constellationTimingOffset, maskAngle,
-                sisErrorSD, zenithIonosphereErrorSD, zenithTroposphereErrorSD,
-                codeTrackingErrorSD, rangeRateTrackingErrorSD,
-                initialReceiverClockOffset, initialReceiverClockDrift);
     }
 
     /**
@@ -1991,6 +1586,15 @@ public class GNSSConfig implements Serializable, Cloneable {
     }
 
     /**
+     * Creates a builder of {@link GNSSConfig} instances.
+     *
+     * @return a new builder.
+     */
+    public static Builder builder() {
+        return new Builder();
+    }
+
+    /**
      * Makes a copy of this instance.
      *
      * @return a copy of this instance.
@@ -2085,5 +1689,496 @@ public class GNSSConfig implements Serializable, Cloneable {
         output.rangeRateTrackingErrorSD = rangeRateTrackingErrorSD;
         output.initialReceiverClockOffset = initialReceiverClockOffset;
         output.initialReceiverClockDrift = initialReceiverClockDrift;
+    }
+
+    /**
+     * Builder of {@link GNSSConfig} instances.
+     * <p>
+     * Builder methods only store the provided values, and {@link #build()} creates a new configuration and calls its
+     * setters in a fixed order, so the order of the calls to the builder is irrelevant. When the same property is
+     * provided more than once, the last call wins, whatever the units used. The values are read when {@link #build()}
+     * is called.
+     * <p>
+     * Angles provided as double values are expressed in degrees, which is stated in the name of their methods.
+     */
+    public static final class Builder {
+
+        /**
+         * Provided settings. Their iteration order is the order in which they are applied.
+         */
+        private final Map<Setting, Consumer<GNSSConfig>> settings = new EnumMap<>(Setting.class);
+
+        /**
+         * Constructor.
+         */
+        private Builder() {
+        }
+
+        /**
+         * Sets the epoch interval. It replaces any epoch interval previously provided to this builder.
+         *
+         * @param epochInterval epoch interval expressed in seconds (s).
+         * @return this builder.
+         */
+        public Builder epochInterval(final double epochInterval) {
+            return set(Setting.EPOCH_INTERVAL, config -> config.setEpochInterval(epochInterval));
+        }
+
+        /**
+         * Sets the epoch interval. It replaces any epoch interval previously provided to this builder.
+         *
+         * @param epochInterval epoch interval.
+         * @return this builder.
+         */
+        public Builder epochInterval(final Time epochInterval) {
+            return set(Setting.EPOCH_INTERVAL, config -> config.setEpochIntervalTime(epochInterval));
+        }
+
+        /**
+         * Sets the initial estimated ECEF position. It replaces any initial estimated ECEF position previously provided
+         * to this builder.
+         *
+         * @param x x coordinate expressed in meters (m).
+         * @param y y coordinate expressed in meters (m).
+         * @param z z coordinate expressed in meters (m).
+         * @return this builder.
+         */
+        public Builder initialEstimatedEcefPosition(final double x, final double y, final double z) {
+            return set(Setting.POSITION, config -> config.setInitialEstimatedEcefPosition(new ECEFPosition(x, y, z)));
+        }
+
+        /**
+         * Sets the initial estimated ECEF position. It replaces any initial estimated ECEF position previously provided
+         * to this builder.
+         *
+         * @param x x coordinate.
+         * @param y y coordinate.
+         * @param z z coordinate.
+         * @return this builder.
+         */
+        public Builder initialEstimatedEcefPosition(
+                final Distance x, final Distance y, final Distance z) {
+            return set(Setting.POSITION, config -> {
+                config.setInitialEstimatedEcefPositionXDistance(x);
+                config.setInitialEstimatedEcefPositionYDistance(y);
+                config.setInitialEstimatedEcefPositionZDistance(z);
+            });
+        }
+
+        /**
+         * Sets the initial estimated ECEF position. It replaces any initial estimated ECEF position previously provided
+         * to this builder.
+         *
+         * @param ecefPosition position.
+         * @return this builder.
+         */
+        public Builder initialEstimatedEcefPosition(final ECEFPosition ecefPosition) {
+            return set(Setting.POSITION, config -> config.setInitialEstimatedEcefPosition(ecefPosition));
+        }
+
+        /**
+         * Sets the initial estimated ECEF position. It replaces any initial estimated ECEF position previously provided
+         * to this builder.
+         *
+         * @param point position.
+         * @return this builder.
+         */
+        public Builder initialEstimatedEcefPosition(final Point3D point) {
+            return set(Setting.POSITION, config -> config.setInitialEstimatedPosition(point));
+        }
+
+        /**
+         * Sets the number of satellites. It replaces any number of satellites previously provided to this builder.
+         *
+         * @param numberOfSatellites number of satellites.
+         * @return this builder.
+         */
+        public Builder numberOfSatellites(final int numberOfSatellites) {
+            return set(Setting.NUMBER_OF_SATELLITES, config -> config.setNumberOfSatellites(numberOfSatellites));
+        }
+
+        /**
+         * Sets the orbital radius of satellites. It replaces any orbital radius of satellites previously provided to
+         * this builder.
+         *
+         * @param orbitalRadiusOfSatellites orbital radius of satellites expressed in meters (m).
+         * @return this builder.
+         */
+        public Builder orbitalRadiusOfSatellites(final double orbitalRadiusOfSatellites) {
+            return set(Setting.ORBITAL_RADIUS, config ->
+                    config.setOrbitalRadiusOfSatellites(orbitalRadiusOfSatellites));
+        }
+
+        /**
+         * Sets the orbital radius of satellites. It replaces any orbital radius of satellites previously provided to
+         * this builder.
+         *
+         * @param orbitalRadiusOfSatellites orbital radius of satellites.
+         * @return this builder.
+         */
+        public Builder orbitalRadiusOfSatellites(final Distance orbitalRadiusOfSatellites) {
+            return set(Setting.ORBITAL_RADIUS, config ->
+                    config.setOrbitalRadiusOfSatellitesDistance(orbitalRadiusOfSatellites));
+        }
+
+        /**
+         * Sets the inclination angle of satellites. It replaces any inclination angle of satellites previously provided
+         * to this builder.
+         *
+         * @param satellitesInclinationDegrees inclination angle of satellites expressed in degrees (deg).
+         * @return this builder.
+         */
+        public Builder satellitesInclinationDegrees(final double satellitesInclinationDegrees) {
+            return set(Setting.INCLINATION, config ->
+                    config.setSatellitesInclinationDegrees(satellitesInclinationDegrees));
+        }
+
+        /**
+         * Sets the inclination angle of satellites. It replaces any inclination angle of satellites previously provided
+         * to this builder.
+         *
+         * @param satellitesInclination inclination angle of satellites.
+         * @return this builder.
+         */
+        public Builder satellitesInclination(final Angle satellitesInclination) {
+            return set(Setting.INCLINATION, config -> config.setSatellitesInclinationAngle(satellitesInclination));
+        }
+
+        /**
+         * Sets the longitude offset of the constellation. It replaces any longitude offset of the constellation
+         * previously provided to this builder.
+         *
+         * @param constellationLongitudeOffsetDegrees longitude offset of the constellation expressed in degrees (deg).
+         * @return this builder.
+         */
+        public Builder constellationLongitudeOffsetDegrees(final double constellationLongitudeOffsetDegrees) {
+            return set(Setting.LONGITUDE_OFFSET, config ->
+                    config.setConstellationLongitudeOffsetDegrees(constellationLongitudeOffsetDegrees));
+        }
+
+        /**
+         * Sets the longitude offset of the constellation. It replaces any longitude offset of the constellation
+         * previously provided to this builder.
+         *
+         * @param constellationLongitudeOffset longitude offset of the constellation.
+         * @return this builder.
+         */
+        public Builder constellationLongitudeOffset(final Angle constellationLongitudeOffset) {
+            return set(Setting.LONGITUDE_OFFSET, config ->
+                    config.setConstellationLongitudeOffsetAngle(constellationLongitudeOffset));
+        }
+
+        /**
+         * Sets the timing offset of the constellation. It replaces any timing offset of the constellation previously
+         * provided to this builder.
+         *
+         * @param constellationTimingOffset timing offset of the constellation expressed in seconds (s).
+         * @return this builder.
+         */
+        public Builder constellationTimingOffset(final double constellationTimingOffset) {
+            return set(Setting.TIMING_OFFSET, config -> config.setConstellationTimingOffset(constellationTimingOffset));
+        }
+
+        /**
+         * Sets the timing offset of the constellation. It replaces any timing offset of the constellation previously
+         * provided to this builder.
+         *
+         * @param constellationTimingOffset timing offset of the constellation.
+         * @return this builder.
+         */
+        public Builder constellationTimingOffset(final Time constellationTimingOffset) {
+            return set(Setting.TIMING_OFFSET, config ->
+                    config.setConstellationTimingOffsetTime(constellationTimingOffset));
+        }
+
+        /**
+         * Sets the mask angle. It replaces any mask angle previously provided to this builder.
+         *
+         * @param maskAngleDegrees mask angle expressed in degrees (deg).
+         * @return this builder.
+         */
+        public Builder maskAngleDegrees(final double maskAngleDegrees) {
+            return set(Setting.MASK_ANGLE, config -> config.setMaskAngleDegrees(maskAngleDegrees));
+        }
+
+        /**
+         * Sets the mask angle. It replaces any mask angle previously provided to this builder.
+         *
+         * @param maskAngle mask angle.
+         * @return this builder.
+         */
+        public Builder maskAngle(final Angle maskAngle) {
+            return set(Setting.MASK_ANGLE, config -> config.setMaskAngle(maskAngle));
+        }
+
+        /**
+         * Sets the signal in space error standard deviation. It replaces any signal in space error standard deviation
+         * previously provided to this builder.
+         *
+         * @param sisErrorSD signal in space error standard deviation expressed in meters (m).
+         * @return this builder.
+         */
+        public Builder sisErrorSD(final double sisErrorSD) {
+            return set(Setting.SIS_ERROR, config -> config.setSISErrorSD(sisErrorSD));
+        }
+
+        /**
+         * Sets the signal in space error standard deviation. It replaces any signal in space error standard deviation
+         * previously provided to this builder.
+         *
+         * @param sisErrorSD signal in space error standard deviation.
+         * @return this builder.
+         */
+        public Builder sisErrorSD(final Distance sisErrorSD) {
+            return set(Setting.SIS_ERROR, config -> config.setSISErrorSDDistance(sisErrorSD));
+        }
+
+        /**
+         * Sets the zenith ionosphere error standard deviation. It replaces any zenith ionosphere error standard
+         * deviation previously provided to this builder.
+         *
+         * @param zenithIonosphereErrorSD zenith ionosphere error standard deviation expressed in meters (m).
+         * @return this builder.
+         */
+        public Builder zenithIonosphereErrorSD(final double zenithIonosphereErrorSD) {
+            return set(Setting.IONOSPHERE_ERROR, config -> config.setZenithIonosphereErrorSD(zenithIonosphereErrorSD));
+        }
+
+        /**
+         * Sets the zenith ionosphere error standard deviation. It replaces any zenith ionosphere error standard
+         * deviation previously provided to this builder.
+         *
+         * @param zenithIonosphereErrorSD zenith ionosphere error standard deviation.
+         * @return this builder.
+         */
+        public Builder zenithIonosphereErrorSD(final Distance zenithIonosphereErrorSD) {
+            return set(Setting.IONOSPHERE_ERROR, config ->
+                    config.setZenithIonosphereErrorSDDistance(zenithIonosphereErrorSD));
+        }
+
+        /**
+         * Sets the zenith troposphere error standard deviation. It replaces any zenith troposphere error standard
+         * deviation previously provided to this builder.
+         *
+         * @param zenithTroposphereErrorSD zenith troposphere error standard deviation expressed in meters (m).
+         * @return this builder.
+         */
+        public Builder zenithTroposphereErrorSD(final double zenithTroposphereErrorSD) {
+            return set(Setting.TROPOSPHERE_ERROR, config ->
+                    config.setZenithTroposphereErrorSD(zenithTroposphereErrorSD));
+        }
+
+        /**
+         * Sets the zenith troposphere error standard deviation. It replaces any zenith troposphere error standard
+         * deviation previously provided to this builder.
+         *
+         * @param zenithTroposphereErrorSD zenith troposphere error standard deviation.
+         * @return this builder.
+         */
+        public Builder zenithTroposphereErrorSD(final Distance zenithTroposphereErrorSD) {
+            return set(Setting.TROPOSPHERE_ERROR, config ->
+                    config.setZenithTroposphereErrorSDDistance(zenithTroposphereErrorSD));
+        }
+
+        /**
+         * Sets the code tracking error standard deviation. It replaces any code tracking error standard deviation
+         * previously provided to this builder.
+         *
+         * @param codeTrackingErrorSD code tracking error standard deviation expressed in meters per second (m/s).
+         * @return this builder.
+         */
+        public Builder codeTrackingErrorSD(final double codeTrackingErrorSD) {
+            return set(Setting.CODE_TRACKING_ERROR, config -> config.setCodeTrackingErrorSD(codeTrackingErrorSD));
+        }
+
+        /**
+         * Sets the code tracking error standard deviation. It replaces any code tracking error standard deviation
+         * previously provided to this builder.
+         *
+         * @param codeTrackingErrorSD code tracking error standard deviation.
+         * @return this builder.
+         */
+        public Builder codeTrackingErrorSD(final Speed codeTrackingErrorSD) {
+            return set(Setting.CODE_TRACKING_ERROR, config -> config.setCodeTrackingErrorSDSpeed(codeTrackingErrorSD));
+        }
+
+        /**
+         * Sets the range rate tracking error standard deviation. It replaces any range rate tracking error standard
+         * deviation previously provided to this builder.
+         *
+         * @param rangeRateTrackingErrorSD range rate tracking error standard deviation expressed in meters per second
+         * (m/s).
+         * @return this builder.
+         */
+        public Builder rangeRateTrackingErrorSD(final double rangeRateTrackingErrorSD) {
+            return set(Setting.RANGE_RATE_ERROR, config ->
+                    config.setRangeRateTrackingErrorSD(rangeRateTrackingErrorSD));
+        }
+
+        /**
+         * Sets the range rate tracking error standard deviation. It replaces any range rate tracking error standard
+         * deviation previously provided to this builder.
+         *
+         * @param rangeRateTrackingErrorSD range rate tracking error standard deviation.
+         * @return this builder.
+         */
+        public Builder rangeRateTrackingErrorSD(final Speed rangeRateTrackingErrorSD) {
+            return set(Setting.RANGE_RATE_ERROR, config ->
+                    config.setRangeRateTrackingErrorSDSpeed(rangeRateTrackingErrorSD));
+        }
+
+        /**
+         * Sets the initial receiver clock offset. It replaces any initial receiver clock offset previously provided to
+         * this builder.
+         *
+         * @param initialReceiverClockOffset initial receiver clock offset expressed in meters (m).
+         * @return this builder.
+         */
+        public Builder initialReceiverClockOffset(final double initialReceiverClockOffset) {
+            return set(Setting.CLOCK_OFFSET, config ->
+                    config.setInitialReceiverClockOffset(initialReceiverClockOffset));
+        }
+
+        /**
+         * Sets the initial receiver clock offset. It replaces any initial receiver clock offset previously provided to
+         * this builder.
+         *
+         * @param initialReceiverClockOffset initial receiver clock offset.
+         * @return this builder.
+         */
+        public Builder initialReceiverClockOffset(final Distance initialReceiverClockOffset) {
+            return set(Setting.CLOCK_OFFSET, config ->
+                    config.setInitialReceiverClockOffsetDistance(initialReceiverClockOffset));
+        }
+
+        /**
+         * Sets the initial receiver clock drift. It replaces any initial receiver clock drift previously provided to
+         * this builder.
+         *
+         * @param initialReceiverClockDrift initial receiver clock drift expressed in meters per second (m/s).
+         * @return this builder.
+         */
+        public Builder initialReceiverClockDrift(final double initialReceiverClockDrift) {
+            return set(Setting.CLOCK_DRIFT, config -> config.setInitialReceiverClockDrift(initialReceiverClockDrift));
+        }
+
+        /**
+         * Sets the initial receiver clock drift. It replaces any initial receiver clock drift previously provided to
+         * this builder.
+         *
+         * @param initialReceiverClockDrift initial receiver clock drift.
+         * @return this builder.
+         */
+        public Builder initialReceiverClockDrift(final Speed initialReceiverClockDrift) {
+            return set(Setting.CLOCK_DRIFT, config ->
+                    config.setInitialReceiverClockDriftSpeed(initialReceiverClockDrift));
+        }
+
+        /**
+         * Creates a new configuration and sets the provided values into it. Values which have not been provided keep
+         * their default ones. This method can be called more than once, and each call returns a new instance.
+         *
+         * @return a new configuration.
+         * @throws IllegalArgumentException if the epoch interval, the orbital radius or any error standard deviation is
+         * negative, or if the number of satellites is less than {@link GNSSConfig#MIN_SATELLITES}.
+         * @throws NullPointerException if any of the provided values is null.
+         */
+        public GNSSConfig build() {
+            final var config = new GNSSConfig();
+            settings.values().forEach(setting -> setting.accept(config));
+            return config;
+        }
+
+        /**
+         * Stores a setting, replacing any previous one for the same property.
+         *
+         * @param key property being set.
+         * @param setting sets the property into the configuration being built.
+         * @return this builder.
+         */
+        private Builder set(final Setting key, final Consumer<GNSSConfig> setting) {
+            settings.put(key, setting);
+            return this;
+        }
+
+        /**
+         * Properties which can be set, in the order in which they are applied.
+         */
+        private enum Setting {
+            /**
+             * Epoch interval.
+             */
+            EPOCH_INTERVAL,
+
+            /**
+             * Initial estimated ECEF position.
+             */
+            POSITION,
+
+            /**
+             * Number of satellites.
+             */
+            NUMBER_OF_SATELLITES,
+
+            /**
+             * Orbital radius of satellites.
+             */
+            ORBITAL_RADIUS,
+
+            /**
+             * Inclination angle of satellites.
+             */
+            INCLINATION,
+
+            /**
+             * Longitude offset of the constellation.
+             */
+            LONGITUDE_OFFSET,
+
+            /**
+             * Timing offset of the constellation.
+             */
+            TIMING_OFFSET,
+
+            /**
+             * Mask angle.
+             */
+            MASK_ANGLE,
+
+            /**
+             * Signal in space error standard deviation.
+             */
+            SIS_ERROR,
+
+            /**
+             * Zenith ionosphere error standard deviation.
+             */
+            IONOSPHERE_ERROR,
+
+            /**
+             * Zenith troposphere error standard deviation.
+             */
+            TROPOSPHERE_ERROR,
+
+            /**
+             * Code tracking error standard deviation.
+             */
+            CODE_TRACKING_ERROR,
+
+            /**
+             * Range rate tracking error standard deviation.
+             */
+            RANGE_RATE_ERROR,
+
+            /**
+             * Initial receiver clock offset.
+             */
+            CLOCK_OFFSET,
+
+            /**
+             * Initial receiver clock drift.
+             */
+            CLOCK_DRIFT
+        }
     }
 }

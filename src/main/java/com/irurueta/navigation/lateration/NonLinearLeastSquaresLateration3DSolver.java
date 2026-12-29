@@ -48,30 +48,6 @@ public class NonLinearLeastSquaresLateration3DSolver extends NonLinearLeastSquar
     /**
      * Constructor.
      *
-     * @param initialPosition initial position to start lateration solving.
-     */
-    public NonLinearLeastSquaresLateration3DSolver(final Point3D initialPosition) {
-        super(initialPosition);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param positions       known positions of static nodes.
-     * @param distances       euclidean distances from static nodes to mobile node.
-     * @param initialPosition initial position to start lateration solving.
-     * @throws IllegalArgumentException if either positions or distances are null, don't have the same length or their
-     *                                  length is smaller than required (3 for 2D points or 4 for 3D points) or fitter
-     *                                  is null.
-     */
-    public NonLinearLeastSquaresLateration3DSolver(
-            final Point3D[] positions, final double[] distances, final Point3D initialPosition) {
-        super(positions, distances, initialPosition);
-    }
-
-    /**
-     * Constructor.
-     *
      * @param listener listener to be notified of events raised by this instance.
      */
     public NonLinearLeastSquaresLateration3DSolver(final LaterationSolverListener<Point3D> listener) {
@@ -94,206 +70,12 @@ public class NonLinearLeastSquaresLateration3DSolver extends NonLinearLeastSquar
     }
 
     /**
-     * Constructor.
+     * Creates a builder of this solver.
      *
-     * @param initialPosition initial position to start lateration solving.
-     * @param listener        listener to be notified of events raised by this instance.
+     * @return a new builder.
      */
-    public NonLinearLeastSquaresLateration3DSolver(
-            final Point3D initialPosition, final LaterationSolverListener<Point3D> listener) {
-        super(initialPosition, listener);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param positions       known positions of static nodes.
-     * @param distances       euclidean distances from static nodes to mobile node.
-     * @param initialPosition initial position to start lateration solving.
-     * @param listener        listener to be notified of events raised by this instance.
-     * @throws IllegalArgumentException if either positions or distances are null, don't have the same length or their
-     *                                  length is smaller than required (3 for 2D points or 4 for 3D points) or fitter
-     *                                  is null.
-     */
-    public NonLinearLeastSquaresLateration3DSolver(
-            final Point3D[] positions, final double[] distances, final Point3D initialPosition,
-            final LaterationSolverListener<Point3D> listener) {
-        super(positions, distances, initialPosition, listener);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param spheres spheres defining positions and distances.
-     * @throws IllegalArgumentException if spheres is null or if length of spheres array is less than 2.
-     */
-    public NonLinearLeastSquaresLateration3DSolver(final Sphere[] spheres) {
-        super();
-        internalSetSpheres(spheres);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param spheres         spheres defining positions and distances.
-     * @param initialPosition initial position to start lateration solving.
-     * @throws IllegalArgumentException if spheres is null or if length of spheres array is less than 2.
-     */
-    public NonLinearLeastSquaresLateration3DSolver(final Sphere[] spheres, final Point3D initialPosition) {
-        super(initialPosition);
-        internalSetSpheres(spheres);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param spheres  spheres defining positions and distances.
-     * @param listener listener to be notified of events raised by this instance.
-     * @throws IllegalArgumentException if spheres is null or if length of spheres array is less than 2.
-     */
-    public NonLinearLeastSquaresLateration3DSolver(
-            final Sphere[] spheres, final LaterationSolverListener<Point3D> listener) {
-        super(listener);
-        internalSetSpheres(spheres);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param spheres         spheres defining positions and distances.
-     * @param initialPosition initial position to start lateration solving.
-     * @param listener        listener to be notified of events raised by this instance.
-     * @throws IllegalArgumentException if spheres is null or if length of spheres array is less than 2.
-     */
-    public NonLinearLeastSquaresLateration3DSolver(
-            final Sphere[] spheres, final Point3D initialPosition, final LaterationSolverListener<Point3D> listener) {
-        super(initialPosition, listener);
-        internalSetSpheres(spheres);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param positions                  known positions of static nodes.
-     * @param distances                  euclidean distances from static nodes to mobile node.
-     * @param distanceStandardDeviations standard deviations of provided measured distances.
-     * @throws IllegalArgumentException if either positions, distances or standard deviations
-     *                                  are null, don't have the same length of their length is smaller than required
-     *                                  (2 points).
-     */
-    public NonLinearLeastSquaresLateration3DSolver(
-            final Point3D[] positions, final double[] distances, final double[] distanceStandardDeviations) {
-        super(positions, distances, distanceStandardDeviations);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param positions                  known positions of static nodes.
-     * @param distances                  euclidean distances from static nodes to mobile node.
-     * @param distanceStandardDeviations standard deviations of provided measured distances.
-     * @param initialPosition            initial position to start lateration solving.
-     * @throws IllegalArgumentException if either positions, distances or standard deviations
-     *                                  are null, don't have the same length of their length is smaller than required
-     *                                  (2 points).
-     */
-    public NonLinearLeastSquaresLateration3DSolver(
-            final Point3D[] positions, final double[] distances, final double[] distanceStandardDeviations,
-            final Point3D initialPosition) {
-        super(positions, distances, distanceStandardDeviations, initialPosition);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param positions                  known positions of static nodes.
-     * @param distances                  euclidean distances from static nodes to mobile node.
-     * @param distanceStandardDeviations standard deviations of provided measured distances.
-     * @param listener                   listener to be notified of events raised by this instance.
-     * @throws IllegalArgumentException if either positions, distances or standard deviations
-     *                                  are null, don't have the same length of their length is smaller than required
-     *                                  (2 points).
-     */
-    public NonLinearLeastSquaresLateration3DSolver(
-            final Point3D[] positions, final double[] distances, final double[] distanceStandardDeviations,
-            final LaterationSolverListener<Point3D> listener) {
-        super(positions, distances, distanceStandardDeviations, listener);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param positions                  known positions of static nodes.
-     * @param distances                  euclidean distances from static nodes to mobile node.
-     * @param distanceStandardDeviations standard deviations of provided measured distances.
-     * @param initialPosition            initial position to start lateration solving.
-     * @param listener                   listener to be notified of events raised by this instance.
-     * @throws IllegalArgumentException if either positions, distances or standard deviations
-     *                                  are null, don't have the same length of their length is smaller than required
-     *                                  (2 points).
-     */
-    public NonLinearLeastSquaresLateration3DSolver(
-            final Point3D[] positions, final double[] distances, final double[] distanceStandardDeviations,
-            final Point3D initialPosition, final LaterationSolverListener<Point3D> listener) {
-        super(positions, distances, distanceStandardDeviations, initialPosition, listener);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param spheres                    spheres defining positions and distances.
-     * @param distanceStandardDeviations standard deviations of provided measured distances.
-     * @throws IllegalArgumentException if spheres is null or if length of spheres array is less than 2.
-     */
-    public NonLinearLeastSquaresLateration3DSolver(
-            final Sphere[] spheres, final double[] distanceStandardDeviations) {
-        super();
-        internalSetSpheresAndStandardDeviations(spheres, distanceStandardDeviations);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param spheres                    spheres defining positions and distances.
-     * @param distanceStandardDeviations standard deviations of provided measured distances.
-     * @param initialPosition            initial position to start lateration solving.
-     * @throws IllegalArgumentException if spheres is null or if length of spheres array is less than 2.
-     */
-    public NonLinearLeastSquaresLateration3DSolver(
-            final Sphere[] spheres, final double[] distanceStandardDeviations, final Point3D initialPosition) {
-        super(initialPosition);
-        internalSetSpheresAndStandardDeviations(spheres, distanceStandardDeviations);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param spheres                    spheres defining positions and distances.
-     * @param distanceStandardDeviations standard deviations of provided measured distances.
-     * @param listener                   listener to be notified of events raised by this instance.
-     * @throws IllegalArgumentException if spheres is null or if length of spheres array is less than 2.
-     */
-    public NonLinearLeastSquaresLateration3DSolver(
-            final Sphere[] spheres, final double[] distanceStandardDeviations,
-            final LaterationSolverListener<Point3D> listener) {
-        super(listener);
-        internalSetSpheresAndStandardDeviations(spheres, distanceStandardDeviations);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param spheres                    spheres defining positions and distances.
-     * @param distanceStandardDeviations standard deviations of provided measured distances.
-     * @param initialPosition            initial position to start lateration solving.
-     * @param listener                   listener to be notified of events raised by this instance.
-     * @throws IllegalArgumentException if spheres is null or if length of spheres array is less than 2.
-     */
-    public NonLinearLeastSquaresLateration3DSolver(
-            final Sphere[] spheres, final double[] distanceStandardDeviations, final Point3D initialPosition,
-            final LaterationSolverListener<Point3D> listener) {
-        super(initialPosition, listener);
-        internalSetSpheresAndStandardDeviations(spheres, distanceStandardDeviations);
+    public static Builder builder() {
+        return new Builder();
     }
 
     /**
@@ -407,5 +189,51 @@ public class NonLinearLeastSquaresLateration3DSolver extends NonLinearLeastSquar
         final var distances = LaterationConversions.radii(spheres);
 
         internalSetPositionsDistancesAndStandardDeviations(positions, distances, radiusStandardDeviations);
+    }
+
+    /**
+     * Builder of {@link NonLinearLeastSquaresLateration3DSolver}.
+     */
+    public static final class Builder extends
+            NonLinearLeastSquaresLaterationSolver.Builder<Point3D, NonLinearLeastSquaresLateration3DSolver, Builder> {
+
+        /**
+         * Constructor.
+         */
+        private Builder() {
+        }
+
+        /**
+         * Sets spheres defining positions and Euclidean distances.
+         * The last call setting spheres or positions and distances wins.
+         *
+         * @param spheres spheres defining positions and distances.
+         * @return this builder.
+         */
+        public Builder spheres(final Sphere[] spheres) {
+            return samples(
+                    solver -> solver.setSpheres(spheres),
+                    deviations -> solver -> solver.setSpheresAndStandardDeviations(spheres, deviations));
+        }
+
+        /**
+         * Gets this builder.
+         *
+         * @return this builder.
+         */
+        @Override
+        Builder self() {
+            return this;
+        }
+
+        /**
+         * Creates a solver with default settings.
+         *
+         * @return a new solver.
+         */
+        @Override
+        NonLinearLeastSquaresLateration3DSolver create() {
+            return new NonLinearLeastSquaresLateration3DSolver();
+        }
     }
 }

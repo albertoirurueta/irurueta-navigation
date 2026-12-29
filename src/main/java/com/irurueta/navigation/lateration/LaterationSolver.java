@@ -313,6 +313,119 @@ public abstract class LaterationSolver<P extends Point<?>> {
     }
 
     /**
+     * Base builder of lateration solvers.
+     * Builder methods only store the provided values, and {@link #build()} creates a new solver and calls its setters
+     * in a fixed order, so the order of the calls to the builder is irrelevant. Settings which are not provided keep
+     * their default values.
+     *
+     * @param <P> a {@link Point} type.
+     * @param <S> type of the solver to be built.
+     * @param <B> type of the builder.
+     */
+    public abstract static class Builder<P extends Point<?>, S extends LaterationSolver<P>,
+            B extends Builder<P, S, B>> {
+
+        /**
+         * Sets known positions and distances, or null if not provided.
+         */
+        private BuilderSetting<S> samples;
+
+        /**
+         * Sets the listener, or null if not provided.
+         */
+        private BuilderSetting<S> listener;
+
+        /**
+         * Constructor.
+         */
+        Builder() {
+        }
+
+        /**
+         * Sets known positions and Euclidean distances.
+         * The last call setting positions and distances wins.
+         *
+         * @param positions known positions of static nodes.
+         * @param distances euclidean distances from static nodes to mobile node.
+         * @return this builder.
+         */
+        public B positionsAndDistances(final P[] positions, final double[] distances) {
+            return samples(solver -> solver.setPositionsAndDistances(positions, distances));
+        }
+
+        /**
+         * Sets listener to be notified of events raised by the built solver.
+         *
+         * @param listener listener to be notified of events.
+         * @return this builder.
+         */
+        public B listener(final LaterationSolverListener<P> listener) {
+            this.listener = solver -> solver.setListener(listener);
+            return self();
+        }
+
+        /**
+         * Builds a new solver with the settings provided to this builder.
+         *
+         * @return a new solver.
+         * @throws IllegalArgumentException if any of the provided settings is rejected by the solver: positions and
+         *                                  distances (or circles or spheres) which are null, have different lengths
+         *                                  or are fewer than required. Non-linear solvers also reject standard
+         *                                  deviations which are null, have a different length or are provided without
+         *                                  positions, circles or spheres.
+         */
+        public S build() {
+            final var solver = create();
+            try {
+                applyInputs(solver);
+                if (listener != null) {
+                    listener.applyTo(solver);
+                }
+            } catch (final LockedException e) {
+                // never happens
+            }
+            return solver;
+        }
+
+        /**
+         * Gets this builder.
+         *
+         * @return this builder.
+         */
+        abstract B self();
+
+        /**
+         * Creates a solver with default settings.
+         *
+         * @return a new solver.
+         */
+        abstract S create();
+
+        /**
+         * Stores the call which sets the samples of the solver.
+         *
+         * @param setting call setting positions and distances, circles or spheres.
+         * @return this builder.
+         */
+        B samples(final BuilderSetting<S> setting) {
+            samples = setting;
+            return self();
+        }
+
+        /**
+         * Sets on the solver all the provided settings but the listener.
+         *
+         * @param solver solver being built.
+         * @throws LockedException if solver is locked, which cannot happen on a new instance.
+         */
+        void applyInputs(final S solver) throws LockedException {
+            if (samples != null) {
+                samples.applyTo(solver);
+            }
+        }
+    }
+
+    /**
      * Linear system of equations of a lateration problem.
      */
     @FunctionalInterface

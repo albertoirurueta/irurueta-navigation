@@ -77,10 +77,10 @@ inhomogeneous-linear, and a non-linear solver internally and drives them from wi
 [mermaid]
 ....
 flowchart TB
-    LS["LaterationSolver&lt;P&gt;\n(abstract base: positions[], distances[], listener)"]
-    LS --> HL["HomogeneousLinearLeastSquaresLaterationSolver&lt;P&gt;\n(abstract, SVD-based)"]
-    LS --> IL["InhomogeneousLinearLeastSquaresLaterationSolver&lt;P&gt;\n(abstract, direct linear solve)"]
-    LS --> NL["NonLinearLeastSquaresLaterationSolver&lt;P&gt;\n(abstract, Levenberg-Marquardt)"]
+    LS["LaterationSolver&amp;lt;P&amp;gt;\n(abstract base: positions[], distances[], listener)"]
+    LS --> HL["HomogeneousLinearLeastSquaresLaterationSolver&amp;lt;P&amp;gt;\n(abstract, SVD-based)"]
+    LS --> IL["InhomogeneousLinearLeastSquaresLaterationSolver&amp;lt;P&amp;gt;\n(abstract, direct linear solve)"]
+    LS --> NL["NonLinearLeastSquaresLaterationSolver&amp;lt;P&amp;gt;\n(abstract, Levenberg-Marquardt)"]
 
     HL --> HL2D["HomogeneousLinearLeastSquaresLateration2DSolver"]
     HL --> HL3D["HomogeneousLinearLeastSquaresLateration3DSolver"]
@@ -89,7 +89,7 @@ flowchart TB
     NL --> NL2D["NonLinearLeastSquaresLateration2DSolver"]
     NL --> NL3D["NonLinearLeastSquaresLateration3DSolver"]
 
-    RS["RobustLaterationSolver&lt;P&gt;\n(abstract, independent hierarchy)"]
+    RS["RobustLaterationSolver&amp;lt;P&amp;gt;\n(abstract, independent hierarchy)"]
     RS --> R2D["RobustLateration2DSolver\n(composes IL2D / HL2D / NL2D internally)"]
     RS --> R3D["RobustLateration3DSolver\n(composes IL3D / HL3D / NL3D internally)"]
     R2D --> RANSAC2D["RANSACRobustLateration2DSolver"]
@@ -100,8 +100,8 @@ flowchart TB
 ....
 
 The same five robust variants (RANSAC, LMedS, MSAC, PROSAC, PROMedS) exist under `RobustLateration3DSolver`.
-`RobustLateration2DSolver.create(...)`/`RobustLateration3DSolver.create(...)` are factory methods that dispatch
-to the right subclass given a `RobustEstimatorMethod`.
+`RobustLateration2DSolver.builder(method)`/`RobustLateration3DSolver.builder(method)` and the `create()` and
+`create(method)` factory methods dispatch to the right subclass given a `RobustEstimatorMethod`.
 
 == Homogeneous linear solver
 
@@ -216,14 +216,27 @@ ranking is available.
 (`RobustLaterationSolver.DEFAULT_ROBUST_METHOD`).
 |===
 
+`create(method)` returns a solver with default settings, to be configured with its setters, while `builder(method)`
+takes them before creating it:
+
 [source,java]
 ----
-var solver = RobustLateration2DSolver.create(
-        positions, distances, RobustEstimatorMethod.PROMEDS);
-solver.setConfidence(0.99);
-solver.setMaxIterations(5000);
+var solver = RobustLateration2DSolver.builder(RobustEstimatorMethod.PROMEDS)
+        .positionsAndDistances(positions, distances)
+        .qualityScores(qualityScores) // required by PROSAC and PROMedS
+        .confidence(0.99)
+        .maxIterations(5000)
+        .build();
 Point2D estimatedPosition = solver.solve();
 ----
+
+The builder also accepts `circles` (`spheres` in 3D) instead of `positionsAndDistances`, and
+`distanceStandardDeviations` along with either of them. `threshold` applies to RANSAC, MSAC and PROSAC;
+`stopThreshold` to LMedS and PROMedS; `qualityScores` to PROSAC and PROMedS; and `computeAndKeepInliers` and
+`computeAndKeepResiduals` to RANSAC and PROSAC. A setting that the method does not support is ignored, without being
+validated.
+
+The linear and non-linear solvers above also have a `builder()`.
 
 _API reference:_ `RobustLateration2DSolver` (link:{javadoc-base}/RobustLateration2DSolver.html[javadoc],
 link:{github-base}/RobustLateration2DSolver.java[source])

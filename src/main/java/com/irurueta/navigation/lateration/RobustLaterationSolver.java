@@ -26,7 +26,10 @@ import com.irurueta.numerical.robust.RobustEstimatorException;
 import com.irurueta.numerical.robust.RobustEstimatorListener;
 import com.irurueta.numerical.robust.RobustEstimatorMethod;
 
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
 import java.util.function.IntFunction;
 import java.util.function.UnaryOperator;
 
@@ -256,22 +259,6 @@ public abstract class RobustLaterationSolver<P extends Point<?>> {
     /**
      * Constructor.
      *
-     * @param positions                  known positions of static nodes.
-     * @param distances                  euclidean distances from static nodes to mobile node.
-     * @param distanceStandardDeviations standard deviations of provided measured distances.
-     * @throws IllegalArgumentException if either positions, distances or standard deviations
-     *                                  are null, don't have the same length or their length is smaller than required
-     *                                  (3 for 2D points or 4 for 3D points).
-     */
-    protected RobustLaterationSolver(
-            final P[] positions, final double[] distances, final double[] distanceStandardDeviations) {
-        internalSetPositionsDistancesAndStandardDeviations(positions, distances, distanceStandardDeviations);
-    }
-
-
-    /**
-     * Constructor.
-     *
      * @param positions known positions of static nodes.
      * @param distances euclidean distances from static nodes to mobile node.
      * @param listener  listener to be notified of events such as when estimation starts, ends or its progress
@@ -282,23 +269,6 @@ public abstract class RobustLaterationSolver<P extends Point<?>> {
     protected RobustLaterationSolver(
             final P[] positions, final double[] distances, final RobustLaterationSolverListener<P> listener) {
         internalSetPositionsAndDistances(positions, distances);
-        this.listener = listener;
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param positions                  known positions of static nodes.
-     * @param distances                  euclidean distances from static nodes to mobile node.
-     * @param distanceStandardDeviations standard deviations of provided measured distances.
-     * @param listener                   listener to be notified of events raised by this instance.
-     * @throws IllegalArgumentException if either positions or distances are null, don't have the same length or their
-     *                                  length is smaller than required (3 for 2D points or 4 for 3D points).
-     */
-    protected RobustLaterationSolver(
-            final P[] positions, final double[] distances, final double[] distanceStandardDeviations,
-            final RobustLaterationSolverListener<P> listener) {
-        internalSetPositionsDistancesAndStandardDeviations(positions, distances, distanceStandardDeviations);
         this.listener = listener;
     }
 
@@ -823,6 +793,46 @@ public abstract class RobustLaterationSolver<P extends Point<?>> {
     }
 
     /**
+     * Sets threshold to determine inliers. It does nothing: methods supporting it override this setter.
+     *
+     * @param threshold threshold to determine inliers.
+     * @throws LockedException if instance is busy solving the lateration problem.
+     */
+    void setThreshold(final double threshold) throws LockedException {
+        // not supported by this method
+    }
+
+    /**
+     * Sets threshold to stop the estimation. It does nothing: methods supporting it override this setter.
+     *
+     * @param stopThreshold threshold to stop the estimation.
+     * @throws LockedException if instance is busy solving the lateration problem.
+     */
+    void setStopThreshold(final double stopThreshold) throws LockedException {
+        // not supported by this method
+    }
+
+    /**
+     * Sets whether inliers are computed and kept. It does nothing: methods supporting it override this setter.
+     *
+     * @param computeAndKeepInliers whether inliers are computed and kept.
+     * @throws LockedException if instance is busy solving the lateration problem.
+     */
+    void setComputeAndKeepInliersEnabled(final boolean computeAndKeepInliers) throws LockedException {
+        // not supported by this method
+    }
+
+    /**
+     * Sets whether residuals are computed and kept. It does nothing: methods supporting it override this setter.
+     *
+     * @param computeAndKeepResiduals whether residuals are computed and kept.
+     * @throws LockedException if instance is busy solving the lateration problem.
+     */
+    void setComputeAndKeepResidualsEnabled(final boolean computeAndKeepResiduals) throws LockedException {
+        // not supported by this method
+    }
+
+    /**
      * Checks that a new estimation can be started.
      *
      * @throws LockedException   if instance is busy solving the lateration problem.
@@ -993,6 +1003,416 @@ public abstract class RobustLaterationSolver<P extends Point<?>> {
             solutions.add(preliminaryPosition);
         } catch (final NavigationException ignore) {
             // if anything fails, no solution is added
+        }
+    }
+
+    /**
+     * Base builder of robust lateration solvers.
+     * Builder methods only store the provided values, and {@link #build()} creates a new solver and calls its setters
+     * in a fixed order, so the order of the calls to the builder is irrelevant. Settings which are not provided keep
+     * their default values, and settings which are not supported by the robust method are ignored.
+     *
+     * @param <P> a {@link Point} type.
+     * @param <S> type of the solver to be built.
+     * @param <B> type of the builder.
+     */
+    public abstract static class Builder<P extends Point<?>, S extends RobustLaterationSolver<P>,
+            B extends Builder<P, S, B>> {
+
+        /**
+         * Settings other than samples, in the order in which they are set on the solver.
+         */
+        private final Map<Setting, BuilderSetting<S>> settings = new EnumMap<>(Setting.class);
+
+        /**
+         * Sets samples without standard deviations, or null if not provided.
+         */
+        private BuilderSetting<S> samples;
+
+        /**
+         * Creates the call which sets the samples of the solver along with standard deviations, or null if no samples
+         * have been provided.
+         */
+        private Function<double[], BuilderSetting<S>> samplesWithStandardDeviations;
+
+        /**
+         * Standard deviations of distances.
+         */
+        private double[] standardDeviations;
+
+        /**
+         * Indicates whether standard deviations have been provided, even if they are null.
+         */
+        private boolean standardDeviationsGiven;
+
+        /**
+         * Constructor.
+         */
+        Builder() {
+        }
+
+        /**
+         * Sets known positions and Euclidean distances.
+         * The last call setting positions and distances wins.
+         *
+         * @param positions known positions of static nodes.
+         * @param distances euclidean distances from static nodes to mobile node.
+         * @return this builder.
+         */
+        public B positionsAndDistances(final P[] positions, final double[] distances) {
+            return samples(
+                    solver -> solver.setPositionsAndDistances(positions, distances),
+                    deviations -> solver -> solver.setPositionsDistancesAndStandardDeviations(
+                            positions, distances, deviations));
+        }
+
+        /**
+         * Sets standard deviations of the measured distances (or of the radii of circles or spheres).
+         * They are set together with the positions and distances, circles or spheres, so they cannot be provided
+         * without them.
+         *
+         * @param distanceStandardDeviations standard deviations of measured distances.
+         * @return this builder.
+         */
+        public B distanceStandardDeviations(final double[] distanceStandardDeviations) {
+            standardDeviations = distanceStandardDeviations;
+            standardDeviationsGiven = true;
+            return self();
+        }
+
+        /**
+         * Sets quality scores of the samples.
+         * Used by PROSAC and PROMedS. The other methods ignore it, without validating it.
+         *
+         * @param qualityScores quality scores of each sample.
+         * @return this builder.
+         */
+        public B qualityScores(final double[] qualityScores) {
+            return setting(Setting.QUALITY_SCORES, solver -> solver.setQualityScores(qualityScores));
+        }
+
+        /**
+         * Sets initial position to start lateration solving.
+         *
+         * @param initialPosition initial position.
+         * @return this builder.
+         */
+        public B initialPosition(final P initialPosition) {
+            return setting(Setting.INITIAL_POSITION, solver -> solver.setInitialPosition(initialPosition));
+        }
+
+        /**
+         * Sets whether a linear solver is used to obtain preliminary solutions.
+         *
+         * @param linearSolverUsed whether a linear solver is used.
+         * @return this builder.
+         */
+        public B linearSolverUsed(final boolean linearSolverUsed) {
+            return setting(Setting.LINEAR_SOLVER_USED, solver -> solver.setLinearSolverUsed(linearSolverUsed));
+        }
+
+        /**
+         * Sets whether the homogeneous linear solver is used.
+         *
+         * @param useHomogeneousLinearSolver whether the homogeneous linear solver is used.
+         * @return this builder.
+         */
+        public B homogeneousLinearSolverUsed(final boolean useHomogeneousLinearSolver) {
+            return setting(
+                    Setting.HOMOGENEOUS_LINEAR_SOLVER_USED,
+                    solver -> solver.setHomogeneousLinearSolverUsed(useHomogeneousLinearSolver));
+        }
+
+        /**
+         * Sets whether preliminary solutions are refined.
+         *
+         * @param preliminarySolutionRefined whether preliminary solutions are refined.
+         * @return this builder.
+         */
+        public B preliminarySolutionRefined(final boolean preliminarySolutionRefined) {
+            return setting(
+                    Setting.PRELIMINARY_SOLUTION_REFINED,
+                    solver -> solver.setPreliminarySolutionRefined(preliminarySolutionRefined));
+        }
+
+        /**
+         * Sets size of the subsets used to compute preliminary solutions.
+         *
+         * @param preliminarySubsetSize size of preliminary subsets.
+         * @return this builder.
+         */
+        public B preliminarySubsetSize(final int preliminarySubsetSize) {
+            return setting(
+                    Setting.PRELIMINARY_SUBSET_SIZE, solver -> solver.setPreliminarySubsetSize(preliminarySubsetSize));
+        }
+
+        /**
+         * Sets confidence of the estimation.
+         *
+         * @param confidence confidence of the estimation, between 0.0 and 1.0.
+         * @return this builder.
+         */
+        public B confidence(final double confidence) {
+            return setting(Setting.CONFIDENCE, solver -> solver.setConfidence(confidence));
+        }
+
+        /**
+         * Sets maximum number of iterations.
+         *
+         * @param maxIterations maximum number of iterations.
+         * @return this builder.
+         */
+        public B maxIterations(final int maxIterations) {
+            return setting(Setting.MAX_ITERATIONS, solver -> solver.setMaxIterations(maxIterations));
+        }
+
+        /**
+         * Sets progress variation required to notify the listener.
+         *
+         * @param progressDelta progress variation to notify the listener, between 0.0 and 1.0.
+         * @return this builder.
+         */
+        public B progressDelta(final float progressDelta) {
+            return setting(Setting.PROGRESS_DELTA, solver -> solver.setProgressDelta(progressDelta));
+        }
+
+        /**
+         * Sets whether the result is refined using the inliers.
+         *
+         * @param resultRefined whether the result is refined.
+         * @return this builder.
+         */
+        public B resultRefined(final boolean resultRefined) {
+            return setting(Setting.RESULT_REFINED, solver -> solver.setResultRefined(resultRefined));
+        }
+
+        /**
+         * Sets whether covariance of the refined result is kept.
+         *
+         * @param covarianceKept whether covariance is kept.
+         * @return this builder.
+         */
+        public B covarianceKept(final boolean covarianceKept) {
+            return setting(Setting.COVARIANCE_KEPT, solver -> solver.setCovarianceKept(covarianceKept));
+        }
+
+        /**
+         * Sets threshold to determine inliers.
+         * Used by RANSAC, MSAC and PROSAC. The other methods ignore it, without validating it.
+         *
+         * @param threshold threshold to determine inliers.
+         * @return this builder.
+         */
+        public B threshold(final double threshold) {
+            return setting(Setting.THRESHOLD, solver -> solver.setThreshold(threshold));
+        }
+
+        /**
+         * Sets threshold to stop the estimation.
+         * Used by LMedS and PROMedS. The other methods ignore it, without validating it.
+         *
+         * @param stopThreshold threshold to stop the estimation.
+         * @return this builder.
+         */
+        public B stopThreshold(final double stopThreshold) {
+            return setting(Setting.STOP_THRESHOLD, solver -> solver.setStopThreshold(stopThreshold));
+        }
+
+        /**
+         * Sets whether inliers are computed and kept.
+         * Used by RANSAC and PROSAC. The other methods ignore it, without validating it.
+         *
+         * @param computeAndKeepInliers whether inliers are computed and kept.
+         * @return this builder.
+         */
+        public B computeAndKeepInliers(final boolean computeAndKeepInliers) {
+            return setting(
+                    Setting.COMPUTE_AND_KEEP_INLIERS,
+                    solver -> solver.setComputeAndKeepInliersEnabled(computeAndKeepInliers));
+        }
+
+        /**
+         * Sets whether residuals are computed and kept.
+         * Used by RANSAC and PROSAC. The other methods ignore it, without validating it.
+         *
+         * @param computeAndKeepResiduals whether residuals are computed and kept.
+         * @return this builder.
+         */
+        public B computeAndKeepResiduals(final boolean computeAndKeepResiduals) {
+            return setting(
+                    Setting.COMPUTE_AND_KEEP_RESIDUALS,
+                    solver -> solver.setComputeAndKeepResidualsEnabled(computeAndKeepResiduals));
+        }
+
+        /**
+         * Sets listener to be notified of events raised by the built solver.
+         *
+         * @param listener listener to be notified of events.
+         * @return this builder.
+         */
+        public B listener(final RobustLaterationSolverListener<P> listener) {
+            return setting(Setting.LISTENER, solver -> solver.setListener(listener));
+        }
+
+        /**
+         * Builds a new solver with the settings provided to this builder.
+         *
+         * @return a new solver.
+         * @throws IllegalArgumentException if any of the provided settings is rejected by the solver: positions and
+         *                                  distances (or circles or spheres) which are null, have different lengths
+         *                                  or are fewer than required; standard deviations which are null, have a
+         *                                  different length or are provided without samples; too few or null quality
+         *                                  scores; a preliminary subset size smaller than required; a confidence or
+         *                                  progress delta out of the range 0.0 to 1.0; a non-positive number of
+         *                                  iterations, threshold or stop threshold. Settings which are not supported by
+         *                                  the robust method are not validated.
+         */
+        public S build() {
+            final var solver = create();
+            try {
+                if (!standardDeviationsGiven) {
+                    if (samples != null) {
+                        samples.applyTo(solver);
+                    }
+                } else if (samplesWithStandardDeviations != null) {
+                    samplesWithStandardDeviations.apply(standardDeviations).applyTo(solver);
+                } else {
+                    throw new IllegalArgumentException("Standard deviations require positions and distances");
+                }
+
+                for (final var setting : settings.values()) {
+                    setting.applyTo(solver);
+                }
+            } catch (final LockedException e) {
+                // never happens
+            }
+            return solver;
+        }
+
+        /**
+         * Gets this builder.
+         *
+         * @return this builder.
+         */
+        abstract B self();
+
+        /**
+         * Creates a solver with default settings.
+         *
+         * @return a new solver.
+         */
+        abstract S create();
+
+        /**
+         * Stores the calls which set the samples of the solver, without and with standard deviations.
+         *
+         * @param setting                       call setting samples without standard deviations.
+         * @param settingWithStandardDeviations creates the call setting samples with the provided standard deviations.
+         * @return this builder.
+         */
+        B samples(
+                final BuilderSetting<S> setting,
+                final Function<double[], BuilderSetting<S>> settingWithStandardDeviations) {
+            samples = setting;
+            samplesWithStandardDeviations = settingWithStandardDeviations;
+            return self();
+        }
+
+        /**
+         * Stores a setting, replacing any previous value of it.
+         *
+         * @param key     setting being stored.
+         * @param setting call setting the value on the solver.
+         * @return this builder.
+         */
+        private B setting(final Setting key, final BuilderSetting<S> setting) {
+            settings.put(key, setting);
+            return self();
+        }
+
+        /**
+         * Settings other than samples. The declaration order is the order in which they are set on the solver.
+         */
+        private enum Setting {
+            /**
+             * Quality scores.
+             */
+            QUALITY_SCORES,
+
+            /**
+             * Initial position.
+             */
+            INITIAL_POSITION,
+
+            /**
+             * Usage of a linear solver.
+             */
+            LINEAR_SOLVER_USED,
+
+            /**
+             * Usage of the homogeneous linear solver.
+             */
+            HOMOGENEOUS_LINEAR_SOLVER_USED,
+
+            /**
+             * Refinement of preliminary solutions.
+             */
+            PRELIMINARY_SOLUTION_REFINED,
+
+            /**
+             * Size of preliminary subsets.
+             */
+            PRELIMINARY_SUBSET_SIZE,
+
+            /**
+             * Confidence.
+             */
+            CONFIDENCE,
+
+            /**
+             * Maximum number of iterations.
+             */
+            MAX_ITERATIONS,
+
+            /**
+             * Progress delta.
+             */
+            PROGRESS_DELTA,
+
+            /**
+             * Refinement of the result.
+             */
+            RESULT_REFINED,
+
+            /**
+             * Keeping of covariance.
+             */
+            COVARIANCE_KEPT,
+
+            /**
+             * Inlier threshold.
+             */
+            THRESHOLD,
+
+            /**
+             * Stop threshold.
+             */
+            STOP_THRESHOLD,
+
+            /**
+             * Keeping of inliers.
+             */
+            COMPUTE_AND_KEEP_INLIERS,
+
+            /**
+             * Keeping of residuals.
+             */
+            COMPUTE_AND_KEEP_RESIDUALS,
+
+            /**
+             * Listener.
+             */
+            LISTENER
         }
     }
 

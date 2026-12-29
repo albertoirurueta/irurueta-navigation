@@ -104,6 +104,18 @@ final var position = estimation.getEcefPosition();
 final var velocity = estimation.getEcefVelocity();
 ```
 
+Frames, GNSS classes and lateration solvers keep a few constructors and offer a `builder()` for any other combination
+of inputs (robust lateration solvers take the method, `builder(method)`):
+
+```java
+import com.irurueta.navigation.frames.NEDFrame;
+
+final var frame = NEDFrame.builder()
+        .position(Math.toRadians(41.3851), Math.toRadians(2.1734), 50.0) // latitude, longitude (rad), height (m)
+        .velocity(1.0, 0.0, 0.0) // north, east, down (m/s)
+        .build();
+```
+
 See the [Antora documentation site](https://albertoirurueta.github.io/irurueta-navigation) for a full walkthrough
 of the library's core concepts (GNSS, frames, lateration, geodesic, sensor calibration, indoor positioning) and
 further examples.

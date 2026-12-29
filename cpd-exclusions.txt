@@ -13,7 +13,6 @@
 # Coordinate accessors: frames and GNSS value classes expose the same public position, velocity, distance and
 # speed getters and setters with their Javadoc. They do not share a superclass that could declare them without
 # changing the public API, and their bodies are plain field assignments and unit conversions.
-com.irurueta.navigation.frames.ECEFPosition,com.irurueta.navigation.frames.ECIorECEFFrame
 com.irurueta.navigation.frames.ECIorECEFFrame,com.irurueta.navigation.frames.NEDFrame
 com.irurueta.navigation.frames.NEDFrame,com.irurueta.navigation.frames.NEDVelocity
 com.irurueta.navigation.frames.ECIorECEFFrame,com.irurueta.navigation.gnss.GNSSEstimation
@@ -21,10 +20,21 @@ com.irurueta.navigation.frames.ECIorECEFFrame,com.irurueta.navigation.gnss.ECEFP
 com.irurueta.navigation.gnss.ECEFPositionAndVelocity,com.irurueta.navigation.gnss.GNSSEstimation
 com.irurueta.navigation.gnss.GNSSEstimation,com.irurueta.navigation.gnss.GNSSMeasurement
 
-# Homogeneous and inhomogeneous linear solvers: each public class declares the same set of public constructors
-# with their Javadoc, and constructors are not inherited.
+# Builders of the GNSS value classes: each public builder declares the same position and velocity overloads with their
+# Javadoc, next to the equivalent equality checks of the classes. A shared base class would need one hook per overload,
+# since the setters of the three classes are unrelated.
+com.irurueta.navigation.gnss.ECEFPositionAndVelocity,com.irurueta.navigation.gnss.GNSSEstimation,com.irurueta.navigation.gnss.GNSSMeasurement
+com.irurueta.navigation.gnss.ECEFPositionAndVelocity,com.irurueta.navigation.gnss.GNSSMeasurement
+
+# Homogeneous and inhomogeneous linear solvers: each public class declares the same constructor, builder() factory,
+# circle or sphere accessors and dimension overrides with their Javadoc. Their classes extend different base classes.
 com.irurueta.navigation.lateration.HomogeneousLinearLeastSquaresLateration2DSolver,com.irurueta.navigation.lateration.InhomogeneousLinearLeastSquaresLateration2DSolver
 com.irurueta.navigation.lateration.HomogeneousLinearLeastSquaresLateration3DSolver,com.irurueta.navigation.lateration.InhomogeneousLinearLeastSquaresLateration3DSolver
+
+# Linear and non-linear solvers: each public class declares the same constructor, builder() factory and circle
+# accessors with their Javadoc. Their classes extend different base classes.
+com.irurueta.navigation.lateration.HomogeneousLinearLeastSquaresLateration2DSolver,com.irurueta.navigation.lateration.NonLinearLeastSquaresLateration2DSolver
+com.irurueta.navigation.lateration.HomogeneousLinearLeastSquaresLateration3DSolver,com.irurueta.navigation.lateration.NonLinearLeastSquaresLateration3DSolver
 
 # 2D and 3D variants of each robust solver: same public constructors, accessors and Javadoc over different point
 # and shape types. The listener and solve() code left only binds the dimension specific listener to the shared

@@ -98,22 +98,6 @@ public abstract class RobustLateration2DSolver extends RobustLaterationSolver<Po
     /**
      * Constructor.
      *
-     * @param positions                  known positions of static nodes.
-     * @param distances                  euclidean distances from static nodes to mobile node to be
-     *                                   estimated.
-     * @param distanceStandardDeviations standard deviations of provided measured distances.
-     * @throws IllegalArgumentException if either positions or distances are null,
-     *                                  don't have the same length or their length is smaller than required (3 points).
-     */
-    protected RobustLateration2DSolver(final Point2D[] positions, final double[] distances,
-                                       final double[] distanceStandardDeviations) {
-        super(positions, distances, distanceStandardDeviations);
-        init();
-    }
-
-    /**
-     * Constructor.
-     *
      * @param positions known positions of static nodes.
      * @param distances euclidean distances from static nodes to mobile node.
      * @param listener  listener to be notified of events such as when estimation starts,
@@ -125,81 +109,6 @@ public abstract class RobustLateration2DSolver extends RobustLaterationSolver<Po
                                        final RobustLaterationSolverListener<Point2D> listener) {
         super(positions, distances, listener);
         init();
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param positions                  known positions of static nodes.
-     * @param distances                  euclidean distances from static nodes to mobile node.
-     * @param distanceStandardDeviations standard deviations of provided measured distances.
-     * @param listener                   listener to be notified of events such as when estimation starts,
-     *                                   ends or its progress significantly changes.
-     * @throws IllegalArgumentException if either positions, distances or
-     *                                  standard deviations are null, don't have the same length or their length is
-     *                                  smaller than required (3 points).
-     */
-    protected RobustLateration2DSolver(final Point2D[] positions, final double[] distances,
-                                       final double[] distanceStandardDeviations,
-                                       final RobustLaterationSolverListener<Point2D> listener) {
-        super(positions, distances, distanceStandardDeviations, listener);
-        init();
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param circles circles defining positions and distances.
-     * @throws IllegalArgumentException if circles is null or if length of circles array
-     *                                  is less than required (3 points).
-     */
-    protected RobustLateration2DSolver(final Circle[] circles) {
-        this();
-        internalSetCircles(circles);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param circles                    circles defining positions and distances.
-     * @param distanceStandardDeviations standard deviations of provided measured distances.
-     * @throws IllegalArgumentException if circles is null, length of circles array is less
-     *                                  than required (3 points) or don't have the same length.
-     */
-    protected RobustLateration2DSolver(final Circle[] circles, final double[] distanceStandardDeviations) {
-        this();
-        internalSetCirclesAndStandardDeviations(circles, distanceStandardDeviations);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param circles  circles defining positions and distances.
-     * @param listener listener to be notified of events such as when estimation starts,
-     *                 ends or its progress significantly changes.
-     * @throws IllegalArgumentException if circles is null or if length of circles array
-     *                                  is less than required (3 points).
-     */
-    protected RobustLateration2DSolver(final Circle[] circles, final RobustLaterationSolverListener<Point2D> listener) {
-        this(listener);
-        internalSetCircles(circles);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param circles                    circles defining positions and distances.
-     * @param distanceStandardDeviations standard deviations of provided measured distances.
-     * @param listener                   listener to be notified of events such as when estimation starts,
-     *                                   ends or its progress significantly changes.
-     * @throws IllegalArgumentException if circles is null, length of circles array is less
-     *                                  than required (3 points) or don't have the same length.
-     */
-    protected RobustLateration2DSolver(final Circle[] circles,
-                                       final double[] distanceStandardDeviations,
-                                       final RobustLaterationSolverListener<Point2D> listener) {
-        this(listener);
-        internalSetCirclesAndStandardDeviations(circles, distanceStandardDeviations);
     }
 
     /**
@@ -287,6 +196,17 @@ public abstract class RobustLateration2DSolver extends RobustLaterationSolver<Po
     }
 
     /**
+     * Creates a builder of a solver using the provided robust method.
+     * The same builder is used for all robust methods: settings which are not supported by the method are ignored.
+     *
+     * @param method robust method of the solver to be built.
+     * @return a new builder.
+     */
+    public static Builder builder(final RobustEstimatorMethod method) {
+        return new Builder(method);
+    }
+
+    /**
      * Creates a robust 2D lateration solver.
      *
      * @param method robust estimator method.
@@ -303,791 +223,12 @@ public abstract class RobustLateration2DSolver extends RobustLaterationSolver<Po
     }
 
     /**
-     * Creates a robust 2D lateration solver.
-     *
-     * @param listener listener to be notified of events such as when estimation
-     *                 starts, ends or its progress significantly changes.
-     * @param method   robust estimator method.
-     * @return a new robust 2D lateration solver.
-     */
-    public static RobustLateration2DSolver create(
-            final RobustLaterationSolverListener<Point2D> listener, final RobustEstimatorMethod method) {
-        return switch (method) {
-            case RANSAC -> new RANSACRobustLateration2DSolver(listener);
-            case LMEDS -> new LMedSRobustLateration2DSolver(listener);
-            case MSAC -> new MSACRobustLateration2DSolver(listener);
-            case PROSAC -> new PROSACRobustLateration2DSolver(listener);
-            default -> new PROMedSRobustLateration2DSolver(listener);
-        };
-    }
-
-    /**
-     * Creates a robust 2D lateration solver.
-     *
-     * @param positions known positions of static nodes.
-     * @param distances euclidean distances from static nodes to mobile node to be
-     *                  estimated.
-     * @param method    robust estimator method.
-     * @return a new robust 2D lateration solver.
-     * @throws IllegalArgumentException if either positions or distances are null,
-     *                                  don't have the same length or their length is smaller than required
-     *                                  (3 points).
-     */
-    public static RobustLateration2DSolver create(
-            final Point2D[] positions, final double[] distances, final RobustEstimatorMethod method) {
-        return switch (method) {
-            case RANSAC -> new RANSACRobustLateration2DSolver(positions, distances);
-            case LMEDS -> new LMedSRobustLateration2DSolver(positions, distances);
-            case MSAC -> new MSACRobustLateration2DSolver(positions, distances);
-            case PROSAC -> new PROSACRobustLateration2DSolver(positions, distances);
-            default -> new PROMedSRobustLateration2DSolver(positions, distances);
-        };
-    }
-
-    /**
-     * Creates a robust 2D lateration solver.
-     *
-     * @param positions                  known positions of static nodes.
-     * @param distances                  euclidean distances from static nodes to mobile node to be
-     *                                   estimated.
-     * @param distanceStandardDeviations if either positions or distances are null,
-     *                                   don't have the same length or their length
-     *                                   is smaller than required (3 points).
-     * @param method                     robust estimator method.
-     * @return a new robust 2D lateration solver.
-     * @throws IllegalArgumentException if either positions or distances are null,
-     *                                  don't have the same length or their length is smaller than required
-     *                                  (3 points).
-     */
-    public static RobustLateration2DSolver create(
-            final Point2D[] positions, final double[] distances, final double[] distanceStandardDeviations,
-            final RobustEstimatorMethod method) {
-        return switch (method) {
-            case RANSAC -> new RANSACRobustLateration2DSolver(positions, distances, distanceStandardDeviations);
-            case LMEDS -> new LMedSRobustLateration2DSolver(positions, distances, distanceStandardDeviations);
-            case MSAC -> new MSACRobustLateration2DSolver(positions, distances, distanceStandardDeviations);
-            case PROSAC -> new PROSACRobustLateration2DSolver(positions, distances, distanceStandardDeviations);
-            default -> new PROMedSRobustLateration2DSolver(positions, distances, distanceStandardDeviations);
-        };
-    }
-
-    /**
-     * Creates a robust 2D lateration solver.
-     *
-     * @param positions known positions of static nodes.
-     * @param distances euclidean distances from static nodes to mobile node to be
-     *                  estimated.
-     * @param listener  listener to be notified of events such as when estimation
-     *                  starts, ends or its progress significantly changes.
-     * @param method    robust estimator method.
-     * @return a new robust 2D lateration solver.
-     * @throws IllegalArgumentException if either positions or distances are null,
-     *                                  don't have the same length or their length is smaller than required (3 points).
-     */
-    public static RobustLateration2DSolver create(
-            final Point2D[] positions, final double[] distances, final RobustLaterationSolverListener<Point2D> listener,
-            final RobustEstimatorMethod method) {
-        return switch (method) {
-            case RANSAC -> new RANSACRobustLateration2DSolver(positions, distances, listener);
-            case LMEDS -> new LMedSRobustLateration2DSolver(positions, distances, listener);
-            case MSAC -> new MSACRobustLateration2DSolver(positions, distances, listener);
-            case PROSAC -> new PROSACRobustLateration2DSolver(positions, distances, listener);
-            default -> new PROMedSRobustLateration2DSolver(positions, distances, listener);
-        };
-    }
-
-    /**
-     * Creates a robust 2D lateration solver.
-     *
-     * @param positions                  known positions of static nodes.
-     * @param distances                  euclidean distances from static nodes to mobile node to be
-     *                                   estimated.
-     * @param distanceStandardDeviations standard deviations of provided measured
-     *                                   distances.
-     * @param listener                   listener to be notified of events such as when estimation
-     *                                   starts, ends or its progress significantly changes.
-     * @param method                     robust estimator method.
-     * @return a new robust 2D lateration solver.
-     * @throws IllegalArgumentException if either positions, distances or
-     *                                  standard deviations are null, don't have the same length or their length
-     *                                  is smaller than required (3 points).
-     */
-    public static RobustLateration2DSolver create(
-            final Point2D[] positions, final double[] distances, final double[] distanceStandardDeviations,
-            final RobustLaterationSolverListener<Point2D> listener, final RobustEstimatorMethod method) {
-        return switch (method) {
-            case RANSAC -> new RANSACRobustLateration2DSolver(positions, distances, distanceStandardDeviations,
-                    listener);
-            case LMEDS -> new LMedSRobustLateration2DSolver(positions, distances, distanceStandardDeviations, listener);
-            case MSAC -> new MSACRobustLateration2DSolver(positions, distances, distanceStandardDeviations, listener);
-            case PROSAC -> new PROSACRobustLateration2DSolver(positions, distances, distanceStandardDeviations,
-                    listener);
-            default -> new PROMedSRobustLateration2DSolver(positions, distances, distanceStandardDeviations, listener);
-        };
-    }
-
-    /**
-     * Creates a robust 2D lateration solver.
-     *
-     * @param circles circles defining positions and distances.
-     * @param method  robust estimator method.
-     * @return a new robust 2D lateration solver.
-     * @throws IllegalArgumentException if circles is null, length of circles array
-     *                                  is less than required (3 points) or don't have the same length.
-     */
-    public static RobustLateration2DSolver create(final Circle[] circles, final RobustEstimatorMethod method) {
-        return switch (method) {
-            case RANSAC -> new RANSACRobustLateration2DSolver(circles);
-            case LMEDS -> new LMedSRobustLateration2DSolver(circles);
-            case MSAC -> new MSACRobustLateration2DSolver(circles);
-            case PROSAC -> new PROSACRobustLateration2DSolver(circles);
-            default -> new PROMedSRobustLateration2DSolver(circles);
-        };
-    }
-
-    /**
-     * Creates a robust 2D lateration solver.
-     *
-     * @param circles                    circles defining positions and distances.
-     * @param distanceStandardDeviations standard deviations of provided measured
-     *                                   distances.
-     * @param method                     robust estimator method.
-     * @return a new robust 2D lateration solver.
-     * @throws IllegalArgumentException if circles is null, length of circles array
-     *                                  is less than required (3 points) or don't have the same length.
-     */
-    public static RobustLateration2DSolver create(
-            final Circle[] circles, final double[] distanceStandardDeviations, final RobustEstimatorMethod method) {
-        return switch (method) {
-            case RANSAC -> new RANSACRobustLateration2DSolver(circles, distanceStandardDeviations);
-            case LMEDS -> new LMedSRobustLateration2DSolver(circles, distanceStandardDeviations);
-            case MSAC -> new MSACRobustLateration2DSolver(circles, distanceStandardDeviations);
-            case PROSAC -> new PROSACRobustLateration2DSolver(circles, distanceStandardDeviations);
-            default -> new PROMedSRobustLateration2DSolver(circles, distanceStandardDeviations);
-        };
-    }
-
-    /**
-     * Creates a robust 2D lateration solver.
-     *
-     * @param circles  circles defining positions and distances.
-     * @param listener listener to be notified of events such as when estimation
-     *                 starts, ends or its progress significantly changes.
-     * @param method   robust estimator method.
-     * @return a new robust 2D lateration solver.
-     * @throws IllegalArgumentException if circles is null or if length of circles
-     *                                  array is less than required (3 points).
-     */
-    public static RobustLateration2DSolver create(
-            final Circle[] circles, final RobustLaterationSolverListener<Point2D> listener,
-            final RobustEstimatorMethod method) {
-        return switch (method) {
-            case RANSAC -> new RANSACRobustLateration2DSolver(circles, listener);
-            case LMEDS -> new LMedSRobustLateration2DSolver(circles, listener);
-            case MSAC -> new MSACRobustLateration2DSolver(circles, listener);
-            case PROSAC -> new PROSACRobustLateration2DSolver(circles, listener);
-            default -> new PROMedSRobustLateration2DSolver(circles, listener);
-        };
-    }
-
-    /**
-     * Creates a robust 2D lateration solver.
-     *
-     * @param circles                    circles defining positions and distances.
-     * @param distanceStandardDeviations standard deviations of provided measured
-     *                                   distances.
-     * @param listener                   listener to be notified of events such as when estimation
-     *                                   starts, ends or its progress significantly changes.
-     * @param method                     robust estimator method.
-     * @return a new robust 2D lateration solver.
-     * @throws IllegalArgumentException if circles is null, length of circles array
-     *                                  is less than required (3 points) or don't have the same length.
-     */
-    public static RobustLateration2DSolver create(
-            final Circle[] circles, final double[] distanceStandardDeviations,
-            final RobustLaterationSolverListener<Point2D> listener, final RobustEstimatorMethod method) {
-        return switch (method) {
-            case RANSAC -> new RANSACRobustLateration2DSolver(circles, distanceStandardDeviations, listener);
-            case LMEDS -> new LMedSRobustLateration2DSolver(circles, distanceStandardDeviations, listener);
-            case MSAC -> new MSACRobustLateration2DSolver(circles, distanceStandardDeviations, listener);
-            case PROSAC -> new PROSACRobustLateration2DSolver(circles, distanceStandardDeviations, listener);
-            default -> new PROMedSRobustLateration2DSolver(circles, distanceStandardDeviations, listener);
-        };
-    }
-
-    /**
-     * Creates a robust 2D lateration solver.
-     *
-     * @param qualityScores quality scores corresponding to each provided sample.
-     *                      The larger the score value the better the quality of
-     *                      the sample.
-     * @param method        robust estimator method.
-     * @return a new robust 2D lateration solver.
-     * @throws IllegalArgumentException if quality scores is null, length of
-     *                                  quality scores is less than required minimum (3 samples).
-     */
-    public static RobustLateration2DSolver create(final double[] qualityScores, final RobustEstimatorMethod method) {
-        return switch (method) {
-            case RANSAC -> new RANSACRobustLateration2DSolver();
-            case LMEDS -> new LMedSRobustLateration2DSolver();
-            case MSAC -> new MSACRobustLateration2DSolver();
-            case PROSAC -> new PROSACRobustLateration2DSolver(qualityScores);
-            default -> new PROMedSRobustLateration2DSolver(qualityScores);
-        };
-    }
-
-    /**
-     * Creates a robust 2D lateration solver.
-     *
-     * @param qualityScores quality scores corresponding to each provided sample.
-     *                      The larger the score value the better the quality of
-     *                      the sample.
-     * @param listener      listener to be notified of events such as when estimation
-     *                      starts, ends or its progress significantly changes.
-     * @param method        robust estimator method.
-     * @return a new robust 2D lateration solver.
-     * @throws IllegalArgumentException if quality scores is null, length of
-     *                                  quality scores is less than required minimum (3 samples).
-     */
-    public static RobustLateration2DSolver create(
-            final double[] qualityScores, final RobustLaterationSolverListener<Point2D> listener,
-            final RobustEstimatorMethod method) {
-        return switch (method) {
-            case RANSAC -> new RANSACRobustLateration2DSolver(listener);
-            case LMEDS -> new LMedSRobustLateration2DSolver(listener);
-            case MSAC -> new MSACRobustLateration2DSolver(listener);
-            case PROSAC -> new PROSACRobustLateration2DSolver(qualityScores, listener);
-            default -> new PROMedSRobustLateration2DSolver(qualityScores, listener);
-        };
-    }
-
-    /**
-     * Creates a robust 2D lateration solver.
-     *
-     * @param qualityScores quality scores corresponding to each provided sample.
-     *                      The larger the score value the better the quality of
-     *                      the sample.
-     * @param positions     known positions of static nodes.
-     * @param distances     euclidean distances from static nodes to mobile node to be
-     *                      estimated.
-     * @param method        robust estimator method.
-     * @return a new robust 2D lateration solver.
-     * @throws IllegalArgumentException if either positions, distances or quality
-     *                                  scores are null, don't have the same length or their length is smaller than
-     *                                  required (3 points).
-     */
-    public static RobustLateration2DSolver create(
-            final double[] qualityScores, final Point2D[] positions, final double[] distances,
-            final RobustEstimatorMethod method) {
-        return switch (method) {
-            case RANSAC -> new RANSACRobustLateration2DSolver(positions, distances);
-            case LMEDS -> new LMedSRobustLateration2DSolver(positions, distances);
-            case MSAC -> new MSACRobustLateration2DSolver(positions, distances);
-            case PROSAC -> new PROSACRobustLateration2DSolver(qualityScores, positions, distances);
-            default -> new PROMedSRobustLateration2DSolver(qualityScores, positions, distances);
-        };
-    }
-
-    /**
-     * Creates a robust 2D lateration solver.
-     *
-     * @param qualityScores              quality scores corresponding to each provided sample.
-     *                                   The larger the score value the better the quality of
-     *                                   the sample.
-     * @param positions                  known positions of static nodes.
-     * @param distances                  euclidean distances from static nodes to mobile node to be
-     *                                   estimated.
-     * @param distanceStandardDeviations standard deviations of provided measured
-     *                                   distances.
-     * @param method                     robust estimator method.
-     * @return a new robust 2D lateration solver.
-     * @throws IllegalArgumentException if either positions, distances, quality
-     *                                  scores or standard deviations are null, don't have the same length or the
-     *                                  length is smaller than required (3 points).
-     */
-    public static RobustLateration2DSolver create(
-            final double[] qualityScores, final Point2D[] positions, final double[] distances,
-            final double[] distanceStandardDeviations, final RobustEstimatorMethod method) {
-        return switch (method) {
-            case RANSAC -> new RANSACRobustLateration2DSolver(positions, distances, distanceStandardDeviations);
-            case LMEDS -> new LMedSRobustLateration2DSolver(positions, distances, distanceStandardDeviations);
-            case MSAC -> new MSACRobustLateration2DSolver(positions, distances, distanceStandardDeviations);
-            case PROSAC -> new PROSACRobustLateration2DSolver(qualityScores, positions, distances,
-                    distanceStandardDeviations);
-            default -> new PROMedSRobustLateration2DSolver(qualityScores, positions, distances,
-                    distanceStandardDeviations);
-        };
-    }
-
-    /**
-     * Creates a robust 2D lateration solver.
-     *
-     * @param qualityScores              quality scores corresponding to each provided sample.
-     *                                   The larger the score value the better the quality of
-     *                                   the sample.
-     * @param positions                  known positions of static nodes.
-     * @param distances                  euclidean distances from static nodes to mobile node.
-     * @param distanceStandardDeviations standard deviations of provided measured
-     *                                   distances.
-     * @param listener                   listener to be notified of events such as when estimation
-     *                                   starts, ends or its progress significantly changes.
-     * @param method                     robust estimator method.
-     * @return a new robust 2D lateration solver.
-     * @throws IllegalArgumentException if either positions, distances or standard
-     *                                  deviations are null, don't have the same length or their length is smaller
-     *                                  than required (3 points).
-     */
-    public static RobustLateration2DSolver create(
-            final double[] qualityScores, final Point2D[] positions, final double[] distances,
-            final double[] distanceStandardDeviations, final RobustLaterationSolverListener<Point2D> listener,
-            final RobustEstimatorMethod method) {
-        return switch (method) {
-            case RANSAC -> new RANSACRobustLateration2DSolver(positions, distances, distanceStandardDeviations,
-                    listener);
-            case LMEDS -> new LMedSRobustLateration2DSolver(positions, distances, distanceStandardDeviations, listener);
-            case MSAC -> new MSACRobustLateration2DSolver(positions, distances, distanceStandardDeviations, listener);
-            case PROSAC -> new PROSACRobustLateration2DSolver(qualityScores, positions, distances,
-                    distanceStandardDeviations, listener);
-            default -> new PROMedSRobustLateration2DSolver(qualityScores, positions, distances,
-                    distanceStandardDeviations, listener);
-        };
-    }
-
-    /**
-     * Creates a robust 2D lateration solver.
-     *
-     * @param qualityScores quality scores corresponding to each provided sample.
-     *                      The larger the score value the better the quality of
-     *                      the sample.
-     * @param positions     known positions of static nodes.
-     * @param distances     euclidean distances from static nodes to mobile node.
-     * @param listener      listener to be notified of events such as when estimation
-     *                      starts, ends or its progress significantly changes.
-     * @param method        robust estimator method.
-     * @return a new robust 2D lateration solver.
-     * @throws IllegalArgumentException if either positions, distances, quality
-     *                                  scores or standard deviations are null, don't have the same length or their
-     *                                  length is smaller than required (3 points).
-     */
-    public static RobustLateration2DSolver create(
-            final double[] qualityScores, final Point2D[] positions, final double[] distances,
-            final RobustLaterationSolverListener<Point2D> listener, final RobustEstimatorMethod method) {
-        return switch (method) {
-            case RANSAC -> new RANSACRobustLateration2DSolver(positions, distances, listener);
-            case LMEDS -> new LMedSRobustLateration2DSolver(positions, distances, listener);
-            case MSAC -> new MSACRobustLateration2DSolver(positions, distances, listener);
-            case PROSAC -> new PROSACRobustLateration2DSolver(qualityScores, positions, distances, listener);
-            default -> new PROMedSRobustLateration2DSolver(qualityScores, positions, distances, listener);
-        };
-    }
-
-    /**
-     * Creates a robust 2D lateration solver.
-     *
-     * @param qualityScores quality scores corresponding to each provided sample.
-     *                      The larger the score value the better the quality of
-     *                      the sample.
-     * @param circles       circles defining positions and distances.
-     * @param method        robust estimator method.
-     * @return a new robust 2D lateration solver.
-     * @throws IllegalArgumentException if either circles or quality scores are
-     *                                  null don't have the same length or their length is less than required
-     *                                  (3 points).
-     */
-    public static RobustLateration2DSolver create(
-            final double[] qualityScores, final Circle[] circles, final RobustEstimatorMethod method) {
-        return switch (method) {
-            case RANSAC -> new RANSACRobustLateration2DSolver(circles);
-            case LMEDS -> new LMedSRobustLateration2DSolver(circles);
-            case MSAC -> new MSACRobustLateration2DSolver(circles);
-            case PROSAC -> new PROSACRobustLateration2DSolver(qualityScores, circles);
-            default -> new PROMedSRobustLateration2DSolver(qualityScores, circles);
-        };
-    }
-
-    /**
-     * Creates a robust 2D lateration solver.
-     *
-     * @param qualityScores              quality scores corresponding to each provided sample.
-     *                                   The larger the score value the better the quality of
-     *                                   the sample.
-     * @param circles                    circles defining positions and distances.
-     * @param distanceStandardDeviations standard deviations of provided measured
-     *                                   distances.
-     * @param method                     robust estimator method.
-     * @return a new robust 2D lateration solver.
-     * @throws IllegalArgumentException if either circles, quality scores or
-     *                                  standard deviations are null, don't have the same length or their length
-     *                                  is less than required (3 points).
-     */
-    public static RobustLateration2DSolver create(
-            final double[] qualityScores, final Circle[] circles, final double[] distanceStandardDeviations,
-            final RobustEstimatorMethod method) {
-        return switch (method) {
-            case RANSAC -> new RANSACRobustLateration2DSolver(circles, distanceStandardDeviations);
-            case LMEDS -> new LMedSRobustLateration2DSolver(circles, distanceStandardDeviations);
-            case MSAC -> new MSACRobustLateration2DSolver(circles, distanceStandardDeviations);
-            case PROSAC -> new PROSACRobustLateration2DSolver(qualityScores, circles, distanceStandardDeviations);
-            default -> new PROMedSRobustLateration2DSolver(qualityScores, circles, distanceStandardDeviations);
-        };
-    }
-
-    /**
-     * Creates a robust 2D lateration solver.
-     *
-     * @param qualityScores              quality scores corresponding to each provided sample.
-     *                                   The larger the score value the better the quality of
-     *                                   the sample.
-     * @param circles                    circles defining positions and distances.
-     * @param distanceStandardDeviations standard deviations of provided measured
-     *                                   distances.
-     * @param listener                   listener to be notified of events such as when estimation
-     *                                   starts, ends or its progress significantly changes.
-     * @param method                     robust estimator method.
-     * @return a new robust 2D lateration solver.
-     * @throws IllegalArgumentException if either circles, quality scores or
-     *                                  standard deviations are null, don't have the same length or their length
-     *                                  is less than required (3 points).
-     */
-    public static RobustLateration2DSolver create(
-            final double[] qualityScores, final Circle[] circles, final double[] distanceStandardDeviations,
-            final RobustLaterationSolverListener<Point2D> listener, final RobustEstimatorMethod method) {
-        return switch (method) {
-            case RANSAC -> new RANSACRobustLateration2DSolver(circles, distanceStandardDeviations, listener);
-            case LMEDS -> new LMedSRobustLateration2DSolver(circles, distanceStandardDeviations, listener);
-            case MSAC -> new MSACRobustLateration2DSolver(circles, distanceStandardDeviations, listener);
-            case PROSAC -> new PROSACRobustLateration2DSolver(qualityScores, circles, distanceStandardDeviations,
-                    listener);
-            default -> new PROMedSRobustLateration2DSolver(qualityScores, circles, distanceStandardDeviations,
-                    listener);
-        };
-    }
-
-    /**
      * Creates a robust 2D lateration solver using default robust method.
      *
      * @return a new robust 2D lateration solver.
      */
     public static RobustLateration2DSolver create() {
         return create(DEFAULT_ROBUST_METHOD);
-    }
-
-    /**
-     * Creates a robust 2D lateration solver using default robust method.
-     *
-     * @param listener listener to be notified of events such as when estimation
-     *                 starts, ends or its progress significantly changes.
-     * @return a new robust 2D lateration solver.
-     */
-    public static RobustLateration2DSolver create(final RobustLaterationSolverListener<Point2D> listener) {
-        return create(listener, DEFAULT_ROBUST_METHOD);
-    }
-
-    /**
-     * Creates a robust 2D lateration solver using default robust method.
-     *
-     * @param positions known positions of static nodes.
-     * @param distances euclidean distances from static nodes to mobile node to be
-     *                  estimated.
-     * @return a new robust 2D lateration solver.
-     * @throws IllegalArgumentException if either positions or distances are null,
-     *                                  don't have the same length or their length is smaller than required
-     *                                  (3 points).
-     */
-    public static RobustLateration2DSolver create(final Point2D[] positions, final double[] distances) {
-        return create(positions, distances, DEFAULT_ROBUST_METHOD);
-    }
-
-    /**
-     * Creates a robust 2D lateration solver using default robust method.
-     *
-     * @param positions                  known positions of static nodes.
-     * @param distances                  euclidean distances from static nodes to mobile node to be
-     *                                   estimated.
-     * @param distanceStandardDeviations if either positions or distances are null,
-     *                                   don't have the same length or their length
-     *                                   is smaller than required (3 points).
-     * @return a new robust 2D lateration solver.
-     * @throws IllegalArgumentException if either positions or distances are null,
-     *                                  don't have the same length or their length is smaller than required
-     *                                  (3 points).
-     */
-    public static RobustLateration2DSolver create(
-            final Point2D[] positions, final double[] distances, final double[] distanceStandardDeviations) {
-        return create(positions, distances, distanceStandardDeviations, DEFAULT_ROBUST_METHOD);
-    }
-
-    /**
-     * Creates a robust 2D lateration solver using default robust method.
-     *
-     * @param positions known positions of static nodes.
-     * @param distances euclidean distances from static nodes to mobile node to be
-     *                  estimated.
-     * @param listener  listener to be notified of events such as when estimation
-     *                  starts, ends or its progress significantly changes.
-     * @return a new robust 2D lateration solver.
-     * @throws IllegalArgumentException if either positions or distances are null,
-     *                                  don't have the same length or their length is smaller than required
-     *                                  (3 points).
-     */
-    public static RobustLateration2DSolver create(
-            final Point2D[] positions, final double[] distances,
-            final RobustLaterationSolverListener<Point2D> listener) {
-        return create(positions, distances, listener, DEFAULT_ROBUST_METHOD);
-    }
-
-    /**
-     * Creates a robust 2D lateration solver using default robust method.
-     *
-     * @param positions                  known positions of static nodes.
-     * @param distances                  euclidean distances from static nodes to mobile node to be
-     *                                   estimated.
-     * @param distanceStandardDeviations standard deviations of provided measured
-     *                                   distances.
-     * @param listener                   listener to be notified of events such as when estimation
-     *                                   starts, ends or its progress significantly changes.
-     * @return a new robust 2D lateration solver.
-     * @throws IllegalArgumentException if either positions, distances or
-     *                                  standard deviations are null, don't have the same length or their length
-     *                                  is smaller than required (3 points).
-     */
-    public static RobustLateration2DSolver create(
-            final Point2D[] positions, final double[] distances, final double[] distanceStandardDeviations,
-            final RobustLaterationSolverListener<Point2D> listener) {
-        return create(positions, distances, distanceStandardDeviations, listener, DEFAULT_ROBUST_METHOD);
-    }
-
-    /**
-     * Creates a robust 2D lateration solver using default robust method.
-     *
-     * @param circles circles defining positions and distances.
-     * @return a new robust 2D lateration solver.
-     * @throws IllegalArgumentException if circles is null, length of circles array
-     *                                  is less than required (3 points) or don't have the same length.
-     */
-    public static RobustLateration2DSolver create(final Circle[] circles) {
-        return create(circles, DEFAULT_ROBUST_METHOD);
-    }
-
-    /**
-     * Creates a robust 2D lateration solver using default robust method.
-     *
-     * @param circles                    circles defining positions and distances.
-     * @param distanceStandardDeviations standard deviations of provided measured
-     *                                   distances.
-     * @return a new robust 2D lateration solver.
-     * @throws IllegalArgumentException if circles is null, length of circles array
-     *                                  is less than required (3 points) or don't have the same length.
-     */
-    public static RobustLateration2DSolver create(
-            final Circle[] circles, final double[] distanceStandardDeviations) {
-        return create(circles, distanceStandardDeviations, DEFAULT_ROBUST_METHOD);
-    }
-
-    /**
-     * Creates a robust 2D lateration solver using default robust method.
-     *
-     * @param circles  circles defining positions and distances.
-     * @param listener listener to be notified of events such as when estimation
-     *                 starts, ends or its progress significantly changes.
-     * @return a new robust 2D lateration solver.
-     * @throws IllegalArgumentException if circles is null or if length of circles
-     *                                  array is less than required (3 points).
-     */
-    public static RobustLateration2DSolver create(
-            final Circle[] circles, final RobustLaterationSolverListener<Point2D> listener) {
-        return create(circles, listener, DEFAULT_ROBUST_METHOD);
-    }
-
-    /**
-     * Creates a robust 2D lateration solver using default robust method.
-     *
-     * @param circles                    circles defining positions and distances.
-     * @param distanceStandardDeviations standard deviations of provided measured
-     *                                   distances.
-     * @param listener                   listener to be notified of events such as when estimation
-     *                                   starts, ends or its progress significantly changes.
-     * @return a new robust 2D lateration solver.
-     * @throws IllegalArgumentException if circles is null, length of circles array
-     *                                  is less than required (3 points) or don't have the same length.
-     */
-    public static RobustLateration2DSolver create(
-            final Circle[] circles, final double[] distanceStandardDeviations,
-            final RobustLaterationSolverListener<Point2D> listener) {
-        return create(circles, distanceStandardDeviations, listener, DEFAULT_ROBUST_METHOD);
-    }
-
-    /**
-     * Creates a robust 2D lateration solver using default robust method.
-     *
-     * @param qualityScores quality scores corresponding to each provided sample.
-     *                      The larger the score value the better the quality of
-     *                      the sample.
-     * @return a new robust 2D lateration solver.
-     * @throws IllegalArgumentException if quality scores is null, length of
-     *                                  quality scores is less than required (3 samples).
-     */
-    public static RobustLateration2DSolver create(final double[] qualityScores) {
-        return create(qualityScores, DEFAULT_ROBUST_METHOD);
-    }
-
-    /**
-     * Creates a robust 2D lateration solver using default robust method.
-     *
-     * @param qualityScores quality scores corresponding to each provided sample.
-     *                      The larger the score value the better the quality of
-     *                      the sample.
-     * @param listener      listener to be notified of events such as when estimation
-     *                      starts, ends or its progress significantly changes.
-     * @return a new robust 2D lateration solver.
-     * @throws IllegalArgumentException if quality scores is null, length of
-     *                                  quality scores is less than required minimum (3 samples).
-     */
-    public static RobustLateration2DSolver create(
-            final double[] qualityScores, final RobustLaterationSolverListener<Point2D> listener) {
-        return create(qualityScores, listener, DEFAULT_ROBUST_METHOD);
-    }
-
-    /**
-     * Creates a robust 2D lateration solver using default robust method.
-     *
-     * @param qualityScores quality scores corresponding to each provided sample.
-     *                      The larger the score value the better the quality of
-     *                      the sample.
-     * @param positions     known positions of static nodes.
-     * @param distances     euclidean distances from static nodes to mobile node to be
-     *                      estimated.
-     * @return a new robust 2D lateration solver.
-     * @throws IllegalArgumentException if either positions, distances or quality
-     *                                  scores are null, don't have the same length or their length is smaller
-     *                                  than required (3 points).
-     */
-    public static RobustLateration2DSolver create(
-            final double[] qualityScores, final Point2D[] positions, final double[] distances) {
-        return create(qualityScores, positions, distances, DEFAULT_ROBUST_METHOD);
-    }
-
-    /**
-     * Creates a robust 2D lateration solver using default robust method.
-     *
-     * @param qualityScores              quality scores corresponding to each provided sample.
-     *                                   The larger the score value the better the quality of
-     *                                   the sample.
-     * @param positions                  known positions of static nodes.
-     * @param distances                  euclidean distance from static nodes to mobile node to be
-     *                                   estimated.
-     * @param distanceStandardDeviations standard deviations of provided measured
-     *                                   distances.
-     * @return a new robust 2D lateration solver.
-     * @throws IllegalArgumentException if either positions, distances, quality
-     *                                  scores or standard deviations are null, don't have the same length or their
-     *                                  length is smaller than required (3 points).
-     */
-    public static RobustLateration2DSolver create(
-            final double[] qualityScores, final Point2D[] positions, final double[] distances,
-            final double[] distanceStandardDeviations) {
-        return create(qualityScores, positions, distances, distanceStandardDeviations, DEFAULT_ROBUST_METHOD);
-    }
-
-    /**
-     * Creates a robust 2D lateration solver using default robust method.
-     *
-     * @param qualityScores              quality scores corresponding to each provided sample.
-     *                                   The larger the score value the better the quality of
-     *                                   the sample.
-     * @param positions                  known positions of static nodes.
-     * @param distances                  euclidean distances from static nodes to mobile node.
-     * @param distanceStandardDeviations standard deviations of provided measured
-     *                                   distances.
-     * @param listener                   listener to be notified of events such as when estimation
-     *                                   starts, ends or its progress significantly changes.
-     * @return a new robust 3D lateration solver.
-     * @throws IllegalArgumentException if either positions, distances or standard
-     *                                  deviations are null, don't have the same length or their length is smaller
-     *                                  than required (3 points).
-     */
-    public static RobustLateration2DSolver create(
-            final double[] qualityScores, final Point2D[] positions, final double[] distances,
-            final double[] distanceStandardDeviations, final RobustLaterationSolverListener<Point2D> listener) {
-        return create(qualityScores, positions, distances, distanceStandardDeviations, listener, DEFAULT_ROBUST_METHOD);
-    }
-
-    /**
-     * Creates a robust 2D lateration solver using default robust method.
-     *
-     * @param qualityScores quality scores corresponding to each provided sample.
-     *                      The larger the score value the better the quality of
-     *                      the sample.
-     * @param positions     known positions of static nodes.
-     * @param distances     euclidean distances from static nodes to mobile node.
-     * @param listener      listener to be notified of events such as when estimation
-     *                      starts, ends or its progress significantly changes.
-     * @return a new robust 2D lateration solver.
-     * @throws IllegalArgumentException if either positions, distances, quality
-     *                                  scores or standard deviations are null, don't have the same length or their
-     *                                  length is smaller than required (3 points).
-     */
-    public static RobustLateration2DSolver create(
-            final double[] qualityScores, final Point2D[] positions, final double[] distances,
-            final RobustLaterationSolverListener<Point2D> listener) {
-        return create(qualityScores, positions, distances, listener, DEFAULT_ROBUST_METHOD);
-    }
-
-    /**
-     * Creates a robust 2D lateration solver using default robust method.
-     *
-     * @param qualityScores quality scores corresponding to each provided sample.
-     *                      The larger the score value the better the quality of
-     *                      the sample.
-     * @param circles       circles defining positions and distances.
-     * @return a new robust 2D lateration solver.
-     * @throws IllegalArgumentException if either circles or quality scores are
-     *                                  null, don't have the same length or their length is less than required
-     *                                  (3 points).
-     */
-    public static RobustLateration2DSolver create(final double[] qualityScores, final Circle[] circles) {
-        return create(qualityScores, circles, DEFAULT_ROBUST_METHOD);
-    }
-
-    /**
-     * Creates a robust 2D lateration solver using default robust method.
-     *
-     * @param qualityScores              quality scores corresponding to each provided sample.
-     *                                   The larger the score value the better the quality of
-     *                                   the sample.
-     * @param circles                    circles defining positions and distances.
-     * @param distanceStandardDeviations standard deviations of provided measured
-     *                                   distances.
-     * @return a new robust 2D lateration solver.
-     * @throws IllegalArgumentException if either circles, quality scores or
-     *                                  standard deviations are null, don't have the same length or their length
-     *                                  is less than required (3 points).
-     */
-    public static RobustLateration2DSolver create(
-            final double[] qualityScores, final Circle[] circles, final double[] distanceStandardDeviations) {
-        return create(qualityScores, circles, distanceStandardDeviations, DEFAULT_ROBUST_METHOD);
-    }
-
-    /**
-     * Creates a robust 2D lateration solver using default robust method.
-     *
-     * @param qualityScores              quality scores corresponding to each provided sample.
-     *                                   The larger the score value the better the quality of
-     *                                   the sample.
-     * @param circles                    circles defining positions and distances.
-     * @param distanceStandardDeviations standard deviations of provided measured
-     *                                   distances.
-     * @param listener                   listener to be notified of events such as when estimation
-     *                                   starts, ends or its progress significantly changes.
-     * @return a new robust 2D lateration solver.
-     * @throws IllegalArgumentException if either circles, quality scores or
-     *                                  standard deviations are null, don't have the same length or their length
-     *                                  is less than required (3 points).
-     */
-    public static RobustLateration2DSolver create(
-            final double[] qualityScores, final Circle[] circles, final double[] distanceStandardDeviations,
-            final RobustLaterationSolverListener<Point2D> listener) {
-        return create(qualityScores, circles, distanceStandardDeviations, listener, DEFAULT_ROBUST_METHOD);
     }
 
     /**
@@ -1166,6 +307,60 @@ public abstract class RobustLateration2DSolver extends RobustLaterationSolver<Po
         inhomogeneousLinearSolver = new InhomogeneousLinearLeastSquaresLateration2DSolver();
         homogeneousLinearSolver = new HomogeneousLinearLeastSquaresLateration2DSolver();
         nonLinearSolver = new NonLinearLeastSquaresLateration2DSolver();
+    }
+
+    /**
+     * Builder of {@link RobustLateration2DSolver}.
+     */
+    public static final class Builder extends
+            RobustLaterationSolver.Builder<Point2D, RobustLateration2DSolver, Builder> {
+
+        /**
+         * Robust method of the solvers to be built.
+         */
+        private final RobustEstimatorMethod method;
+
+        /**
+         * Constructor.
+         *
+         * @param method robust method of the solvers to be built.
+         */
+        private Builder(final RobustEstimatorMethod method) {
+            this.method = method;
+        }
+
+        /**
+         * Sets circles defining positions and Euclidean distances.
+         * The last call setting circles or positions and distances wins.
+         *
+         * @param circles circles defining positions and distances.
+         * @return this builder.
+         */
+        public Builder circles(final Circle[] circles) {
+            return samples(
+                    solver -> solver.setCircles(circles),
+                    deviations -> solver -> solver.setCirclesAndStandardDeviations(circles, deviations));
+        }
+
+        /**
+         * Gets this builder.
+         *
+         * @return this builder.
+         */
+        @Override
+        Builder self() {
+            return this;
+        }
+
+        /**
+         * Creates a solver with default settings.
+         *
+         * @return a new solver.
+         */
+        @Override
+        RobustLateration2DSolver create() {
+            return RobustLateration2DSolver.create(method);
+        }
     }
 
     /**

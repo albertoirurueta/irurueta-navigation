@@ -28,6 +28,10 @@ solvers) and `utils`.
   Test methods are package-private. Checkstyle enforces the pattern and the visibility on annotated test methods only
   (`@Test`, `@ParameterizedTest`, `@RepeatedTest`, `@TestFactory` and `@TestTemplate`), with `TestMethodName` and
   `TestMethodVisibility` in `checkstyle-test.xml`; `setUp`, helpers and callbacks keep plain `camelCase` names.
+- **Give new optional inputs to the builder and the setters, not to new constructors** or `create(...)` overloads, in the
+  classes that have a `Builder`. Builder methods only store values, and `build()` creates the instance with the
+  no-argument constructor (or `create(method)`) and calls the setters in a fixed order, so validation stays in the
+  setters and the call order does not matter. Not enforced by Checkstyle.
 
 Checkstyle runs at `mvn verify`, on main sources with `checkstyle.xml` and on test sources with `checkstyle-test.xml`,
 and fails the build on violations. `-Dquality.skip=true` skips both, together with PMD, CPD and SpotBugs.

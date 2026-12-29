@@ -68,6 +68,7 @@ class ECIFrameTest {
             throws WrongSizeException, InvalidRotationMatrixException,
             InvalidSourceAndDestinationFrameTypeException {
 
+
         var frame = new ECIFrame();
 
         // check
@@ -89,398 +90,27 @@ class ECIFrameTest {
 
         assertNotNull(frame.getCoordinateTransformation());
 
-        var c = frame.getCoordinateTransformation();
+        final var c = frame.getCoordinateTransformation();
         assertEquals(FrameType.BODY_FRAME, c.getSourceType());
         assertEquals(FrameType.EARTH_CENTERED_INERTIAL_FRAME, c.getDestinationType());
         assertEquals(Matrix.identity(3, 3), c.getMatrix());
 
-        // test constructor with coordinate transformation matrix
         final var randomizer = new UniformRandomizer();
         final var roll = Math.toRadians(randomizer.nextDouble(MIN_ANGLE_DEGREES, MAX_ANGLE_DEGREES));
         final var pitch = Math.toRadians(randomizer.nextDouble(MIN_ANGLE_DEGREES, MAX_ANGLE_DEGREES));
         final var yaw = Math.toRadians(randomizer.nextDouble(MIN_ANGLE_DEGREES, MAX_ANGLE_DEGREES));
         final var q = new Quaternion(roll, pitch, yaw);
-
         final var m = q.asInhomogeneousMatrix();
         final var c1 = new CoordinateTransformation(m, FrameType.BODY_FRAME, FrameType.EARTH_CENTERED_INERTIAL_FRAME);
 
-        frame = new ECIFrame(c1);
-
-        // check
-        assertEquals(0.0, frame.getX(), 0.0);
-        assertEquals(0.0, frame.getY(), 0.0);
-        assertEquals(0.0, frame.getZ(), 0.0);
-
-        assertEquals(0.0, frame.getVx(), 0.0);
-        assertEquals(0.0, frame.getVy(), 0.0);
-        assertEquals(0.0, frame.getVz(), 0.0);
-
-        assertEquals(0.0, frame.getPositionX().getValue().doubleValue(), 0.0);
-        assertEquals(0.0, frame.getPositionY().getValue().doubleValue(), 0.0);
-        assertEquals(0.0, frame.getPositionZ().getValue().doubleValue(), 0.0);
-
-        assertEquals(0.0, frame.getSpeedX().getValue().doubleValue(), 0.0);
-        assertEquals(0.0, frame.getSpeedY().getValue().doubleValue(), 0.0);
-        assertEquals(0.0, frame.getSpeedZ().getValue().doubleValue(), 0.0);
-
-        var c2 = frame.getCoordinateTransformation();
-        assertEquals(c1, c2);
-
-        // Force InvalidSourceAndDestinationFrameTypeException
-        assertThrows(InvalidSourceAndDestinationFrameTypeException.class, () -> new ECIFrame(
-                new CoordinateTransformation(FrameType.BODY_FRAME, FrameType.BODY_FRAME)));
-
-        // test constructor with cartesian position coordinates
         final var x = randomizer.nextDouble(MIN_POSITION_VALUE, MAX_POSITION_VALUE);
         final var y = randomizer.nextDouble(MIN_POSITION_VALUE, MAX_POSITION_VALUE);
         final var z = randomizer.nextDouble(MIN_POSITION_VALUE, MAX_POSITION_VALUE);
-
-        frame = new ECIFrame(x, y, z);
-
-        // check
-        assertEquals(x, frame.getX(), 0.0);
-        assertEquals(y, frame.getY(), 0.0);
-        assertEquals(z, frame.getZ(), 0.0);
-
-        assertEquals(0.0, frame.getVx(), 0.0);
-        assertEquals(0.0, frame.getVy(), 0.0);
-        assertEquals(0.0, frame.getVz(), 0.0);
-
-        assertEquals(x, frame.getPositionX().getValue().doubleValue(), 0.0);
-        assertEquals(y, frame.getPositionY().getValue().doubleValue(), 0.0);
-        assertEquals(z, frame.getPositionZ().getValue().doubleValue(), 0.0);
-
-        assertEquals(0.0, frame.getSpeedX().getValue().doubleValue(), 0.0);
-        assertEquals(0.0, frame.getSpeedY().getValue().doubleValue(), 0.0);
-        assertEquals(0.0, frame.getSpeedZ().getValue().doubleValue(), 0.0);
-
-        assertNotNull(frame.getCoordinateTransformation());
-
-        c = frame.getCoordinateTransformation();
-        assertEquals(FrameType.BODY_FRAME, c.getSourceType());
-        assertEquals(FrameType.EARTH_CENTERED_INERTIAL_FRAME, c.getDestinationType());
-        assertEquals(Matrix.identity(3, 3), c.getMatrix());
-
-
-        // test constructor with position
-        final var position = new InhomogeneousPoint3D(x, y, z);
-
-        frame = new ECIFrame(position);
-
-        // check
-        assertEquals(x, frame.getX(), 0.0);
-        assertEquals(y, frame.getY(), 0.0);
-        assertEquals(z, frame.getZ(), 0.0);
-
-        assertEquals(0.0, frame.getVx(), 0.0);
-        assertEquals(0.0, frame.getVy(), 0.0);
-        assertEquals(0.0, frame.getVz(), 0.0);
-
-        assertEquals(x, frame.getPositionX().getValue().doubleValue(), 0.0);
-        assertEquals(y, frame.getPositionY().getValue().doubleValue(), 0.0);
-        assertEquals(z, frame.getPositionZ().getValue().doubleValue(), 0.0);
-
-        assertEquals(0.0, frame.getSpeedX().getValue().doubleValue(), 0.0);
-        assertEquals(0.0, frame.getSpeedY().getValue().doubleValue(), 0.0);
-        assertEquals(0.0, frame.getSpeedZ().getValue().doubleValue(), 0.0);
-
-        assertNotNull(frame.getCoordinateTransformation());
-
-        c = frame.getCoordinateTransformation();
-        assertEquals(FrameType.BODY_FRAME, c.getSourceType());
-        assertEquals(FrameType.EARTH_CENTERED_INERTIAL_FRAME, c.getDestinationType());
-        assertEquals(Matrix.identity(3, 3), c.getMatrix());
-
-        // test constructor with position coordinates
-        final var positionX = new Distance(x, DistanceUnit.METER);
-        final var positionY = new Distance(y, DistanceUnit.METER);
-        final var positionZ = new Distance(z, DistanceUnit.METER);
-
-        frame = new ECIFrame(positionX, positionY, positionZ);
-
-        // check
-        assertEquals(x, frame.getX(), 0.0);
-        assertEquals(y, frame.getY(), 0.0);
-        assertEquals(z, frame.getZ(), 0.0);
-
-        assertEquals(0.0, frame.getVx(), 0.0);
-        assertEquals(0.0, frame.getVx(), 0.0);
-        assertEquals(0.0, frame.getVz(), 0.0);
-
-        assertEquals(x, frame.getPositionX().getValue().doubleValue(), 0.0);
-        assertEquals(y, frame.getPositionY().getValue().doubleValue(), 0.0);
-        assertEquals(z, frame.getPositionZ().getValue().doubleValue(), 0.0);
-
-        assertEquals(0.0, frame.getSpeedX().getValue().doubleValue(), 0.0);
-        assertEquals(0.0, frame.getSpeedY().getValue().doubleValue(), 0.0);
-        assertEquals(0.0, frame.getSpeedZ().getValue().doubleValue(), 0.0);
-
-        assertNotNull(frame.getCoordinateTransformation());
-
-        c = frame.getCoordinateTransformation();
-        assertEquals(FrameType.BODY_FRAME, c.getSourceType());
-        assertEquals(FrameType.EARTH_CENTERED_INERTIAL_FRAME, c.getDestinationType());
-        assertEquals(Matrix.identity(3, 3), c.getMatrix());
-
-
-        // test constructor with cartesian position and velocity coordinates
         final var vx = randomizer.nextDouble(MIN_VELOCITY_VALUE, MAX_VELOCITY_VALUE);
         final var vy = randomizer.nextDouble(MIN_VELOCITY_VALUE, MAX_VELOCITY_VALUE);
         final var vz = randomizer.nextDouble(MIN_VELOCITY_VALUE, MAX_VELOCITY_VALUE);
 
-        frame = new ECIFrame(x, y, z, vx, vy, vz);
-
-        // check
-        assertEquals(x, frame.getX(), 0.0);
-        assertEquals(y, frame.getY(), 0.0);
-        assertEquals(z, frame.getZ(), 0.0);
-
-        assertEquals(vx, frame.getVx(), 0.0);
-        assertEquals(vy, frame.getVy(), 0.0);
-        assertEquals(vz, frame.getVz(), 0.0);
-
-        assertEquals(x, frame.getPositionX().getValue().doubleValue(), 0.0);
-        assertEquals(y, frame.getPositionY().getValue().doubleValue(), 0.0);
-        assertEquals(z, frame.getPositionZ().getValue().doubleValue(), 0.0);
-
-        assertEquals(vx, frame.getSpeedX().getValue().doubleValue(), 0.0);
-        assertEquals(vy, frame.getSpeedY().getValue().doubleValue(), 0.0);
-        assertEquals(vz, frame.getSpeedZ().getValue().doubleValue(), 0.0);
-
-        assertNotNull(frame.getCoordinateTransformation());
-
-        c = frame.getCoordinateTransformation();
-        assertEquals(FrameType.BODY_FRAME, c.getSourceType());
-        assertEquals(FrameType.EARTH_CENTERED_INERTIAL_FRAME, c.getDestinationType());
-        assertEquals(Matrix.identity(3, 3), c.getMatrix());
-
-        // test constructor with position and velocity coordinates
-        frame = new ECIFrame(position, vx, vy, vz);
-
-        // check
-        assertEquals(x, frame.getX(), 0.0);
-        assertEquals(y, frame.getY(), 0.0);
-        assertEquals(z, frame.getZ(), 0.0);
-
-        assertEquals(vx, frame.getVx(), 0.0);
-        assertEquals(vy, frame.getVy(), 0.0);
-        assertEquals(vz, frame.getVz(), 0.0);
-
-        assertEquals(x, frame.getPositionX().getValue().doubleValue(), 0.0);
-        assertEquals(y, frame.getPositionY().getValue().doubleValue(), 0.0);
-        assertEquals(z, frame.getPositionZ().getValue().doubleValue(), 0.0);
-
-        assertEquals(vx, frame.getSpeedX().getValue().doubleValue(), 0.0);
-        assertEquals(vy, frame.getSpeedY().getValue().doubleValue(), 0.0);
-        assertEquals(vz, frame.getSpeedZ().getValue().doubleValue(), 0.0);
-
-        assertNotNull(frame.getCoordinateTransformation());
-
-        c = frame.getCoordinateTransformation();
-        assertEquals(FrameType.BODY_FRAME, c.getSourceType());
-        assertEquals(FrameType.EARTH_CENTERED_INERTIAL_FRAME, c.getDestinationType());
-        assertEquals(Matrix.identity(3, 3), c.getMatrix());
-
-
-        // test constructor with position and speed coordinates
-        final var speedX = new Speed(vx, SpeedUnit.METERS_PER_SECOND);
-        final var speedY = new Speed(vy, SpeedUnit.METERS_PER_SECOND);
-        final var speedZ = new Speed(vz, SpeedUnit.METERS_PER_SECOND);
-
-        frame = new ECIFrame(position, speedX, speedY, speedZ);
-
-        // check
-        assertEquals(x, frame.getX(), 0.0);
-        assertEquals(y, frame.getY(), 0.0);
-        assertEquals(z, frame.getZ(), 0.0);
-
-        assertEquals(vx, frame.getVx(), 0.0);
-        assertEquals(vy, frame.getVy(), 0.0);
-        assertEquals(vz, frame.getVz(), 0.0);
-
-        assertEquals(x, frame.getPositionX().getValue().doubleValue(), 0.0);
-        assertEquals(y, frame.getPositionY().getValue().doubleValue(), 0.0);
-        assertEquals(z, frame.getPositionZ().getValue().doubleValue(), 0.0);
-
-        assertEquals(vx, frame.getSpeedX().getValue().doubleValue(), 0.0);
-        assertEquals(vy, frame.getSpeedY().getValue().doubleValue(), 0.0);
-        assertEquals(vz, frame.getSpeedZ().getValue().doubleValue(), 0.0);
-
-        assertNotNull(frame.getCoordinateTransformation());
-
-        c = frame.getCoordinateTransformation();
-        assertEquals(FrameType.BODY_FRAME, c.getSourceType());
-        assertEquals(FrameType.EARTH_CENTERED_INERTIAL_FRAME, c.getDestinationType());
-        assertEquals(Matrix.identity(3, 3), c.getMatrix());
-
-
-        // test constructor with cartesian position coordinates and speed coordinates
-        frame = new ECIFrame(x, y, z, speedX, speedY, speedZ);
-
-        // check
-        assertEquals(x, frame.getX(), 0.0);
-        assertEquals(y, frame.getY(), 0.0);
-        assertEquals(z, frame.getZ(), 0.0);
-
-        assertEquals(vx, frame.getVx(), 0.0);
-        assertEquals(vy, frame.getVy(), 0.0);
-        assertEquals(vz, frame.getVz(), 0.0);
-
-        assertEquals(x, frame.getPositionX().getValue().doubleValue(), 0.0);
-        assertEquals(y, frame.getPositionY().getValue().doubleValue(), 0.0);
-        assertEquals(z, frame.getPositionZ().getValue().doubleValue(), 0.0);
-
-        assertEquals(vx, frame.getSpeedX().getValue().doubleValue(), 0.0);
-        assertEquals(vy, frame.getSpeedY().getValue().doubleValue(), 0.0);
-        assertEquals(vz, frame.getSpeedZ().getValue().doubleValue(), 0.0);
-
-        assertNotNull(frame.getCoordinateTransformation());
-
-        c = frame.getCoordinateTransformation();
-        assertEquals(FrameType.BODY_FRAME, c.getSourceType());
-        assertEquals(FrameType.EARTH_CENTERED_INERTIAL_FRAME, c.getDestinationType());
-        assertEquals(Matrix.identity(3, 3), c.getMatrix());
-
-
-        // test constructor with position and velocity coordinates
-        frame = new ECIFrame(positionX, positionY, positionZ, vx, vy, vz);
-
-        // check
-        assertEquals(x, frame.getX(), 0.0);
-        assertEquals(y, frame.getY(), 0.0);
-        assertEquals(z, frame.getZ(), 0.0);
-
-        assertEquals(vx, frame.getVx(), 0.0);
-        assertEquals(vy, frame.getVy(), 0.0);
-        assertEquals(vz, frame.getVz(), 0.0);
-
-        assertEquals(x, frame.getPositionX().getValue().doubleValue(), 0.0);
-        assertEquals(y, frame.getPositionY().getValue().doubleValue(), 0.0);
-        assertEquals(z, frame.getPositionZ().getValue().doubleValue(), 0.0);
-
-        assertEquals(vx, frame.getSpeedX().getValue().doubleValue(), 0.0);
-        assertEquals(vy, frame.getSpeedY().getValue().doubleValue(), 0.0);
-        assertEquals(vz, frame.getSpeedZ().getValue().doubleValue(), 0.0);
-
-        assertNotNull(frame.getCoordinateTransformation());
-
-        c = frame.getCoordinateTransformation();
-        assertEquals(FrameType.BODY_FRAME, c.getSourceType());
-        assertEquals(FrameType.EARTH_CENTERED_INERTIAL_FRAME, c.getDestinationType());
-        assertEquals(Matrix.identity(3, 3), c.getMatrix());
-
-
-        // test constructor with position and speed coordinates
-        frame = new ECIFrame(positionX, positionY, positionZ, speedX, speedY, speedZ);
-
-        // check
-        assertEquals(x, frame.getX(), 0.0);
-        assertEquals(y, frame.getY(), 0.0);
-        assertEquals(z, frame.getZ(), 0.0);
-
-        assertEquals(vx, frame.getVx(), 0.0);
-        assertEquals(vy, frame.getVy(), 0.0);
-        assertEquals(vz, frame.getVz(), 0.0);
-
-        assertEquals(x, frame.getPositionX().getValue().doubleValue(), 0.0);
-        assertEquals(y, frame.getPositionY().getValue().doubleValue(), 0.0);
-        assertEquals(z, frame.getPositionZ().getValue().doubleValue(), 0.0);
-
-        assertEquals(vx, frame.getSpeedX().getValue().doubleValue(), 0.0);
-        assertEquals(vy, frame.getSpeedY().getValue().doubleValue(), 0.0);
-        assertEquals(vz, frame.getSpeedZ().getValue().doubleValue(), 0.0);
-
-        assertNotNull(frame.getCoordinateTransformation());
-
-        c = frame.getCoordinateTransformation();
-        assertEquals(FrameType.BODY_FRAME, c.getSourceType());
-        assertEquals(FrameType.EARTH_CENTERED_INERTIAL_FRAME, c.getDestinationType());
-        assertEquals(Matrix.identity(3, 3), c.getMatrix());
-
-        // test constructor with cartesian position coordinates and coordinate transformation matrix
-        frame = new ECIFrame(x, y, z, c1);
-
-        // check
-        assertEquals(x, frame.getX(), 0.0);
-        assertEquals(y, frame.getY(), 0.0);
-        assertEquals(z, frame.getZ(), 0.0);
-
-        assertEquals(0.0, frame.getVx(), 0.0);
-        assertEquals(0.0, frame.getVy(), 0.0);
-        assertEquals(0.0, frame.getVz(), 0.0);
-
-        assertEquals(x, frame.getPositionX().getValue().doubleValue(), 0.0);
-        assertEquals(y, frame.getPositionY().getValue().doubleValue(), 0.0);
-        assertEquals(z, frame.getPositionZ().getValue().doubleValue(), 0.0);
-
-        assertEquals(0.0, frame.getSpeedX().getValue().doubleValue(), 0.0);
-        assertEquals(0.0, frame.getSpeedY().getValue().doubleValue(), 0.0);
-        assertEquals(0.0, frame.getSpeedZ().getValue().doubleValue(), 0.0);
-
-        c2 = frame.getCoordinateTransformation();
-        assertEquals(c1, c2);
-
-        // Force InvalidSourceAndDestinationFrameTypeException
-        assertThrows(InvalidSourceAndDestinationFrameTypeException.class, () -> new ECIFrame(x, y, z,
-                new CoordinateTransformation(FrameType.BODY_FRAME, FrameType.BODY_FRAME)));
-
-        // test constructor with position and coordinate transformation matrix
-        frame = new ECIFrame(position, c1);
-
-        // check
-        assertEquals(x, frame.getX(), 0.0);
-        assertEquals(y, frame.getY(), 0.0);
-        assertEquals(z, frame.getZ(), 0.0);
-
-        assertEquals(0.0, frame.getVx(), 0.0);
-        assertEquals(0.0, frame.getVy(), 0.0);
-        assertEquals(0.0, frame.getVz(), 0.0);
-
-        assertEquals(x, frame.getPositionX().getValue().doubleValue(), 0.0);
-        assertEquals(y, frame.getPositionY().getValue().doubleValue(), 0.0);
-        assertEquals(z, frame.getPositionZ().getValue().doubleValue(), 0.0);
-
-        assertEquals(0.0, frame.getSpeedX().getValue().doubleValue(), 0.0);
-        assertEquals(0.0, frame.getSpeedY().getValue().doubleValue(), 0.0);
-        assertEquals(0.0, frame.getSpeedZ().getValue().doubleValue(), 0.0);
-
-        c2 = frame.getCoordinateTransformation();
-        assertEquals(c1, c2);
-
-        // Force InvalidSourceAndDestinationFrameTypeException
-        assertThrows(InvalidSourceAndDestinationFrameTypeException.class, () -> new ECIFrame(position,
-                new CoordinateTransformation(FrameType.BODY_FRAME, FrameType.BODY_FRAME)));
-
-        // test constructor with position coordinates and coordinate transformation matrix
-        frame = new ECIFrame(positionX, positionY, positionZ, c1);
-
-        // check
-        assertEquals(x, frame.getX(), 0.0);
-        assertEquals(y, frame.getY(), 0.0);
-        assertEquals(z, frame.getZ(), 0.0);
-
-        assertEquals(0.0, frame.getVx(), 0.0);
-        assertEquals(0.0, frame.getVy(), 0.0);
-        assertEquals(0.0, frame.getVz(), 0.0);
-
-        assertEquals(x, frame.getPositionX().getValue().doubleValue(), 0.0);
-        assertEquals(y, frame.getPositionY().getValue().doubleValue(), 0.0);
-        assertEquals(z, frame.getPositionZ().getValue().doubleValue(), 0.0);
-
-        assertEquals(0.0, frame.getSpeedX().getValue().doubleValue(), 0.0);
-        assertEquals(0.0, frame.getSpeedY().getValue().doubleValue(), 0.0);
-        assertEquals(0.0, frame.getSpeedZ().getValue().doubleValue(), 0.0);
-
-        c2 = frame.getCoordinateTransformation();
-        assertEquals(c1, c2);
-
-        // Force InvalidSourceAndDestinationFrameTypeException
-        assertThrows(InvalidSourceAndDestinationFrameTypeException.class, () -> new ECIFrame(
-                positionX, positionY, positionZ, new CoordinateTransformation(FrameType.BODY_FRAME,
-                FrameType.BODY_FRAME)));
-
-        // test constructor with cartesian position and velocity coordinates, and with coordinate
-        // transformation matrix
+        // test constructor with position, velocity and coordinate transformation matrix
         frame = new ECIFrame(x, y, z, vx, vy, vz, c1);
 
         // check
@@ -500,154 +130,14 @@ class ECIFrameTest {
         assertEquals(vy, frame.getSpeedY().getValue().doubleValue(), 0.0);
         assertEquals(vz, frame.getSpeedZ().getValue().doubleValue(), 0.0);
 
-        c2 = frame.getCoordinateTransformation();
+        final var c2 = frame.getCoordinateTransformation();
         assertEquals(c1, c2);
 
         // Force InvalidSourceAndDestinationFrameTypeException
         assertThrows(InvalidSourceAndDestinationFrameTypeException.class, () -> new ECIFrame(x, y, z, vx, vy, vz,
                 new CoordinateTransformation(FrameType.BODY_FRAME, FrameType.BODY_FRAME)));
 
-        // test constructor with position, velocity coordinates, and coordinate transformation matrix
-        frame = new ECIFrame(position, vx, vy, vz, c1);
-
-        // check
-        assertEquals(x, frame.getX(), 0.0);
-        assertEquals(y, frame.getY(), 0.0);
-        assertEquals(z, frame.getZ(), 0.0);
-
-        assertEquals(vx, frame.getVx(), 0.0);
-        assertEquals(vy, frame.getVy(), 0.0);
-        assertEquals(vz, frame.getVz(), 0.0);
-
-        assertEquals(x, frame.getPositionX().getValue().doubleValue(), 0.0);
-        assertEquals(y, frame.getPositionY().getValue().doubleValue(), 0.0);
-        assertEquals(z, frame.getPositionZ().getValue().doubleValue(), 0.0);
-
-        assertEquals(vx, frame.getSpeedX().getValue().doubleValue(), 0.0);
-        assertEquals(vy, frame.getSpeedY().getValue().doubleValue(), 0.0);
-        assertEquals(vz, frame.getSpeedZ().getValue().doubleValue(), 0.0);
-
-        c2 = frame.getCoordinateTransformation();
-        assertEquals(c1, c2);
-
-        // Force InvalidSourceAndDestinationFrameTypeException
-        assertThrows(InvalidSourceAndDestinationFrameTypeException.class, () -> new ECIFrame(position, vx, vy, vz,
-                new CoordinateTransformation(FrameType.BODY_FRAME, FrameType.BODY_FRAME)));
-
-        // test constructor with position, speed coordinates and coordinate transformation matrix
-        frame = new ECIFrame(position, speedX, speedY, speedZ, c1);
-
-        // check
-        assertEquals(x, frame.getX(), 0.0);
-        assertEquals(y, frame.getY(), 0.0);
-        assertEquals(z, frame.getZ(), 0.0);
-
-        assertEquals(vx, frame.getVx(), 0.0);
-        assertEquals(vy, frame.getVy(), 0.0);
-        assertEquals(vz, frame.getVz(), 0.0);
-
-        assertEquals(x, frame.getPositionX().getValue().doubleValue(), 0.0);
-        assertEquals(y, frame.getPositionY().getValue().doubleValue(), 0.0);
-        assertEquals(z, frame.getPositionZ().getValue().doubleValue(), 0.0);
-
-        assertEquals(vx, frame.getSpeedX().getValue().doubleValue(), 0.0);
-        assertEquals(vy, frame.getSpeedY().getValue().doubleValue(), 0.0);
-        assertEquals(vz, frame.getSpeedZ().getValue().doubleValue(), 0.0);
-
-        c2 = frame.getCoordinateTransformation();
-        assertEquals(c1, c2);
-
-        // Force InvalidSourceAndDestinationFrameTypeException
-        assertThrows(InvalidSourceAndDestinationFrameTypeException.class, () -> new ECIFrame(position,
-                speedX, speedY, speedZ, new CoordinateTransformation(FrameType.BODY_FRAME, FrameType.BODY_FRAME)));
-
-        // test constructor with cartesian coordinates, speed coordinates and coordinate transformation
-        // matrix
-        frame = new ECIFrame(x, y, z, speedX, speedY, speedZ, c1);
-
-        // check
-        assertEquals(x, frame.getX(), 0.0);
-        assertEquals(y, frame.getY(), 0.0);
-        assertEquals(z, frame.getZ(), 0.0);
-
-        assertEquals(vx, frame.getVx(), 0.0);
-        assertEquals(vy, frame.getVy(), 0.0);
-        assertEquals(vz, frame.getVz(), 0.0);
-
-        assertEquals(x, frame.getPositionX().getValue().doubleValue(), 0.0);
-        assertEquals(y, frame.getPositionY().getValue().doubleValue(), 0.0);
-        assertEquals(z, frame.getPositionZ().getValue().doubleValue(), 0.0);
-
-        assertEquals(vx, frame.getSpeedX().getValue().doubleValue(), 0.0);
-        assertEquals(vy, frame.getSpeedY().getValue().doubleValue(), 0.0);
-        assertEquals(vz, frame.getSpeedZ().getValue().doubleValue(), 0.0);
-
-        c2 = frame.getCoordinateTransformation();
-        assertEquals(c1, c2);
-
-        // Force InvalidSourceAndDestinationFrameTypeException
-        assertThrows(InvalidSourceAndDestinationFrameTypeException.class, () -> new ECIFrame(x, y, z,
-                speedX, speedY, speedZ, new CoordinateTransformation(FrameType.BODY_FRAME, FrameType.BODY_FRAME)));
-
-        // test constructor with position coordinates, velocity coordinates and coordinates transformation
-        // matrix
-        frame = new ECIFrame(positionX, positionY, positionZ, vx, vy, vz, c1);
-
-        // check
-        assertEquals(x, frame.getX(), 0.0);
-        assertEquals(y, frame.getY(), 0.0);
-        assertEquals(z, frame.getZ(), 0.0);
-
-        assertEquals(vx, frame.getVx(), 0.0);
-        assertEquals(vy, frame.getVy(), 0.0);
-        assertEquals(vz, frame.getVz(), 0.0);
-
-        assertEquals(x, frame.getPositionX().getValue().doubleValue(), 0.0);
-        assertEquals(y, frame.getPositionY().getValue().doubleValue(), 0.0);
-        assertEquals(z, frame.getPositionZ().getValue().doubleValue(), 0.0);
-
-        assertEquals(vx, frame.getSpeedX().getValue().doubleValue(), 0.0);
-        assertEquals(vy, frame.getSpeedY().getValue().doubleValue(), 0.0);
-        assertEquals(vz, frame.getSpeedZ().getValue().doubleValue(), 0.0);
-
-        c2 = frame.getCoordinateTransformation();
-        assertEquals(c1, c2);
-
-        // Force InvalidSourceAndDestinationFrameTypeException
-        assertThrows(InvalidSourceAndDestinationFrameTypeException.class, () -> new ECIFrame(
-                positionX, positionY, positionZ, vx, vy, vz, new CoordinateTransformation(FrameType.BODY_FRAME,
-                FrameType.BODY_FRAME)));
-
-        // test constructor with position coordinates, speed coordinates and coordinate transformation
-        // matrix
-        frame = new ECIFrame(positionX, positionY, positionZ, speedX, speedY, speedZ, c1);
-
-        // check
-        assertEquals(x, frame.getX(), 0.0);
-        assertEquals(y, frame.getY(), 0.0);
-        assertEquals(z, frame.getZ(), 0.0);
-
-        assertEquals(vx, frame.getVx(), 0.0);
-        assertEquals(vy, frame.getVy(), 0.0);
-        assertEquals(vz, frame.getVz(), 0.0);
-
-        assertEquals(x, frame.getPositionX().getValue().doubleValue(), 0.0);
-        assertEquals(y, frame.getPositionY().getValue().doubleValue(), 0.0);
-        assertEquals(z, frame.getPositionZ().getValue().doubleValue(), 0.0);
-
-        assertEquals(vx, frame.getSpeedX().getValue().doubleValue(), 0.0);
-        assertEquals(vy, frame.getSpeedY().getValue().doubleValue(), 0.0);
-        assertEquals(vz, frame.getSpeedZ().getValue().doubleValue(), 0.0);
-
-        c2 = frame.getCoordinateTransformation();
-        assertEquals(c1, c2);
-
-        // Force InvalidSourceAndDestinationFrameTypeException
-        assertThrows(InvalidSourceAndDestinationFrameTypeException.class, () -> new ECIFrame(
-                positionX, positionY, positionZ, speedX, speedY, speedZ, new CoordinateTransformation(
-                        FrameType.BODY_FRAME, FrameType.BODY_FRAME)));
-
-        // test constructor with another ECEF frame
+        // test copy constructor
         frame = new ECIFrame(x, y, z, vx, vy, vz, c1);
         final var frame2 = new ECIFrame(frame);
 
@@ -869,7 +359,7 @@ class ECIFrameTest {
         final var z = randomizer.nextDouble(MIN_POSITION_VALUE, MAX_POSITION_VALUE);
         final var norm = Math.sqrt(Math.pow(x, 2.0) + Math.pow(y, 2.0) + Math.pow(z, 2.0));
 
-        final var frame = new ECIFrame(x, y, z);
+        final var frame = ECIFrame.builder().position(x, y, z).build();
 
         assertEquals(frame.getPositionNorm(), norm, ABSOLUTE_ERROR);
 
@@ -1083,6 +573,7 @@ class ECIFrameTest {
             throws WrongSizeException, InvalidRotationMatrixException,
             InvalidSourceAndDestinationFrameTypeException {
 
+
         final var frame = new ECIFrame();
 
         // check initial value
@@ -1119,6 +610,7 @@ class ECIFrameTest {
             throws WrongSizeException, InvalidRotationMatrixException,
             InvalidSourceAndDestinationFrameTypeException {
 
+
         final var randomizer = new UniformRandomizer();
         final var roll = Math.toRadians(randomizer.nextDouble(MIN_ANGLE_DEGREES, MAX_ANGLE_DEGREES));
         final var pitch = Math.toRadians(randomizer.nextDouble(MIN_ANGLE_DEGREES, MAX_ANGLE_DEGREES));
@@ -1128,7 +620,8 @@ class ECIFrameTest {
         final var m1 = q.asInhomogeneousMatrix();
         final var c = new CoordinateTransformation(m1, FrameType.BODY_FRAME, FrameType.EARTH_CENTERED_INERTIAL_FRAME);
 
-        final var frame = new ECIFrame(c);
+        final var frame = new ECIFrame();
+        frame.setCoordinateTransformation(c);
 
         // check
         assertEquals(frame.getCoordinateTransformationMatrix(), m1);
@@ -1150,7 +643,8 @@ class ECIFrameTest {
         final var m1 = q.asInhomogeneousMatrix();
         final var c = new CoordinateTransformation(FrameType.BODY_FRAME, FrameType.EARTH_CENTERED_INERTIAL_FRAME);
 
-        final var frame = new ECIFrame(c);
+        final var frame = new ECIFrame();
+        frame.setCoordinateTransformation(c);
 
         // check default value
         assertEquals(Matrix.identity(Rotation3D.INHOM_COORDS, Rotation3D.INHOM_COORDS),
@@ -1181,7 +675,8 @@ class ECIFrameTest {
         final var m1 = q.asInhomogeneousMatrix();
         final var c = new CoordinateTransformation(FrameType.BODY_FRAME, FrameType.EARTH_CENTERED_INERTIAL_FRAME);
 
-        final var frame = new ECIFrame(c);
+        final var frame = new ECIFrame();
+        frame.setCoordinateTransformation(c);
 
         // check default value
         assertEquals(frame.getCoordinateTransformationMatrix(),
@@ -1211,7 +706,8 @@ class ECIFrameTest {
 
         final var c = new CoordinateTransformation(FrameType.BODY_FRAME, FrameType.EARTH_CENTERED_INERTIAL_FRAME);
 
-        final var frame = new ECIFrame(c);
+        final var frame = new ECIFrame();
+        frame.setCoordinateTransformation(c);
 
         // check default value
         assertEquals(new Quaternion(), frame.getCoordinateTransformationRotation());
@@ -1243,6 +739,7 @@ class ECIFrameTest {
     @Test
     void copyTo_whenOutputProvided_copiesAllValues()
             throws InvalidRotationMatrixException, InvalidSourceAndDestinationFrameTypeException {
+
 
         final var randomizer = new UniformRandomizer();
 
@@ -1280,6 +777,7 @@ class ECIFrameTest {
     void copyFrom_whenInputProvided_copiesAllValues()
             throws InvalidRotationMatrixException, InvalidSourceAndDestinationFrameTypeException {
 
+
         final var randomizer = new UniformRandomizer();
 
         final var x = randomizer.nextDouble(MIN_POSITION_VALUE, MAX_POSITION_VALUE);
@@ -1316,6 +814,7 @@ class ECIFrameTest {
     void hashCode_whenInstancesAreEqualOrDifferent_matchesEquality()
             throws InvalidRotationMatrixException, InvalidSourceAndDestinationFrameTypeException {
 
+
         final var randomizer = new UniformRandomizer();
 
         final var x = randomizer.nextDouble(MIN_POSITION_VALUE, MAX_POSITION_VALUE);
@@ -1345,6 +844,7 @@ class ECIFrameTest {
     @Test
     void equals_whenSameEqualDifferentOrNull_returnsExpectedResult()
             throws InvalidRotationMatrixException, InvalidSourceAndDestinationFrameTypeException {
+
 
         final var randomizer = new UniformRandomizer();
 
@@ -1384,6 +884,7 @@ class ECIFrameTest {
     @Test
     void equals_whenThresholdProvided_returnsTrueOnlyForMatchingValues() throws InvalidRotationMatrixException,
             InvalidSourceAndDestinationFrameTypeException {
+
 
         final var randomizer = new UniformRandomizer();
 

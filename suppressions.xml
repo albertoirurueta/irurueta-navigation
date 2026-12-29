@@ -4,7 +4,7 @@
     "https://checkstyle.org/dtds/suppressions_1_2.dtd">
 <suppressions>
 	<!--
-	Constructors and setters of GNSSConfig are public API taking all configuration values, and
+	The setValues setters of GNSSConfig are public API taking all configuration values, and
 	GNSSMeasurementsGenerator has private numerical helpers working on many scalar values.
 	-->
 	<suppress checks="ParameterNumber" files="[\\/]gnss[\\/](GNSSConfig|GNSSMeasurementsGenerator)\.java"/>

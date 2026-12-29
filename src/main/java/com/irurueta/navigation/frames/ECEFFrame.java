@@ -15,10 +15,7 @@
  */
 package com.irurueta.navigation.frames;
 
-import com.irurueta.geometry.Point3D;
 import com.irurueta.navigation.gnss.ECEFPositionAndVelocity;
-import com.irurueta.units.Distance;
-import com.irurueta.units.Speed;
 
 import java.io.IOException;
 import java.io.ObjectInputStream;
@@ -50,318 +47,6 @@ public class ECEFFrame extends ECIorECEFFrame<ECEFFrame> implements Cloneable {
     /**
      * Constructor.
      *
-     * @param c Body to ECEF coordinate transformation matrix to be set.
-     * @throws InvalidSourceAndDestinationFrameTypeException if source or destination frame types are invalid.
-     */
-    public ECEFFrame(final CoordinateTransformation c) throws InvalidSourceAndDestinationFrameTypeException {
-        super(c);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param x cartesian x coordinate of body position expressed in meters (m) with respect ECEF frame, resolved along
-     *          ECEF-frame axes.
-     * @param y cartesian y coordinate of body position expressed in meters (m) with respect ECEF frame, resolved along
-     *          ECEF-frame axes.
-     * @param z cartesian z coordinate of body position expressed in meters (m) with respect ECEF frame, resolved along
-     *          ECEF-frame axes.
-     */
-    public ECEFFrame(final double x, final double y, final double z) {
-        this();
-        setCoordinates(x, y, z);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param position body position expressed in meters (m) and resolved along ECEF-frame axes.
-     */
-    public ECEFFrame(final Point3D position) {
-        this();
-        setPosition(position);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param positionX cartesian x coordinate of body position to be set resolved along ECEF-frame axes.
-     * @param positionY cartesian y coordinate of body position to be set resolved along ECEF-frame axes.
-     * @param positionZ cartesian z coordinate of body position to be set resolved along ECEF-frame axes.
-     */
-    public ECEFFrame(final Distance positionX, final Distance positionY, final Distance positionZ) {
-        this();
-        setPositionCoordinates(positionX, positionY, positionZ);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param position cartesian position.
-     */
-    public ECEFFrame(final ECEFPosition position) {
-        this();
-        setPosition(position);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param x  cartesian x coordinate of body position expressed in meters (m) and resolved along ECEF-frame axes.
-     * @param y  cartesian y coordinate of body position expressed in meters (m) and resolved along ECEF-frame axes.
-     * @param z  cartesian z coordinate of body position expressed in meters (m) and resolved along ECEF-frame axes.
-     * @param vx x coordinate of velocity of body frame expressed in meters per second (m/s) and resolved along
-     *           ECEF-frame axes.
-     * @param vy y coordinate of velocity of body frame expressed in meters per second (m/s) and resolved along
-     *           ECEF-frame axes.
-     * @param vz z coordinate of velocity of body frame expressed in meters per second (m/s) and resolved along
-     *           ECEF-frame axes.
-     */
-    public ECEFFrame(final double x, final double y, final double z,
-                     final double vx, final double vy, final double vz) {
-        this(x, y, z);
-        setVelocityCoordinates(vx, vy, vz);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param position cartesian position.
-     * @param vx       x coordinate of velocity of body frame expressed in meters per second (m/s) and resolved along
-     *                 ECEF-frame axes.
-     * @param vy       y coordinate of velocity of body frame expressed in meters per second (m/s) and resolved along
-     *                 ECEF-frame axes.
-     * @param vz       z coordinate of velocity of body frame expressed in meters per second (m/s) and resolved along
-     *                 ECEF-frame axes.
-     */
-    public ECEFFrame(final ECEFPosition position, final double vx, final double vy, final double vz) {
-        this(position);
-        setVelocityCoordinates(vx, vy, vz);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param position body position expressed in meters (m) and resolved along ECEF-frame axes.
-     * @param vx       x coordinate of velocity of body frame expressed in meters per second (m/s) and resolved along
-     *                 ECEF-frame axes.
-     * @param vy       y coordinate of velocity of body frame expressed in meters per second (m/s) and resolved along
-     *                 ECEF-frame axes.
-     * @param vz       z coordinate of velocity of body frame expressed in meters per second (m/s) and resolved along
-     *                 ECEF-frame axes.
-     */
-    public ECEFFrame(final Point3D position, final double vx, final double vy, final double vz) {
-        this(position);
-        setVelocityCoordinates(vx, vy, vz);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param position body position expressed in meters (m) and resolved along ECEF-frame axes.
-     * @param speedX   x coordinate of velocity to be set resolved along ECEF-frame axes.
-     * @param speedY   y coordinate of velocity to be set resolved along ECEF-frame axes.
-     * @param speedZ   z coordinate of velocity to be set resolved along ECEF-frame axes.
-     */
-    public ECEFFrame(final Point3D position, final Speed speedX, final Speed speedY, final Speed speedZ) {
-        this(position);
-        setSpeedCoordinates(speedX, speedY, speedZ);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param position cartesian position.
-     * @param speedX   x coordinate of velocity to be set resolved along ECEF-frame axes.
-     * @param speedY   y coordinate of velocity to be set resolved along ECEF-frame axes.
-     * @param speedZ   z coordinate of velocity to be set resolved along ECEF-frame axes.
-     */
-    public ECEFFrame(final ECEFPosition position, final Speed speedX, final Speed speedY, final Speed speedZ) {
-        this(position);
-        setSpeedCoordinates(speedX, speedY, speedZ);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param position body position expressed in meters (m) and resolved along ECEF-frame axes.
-     * @param velocity velocity to be set resolved along ECEF-frame axes.
-     */
-    public ECEFFrame(final Point3D position, final ECEFVelocity velocity) {
-        this(position);
-        setVelocity(velocity);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param x      cartesian x coordinate of body position expressed in meters (m) with respect ECEF frame, resolved
-     *               along ECEF-frame axes.
-     * @param y      cartesian y coordinate of body position expressed in meters (m) with respect ECEF frame, resolved
-     *               along ECEF-frame axes.
-     * @param z      cartesian z coordinate of body position expressed in meters (m) with respect ECEF frame, resolved
-     *               along ECEF-frame axes.
-     * @param speedX x coordinate of velocity to be set resolved along ECEF-frame axes.
-     * @param speedY y coordinate of velocity to be set resolved along ECEF-frame axes.
-     * @param speedZ z coordinate of velocity to be set resolved along ECEF-frame axes.
-     */
-    public ECEFFrame(final double x, final double y, final double z,
-                     final Speed speedX, final Speed speedY, final Speed speedZ) {
-        this(x, y, z);
-        setSpeedCoordinates(speedX, speedY, speedZ);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param x        cartesian x coordinate of body position expressed in meters (m) with respect ECEF frame, resolved
-     *                 along ECEF-frame axes.
-     * @param y        cartesian y coordinate of body position expressed in meters (m) with respect ECEF frame, resolved
-     *                 along ECEF-frame axes.
-     * @param z        cartesian z coordinate of body position expressed in meters (m) with respect ECEF frame, resolved
-     *                 along ECEF-frame axes.
-     * @param velocity velocity to be set resolved along ECEF-frame axes.
-     */
-    public ECEFFrame(final double x, final double y, final double z, final ECEFVelocity velocity) {
-        this(x, y, z);
-        setVelocity(velocity);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param positionX cartesian x coordinate of body position to be set, resolved along ECEF-frame axes.
-     * @param positionY cartesian y coordinate of body position to be set, resolved along ECEF-frame axes.
-     * @param positionZ cartesian z coordinate of body position to be set, resolved along ECEF-frame axes.
-     * @param vx        x coordinate of velocity of body frame expressed in meters per second (m/s) and resolved along
-     *                  ECEF-frame axes.
-     * @param vy        y coordinate of velocity of body frame expressed in meters per second (m/s) and resolved along
-     *                  ECEF-frame axes.
-     * @param vz        z coordinate of velocity of body frame expressed in meters per second (m/s) and resolved along
-     *                  ECEF-frame axes.
-     */
-    public ECEFFrame(final Distance positionX, final Distance positionY, final Distance positionZ,
-                     final double vx, final double vy, final double vz) {
-        this(positionX, positionY, positionZ);
-        setVelocityCoordinates(vx, vy, vz);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param positionX cartesian x coordinate of body position to be set, resolved along ECEF-frame axes.
-     * @param positionY cartesian y coordinate of body position to be set, resolved along ECEF-frame axes.
-     * @param positionZ cartesian z coordinate of body position to be set, resolved along ECEF-frame axes.
-     * @param speedX    x coordinate of velocity to be set, resolved along ECEF-frame axes.
-     * @param speedY    y coordinate of velocity to be set, resolved along ECEF-frame axes.
-     * @param speedZ    z coordinate of velocity to be set, resolved along ECEF-frame axes.
-     */
-    public ECEFFrame(final Distance positionX, final Distance positionY, final Distance positionZ,
-                     final Speed speedX, final Speed speedY, final Speed speedZ) {
-        this(positionX, positionY, positionZ);
-        setSpeedCoordinates(speedX, speedY, speedZ);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param positionX cartesian x coordinate of body position to be set, resolved along ECEF-frame axes.
-     * @param positionY cartesian y coordinate of body position to be set, resolved along ECEF-frame axes.
-     * @param positionZ cartesian z coordinate of body position to be set, resolved along ECEF-frame axes.
-     * @param velocity  velocity to be set resolved along ECEF-frame axes.
-     */
-    public ECEFFrame(final Distance positionX, final Distance positionY, final Distance positionZ,
-                     final ECEFVelocity velocity) {
-        this(positionX, positionY, positionZ);
-        setVelocity(velocity);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param position cartesian position.
-     * @param velocity velocity to be set resolved along ECEF-frame axes.
-     */
-    public ECEFFrame(final ECEFPosition position, final ECEFVelocity velocity) {
-        this(position);
-        setVelocity(velocity);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param positionAndVelocity position and velocity to be set resolved
-     *                            along ECEF-frame axes.
-     */
-    public ECEFFrame(final ECEFPositionAndVelocity positionAndVelocity) {
-        this();
-        setPositionAndVelocity(positionAndVelocity);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param x cartesian x coordinate of body position expressed in meters (m) with respect ECEF frame, resolved along
-     *          ECEF-frame axes.
-     * @param y cartesian y coordinate of body position expressed in meters (m) with respect ECEF frame, resolved along
-     *          ECEF-frame axes.
-     * @param z cartesian z coordinate of body position expressed in meters (m) with respect ECEF frame, resolved along
-     *          ECEF-frame axes.
-     * @param c Body to ECEF coordinate transformation matrix to be set.
-     * @throws InvalidSourceAndDestinationFrameTypeException if source or destination frame types are invalid.
-     */
-    public ECEFFrame(final double x, final double y, final double z, final CoordinateTransformation c)
-            throws InvalidSourceAndDestinationFrameTypeException {
-        this(x, y, z);
-        setCoordinateTransformation(c);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param position cartesian position.
-     * @param c        Body to ECEF coordinate transformation matrix to be set.
-     * @throws InvalidSourceAndDestinationFrameTypeException if source or destination frame types are invalid.
-     */
-    public ECEFFrame(final ECEFPosition position, final CoordinateTransformation c)
-            throws InvalidSourceAndDestinationFrameTypeException {
-        this(position);
-        setCoordinateTransformation(c);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param position body position expressed in meters (m) and resolved along ECEF-frame axes.
-     * @param c        Body to ECEF coordinate transformation matrix to be set.
-     * @throws InvalidSourceAndDestinationFrameTypeException if source or destination frame types are invalid.
-     */
-    public ECEFFrame(final Point3D position, final CoordinateTransformation c)
-            throws InvalidSourceAndDestinationFrameTypeException {
-
-        this(position);
-        setCoordinateTransformation(c);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param positionX cartesian x coordinate of body position to be set, resolved along ECEF-frame axes.
-     * @param positionY cartesian y coordinate of body position to be set, resolved along ECEF-frame axes.
-     * @param positionZ cartesian z coordinate of body position to be set, resolved along ECEF-frame axes.
-     * @param c         Body to ECEF coordinate transformation matrix to be set.
-     * @throws InvalidSourceAndDestinationFrameTypeException if source or destination frame types are invalid.
-     */
-    public ECEFFrame(final Distance positionX, final Distance positionY, final Distance positionZ,
-                     final CoordinateTransformation c) throws InvalidSourceAndDestinationFrameTypeException {
-
-        this(positionX, positionY, positionZ);
-        setCoordinateTransformation(c);
-    }
-
-    /**
-     * Constructor.
-     *
      * @param x  cartesian x coordinate of body position expressed in meters (m) with respect ECEF frame, resolved along
      *           ECEF-frame axes.
      * @param y  cartesian y coordinate of body position expressed in meters (m) with respect ECEF frame, resolved along
@@ -379,219 +64,9 @@ public class ECEFFrame extends ECIorECEFFrame<ECEFFrame> implements Cloneable {
      */
     public ECEFFrame(final double x, final double y, final double z, final double vx, final double vy, final double vz,
                      final CoordinateTransformation c) throws InvalidSourceAndDestinationFrameTypeException {
-        this(x, y, z, vx, vy, vz);
-        setCoordinateTransformation(c);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param position cartesian position.
-     * @param vx       x coordinate of velocity of body frame expressed in meters per second (m/s) and resolved along
-     *                 ECEF-frame axes.
-     * @param vy       y coordinate of velocity of body frame expressed in meters per second (m/s) and resolved along
-     *                 ECEF-frame axes.
-     * @param vz       z coordinate of velocity of body frame expressed in meters per second (m/s) and resolved along
-     *                 ECEF-frame axes.
-     * @param c        Body to ECEF coordinate transformation matrix to be set.
-     * @throws InvalidSourceAndDestinationFrameTypeException if source or destination frame types are invalid.
-     */
-    public ECEFFrame(final ECEFPosition position, final double vx, final double vy, final double vz,
-                     final CoordinateTransformation c) throws InvalidSourceAndDestinationFrameTypeException {
-        this(position, vx, vy, vz);
-        setCoordinateTransformation(c);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param x        cartesian x coordinate of body position expressed in meters (m) with respect ECEF frame,
-     *                 resolved along ECEF-frame axes.
-     * @param y        cartesian y coordinate of body position expressed in meters (m) with respect ECEF frame,
-     *                 resolved along ECEF-frame axes.
-     * @param z        cartesian z coordinate of body position expressed in meters (m) with respect ECEF frame,
-     *                 resolved along ECEF-frame axes.
-     * @param velocity velocity to be set resolved along ECEF-frame axes.
-     * @param c        Body to ECEF coordinate transformation matrix to be set.
-     * @throws InvalidSourceAndDestinationFrameTypeException if source or destination frame types are invalid.
-     */
-    public ECEFFrame(final double x, final double y, final double z, final ECEFVelocity velocity,
-                     final CoordinateTransformation c) throws InvalidSourceAndDestinationFrameTypeException {
-        this(x, y, z, velocity);
-        setCoordinateTransformation(c);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param position cartesian position.
-     * @param velocity velocity to be set resolved along ECEF-frame axes.
-     * @param c        Body to ECEF coordinate transformation matrix to be set.
-     * @throws InvalidSourceAndDestinationFrameTypeException if source or destination frame types are invalid.
-     */
-    public ECEFFrame(final ECEFPosition position, final ECEFVelocity velocity, final CoordinateTransformation c)
-            throws InvalidSourceAndDestinationFrameTypeException {
-        this(position, velocity);
-        setCoordinateTransformation(c);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param positionAndVelocity position and velocity to be set resolved along
-     *                            ECEF-frame axes.
-     * @param c                   Body to ECEF coordinate transformation matrix to be
-     *                            set.
-     * @throws InvalidSourceAndDestinationFrameTypeException if source or destination frame types are invalid.
-     */
-    public ECEFFrame(final ECEFPositionAndVelocity positionAndVelocity, final CoordinateTransformation c)
-            throws InvalidSourceAndDestinationFrameTypeException {
-        this(positionAndVelocity);
-        setCoordinateTransformation(c);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param position body position expressed in meters (m) and resolved along ECEF-frame axes.
-     * @param vx       x coordinate of velocity of body frame expressed in meters per second (m/s) and resolved along
-     *                 ECEF-frame axes.
-     * @param vy       y coordinate of velocity of body frame expressed in meters per second (m/s) and resolved along
-     *                 ECEF-frame axes.
-     * @param vz       z coordinate of velocity of body frame expressed in meters per second (m/s) and resolved along
-     *                 ECEF-frame axes.
-     * @param c        Body to ECEF coordinate transformation matrix to be set.
-     * @throws InvalidSourceAndDestinationFrameTypeException if source or destination frame types are invalid.
-     */
-    public ECEFFrame(final Point3D position, final double vx, final double vy, final double vz,
-                     final CoordinateTransformation c) throws InvalidSourceAndDestinationFrameTypeException {
-        this(position, vx, vy, vz);
-        setCoordinateTransformation(c);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param position body position expressed in meters (m) and resolved along ECEF-frame axes.
-     * @param velocity velocity to be set resolved along ECEF-frame axes.
-     * @param c        Body to ECEF coordinate transformation matrix to be set.
-     * @throws InvalidSourceAndDestinationFrameTypeException if source or destination frame types are invalid.
-     */
-    public ECEFFrame(final Point3D position, final ECEFVelocity velocity, final CoordinateTransformation c)
-            throws InvalidSourceAndDestinationFrameTypeException {
-        this(position, velocity);
-        setCoordinateTransformation(c);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param position body position expressed in meters (m) and resolved along ECEF-frame axes.
-     * @param speedX   x coordinate of velocity to be set, resolved along ECEF-frame axes.
-     * @param speedY   y coordinate of velocity to be set, resolved along ECEF-frame axes.
-     * @param speedZ   z coordinate of velocity to be set, resolved along ECEF-frame axes.
-     * @param c        Body to ECEF coordinate transformation matrix to be set.
-     * @throws InvalidSourceAndDestinationFrameTypeException if source or destination frame types are invalid.
-     */
-    public ECEFFrame(final Point3D position, final Speed speedX, final Speed speedY, final Speed speedZ,
-                     final CoordinateTransformation c) throws InvalidSourceAndDestinationFrameTypeException {
-        this(position, speedX, speedY, speedZ);
-        setCoordinateTransformation(c);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param position cartesian position.
-     * @param speedX   x coordinate of velocity to be set, resolved along ECEF-frame axes.
-     * @param speedY   y coordinate of velocity to be set, resolved along ECEF-frame axes.
-     * @param speedZ   z coordinate of velocity to be set, resolved along ECEF-frame axes.
-     * @param c        Body to ECEF coordinate transformation matrix to be set.
-     * @throws InvalidSourceAndDestinationFrameTypeException if source or destination frame types are invalid.
-     */
-    public ECEFFrame(final ECEFPosition position, final Speed speedX, final Speed speedY, final Speed speedZ,
-                     final CoordinateTransformation c) throws InvalidSourceAndDestinationFrameTypeException {
-        this(position, speedX, speedY, speedZ);
-        setCoordinateTransformation(c);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param x      cartesian x coordinate of body position expressed in meters (m) with respect ECEF frame, resolved
-     *               along ECEF-frame axes.
-     * @param y      cartesian y coordinate of body position expressed in meters (m) with respect ECEF frame, resolved
-     *               along ECEF-frame axes.
-     * @param z      cartesian z coordinate of body position expressed in meters (m) with respect ECEF frame, resolved
-     *               along ECEF-frame axes.
-     * @param speedX x coordinate of velocity to be set, resolved along ECEF-frame axes.
-     * @param speedY y coordinate of velocity to be set, resolved along ECEF-frame axes.
-     * @param speedZ z coordinate of velocity to be set, resolved along ECEF-frame axes.
-     * @param c      Body to ECEF coordinate transformation matrix to be set.
-     * @throws InvalidSourceAndDestinationFrameTypeException if source or destination frame types are invalid.
-     */
-    public ECEFFrame(final double x, final double y, final double z,
-                     final Speed speedX, final Speed speedY, final Speed speedZ, final CoordinateTransformation c)
-            throws InvalidSourceAndDestinationFrameTypeException {
-        this(x, y, z, speedX, speedY, speedZ);
-        setCoordinateTransformation(c);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param positionX cartesian x coordinate of body position to be set, resolved along ECEF-frame axes.
-     * @param positionY cartesian y coordinate of body position to be set, resolved along ECEF-frame axes.
-     * @param positionZ cartesian z coordinate of body position to be set, resolved along ECEF-frame axes.
-     * @param vx        x coordinate of velocity of body frame expressed in meters per second (m/s) and resolved along
-     *                  ECEF-frame axes.
-     * @param vy        y coordinate of velocity of body frame expressed in meters per second (m/s) and resolved along
-     *                  ECEF-frame axes.
-     * @param vz        z coordinate of velocity of body frame expressed in meters per second (m/s) and resolved along
-     *                  ECEF-frame axes.
-     * @param c         Body to ECEF coordinate transformation matrix to be set.
-     * @throws InvalidSourceAndDestinationFrameTypeException if source or destination frame types are invalid.
-     */
-    public ECEFFrame(final Distance positionX, final Distance positionY, final Distance positionZ,
-                     final double vx, final double vy, final double vz, final CoordinateTransformation c)
-            throws InvalidSourceAndDestinationFrameTypeException {
-        this(positionX, positionY, positionZ, vx, vy, vz);
-        setCoordinateTransformation(c);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param positionX cartesian x coordinate of body position to be set, resolved along ECEF-frame axes.
-     * @param positionY cartesian y coordinate of body position to be set, resolved along ECEF-frame axes.
-     * @param positionZ cartesian z coordinate of body position to be set, resolved along ECEF-frame axes.
-     * @param velocity  velocity to be set resolved along ECEF-frame axes.
-     * @param c         Body to ECEF coordinate transformation matrix to be set.
-     * @throws InvalidSourceAndDestinationFrameTypeException if source or destination frame types are invalid.
-     */
-    public ECEFFrame(final Distance positionX, final Distance positionY, final Distance positionZ,
-                     final ECEFVelocity velocity, final CoordinateTransformation c)
-            throws InvalidSourceAndDestinationFrameTypeException {
-        this(positionX, positionY, positionZ, velocity);
-        setCoordinateTransformation(c);
-    }
-
-    /**
-     * Constructor.
-     *
-     * @param positionX cartesian x coordinate of body position to be set, resolved along ECEF-frame axes.
-     * @param positionY cartesian y coordinate of body position to be set, resolved along ECEF-frame axes.
-     * @param positionZ cartesian z coordinate of body position to be set, resolved along ECEF-frame axes.
-     * @param speedX    x coordinate of velocity to be set, resolved along ECEF-frame axes.
-     * @param speedY    y coordinate of velocity to be set, resolved along ECEF-frame axes.
-     * @param speedZ    z coordinate of velocity to be set, resolved along ECEF-frame axes.
-     * @param c         Body to ECEF coordinate transformation matrix to be set.
-     * @throws InvalidSourceAndDestinationFrameTypeException if source or destination frame types are invalid.
-     */
-    public ECEFFrame(final Distance positionX, final Distance positionY, final Distance positionZ,
-                     final Speed speedX, final Speed speedY, final Speed speedZ, final CoordinateTransformation c)
-            throws InvalidSourceAndDestinationFrameTypeException {
-        this(positionX, positionY, positionZ, speedX, speedY, speedZ);
+        this();
+        setCoordinates(x, y, z);
+        setVelocityCoordinates(vx, vy, vz);
         setCoordinateTransformation(c);
     }
 
@@ -750,6 +225,15 @@ public class ECEFFrame extends ECIorECEFFrame<ECEFFrame> implements Cloneable {
     }
 
     /**
+     * Creates a builder of ECEF frames.
+     *
+     * @return a new builder.
+     */
+    public static Builder builder() {
+        return new Builder();
+    }
+
+    /**
      * Makes a copy of this instance.
      *
      * @return a copy of this instance.
@@ -775,5 +259,75 @@ public class ECEFFrame extends ECIorECEFFrame<ECEFFrame> implements Cloneable {
     private void readObject(final ObjectInputStream in) throws IOException, ClassNotFoundException {
         in.defaultReadObject();
         setClazz(ECEFFrame.class);
+    }
+
+    /**
+     * Builder of {@link ECEFFrame} instances.
+     */
+    public static final class Builder extends ECIorECEFFrame.Builder<ECEFFrame, Builder> {
+
+        /**
+         * Constructor.
+         */
+        private Builder() {
+        }
+
+        /**
+         * Sets the body position. It replaces any position previously provided to this builder.
+         *
+         * @param ecefPosition body position.
+         * @return this builder.
+         */
+        public Builder position(final ECEFPosition ecefPosition) {
+            return positionSetting(frame -> frame.setPosition(ecefPosition));
+        }
+
+        /**
+         * Sets the body velocity. It replaces any velocity previously provided to this builder.
+         *
+         * @param ecefVelocity body velocity.
+         * @return this builder.
+         */
+        public Builder velocity(final ECEFVelocity ecefVelocity) {
+            return velocitySetting(frame -> frame.setVelocity(ecefVelocity));
+        }
+
+        /**
+         * Sets the body position and velocity. It replaces any position and velocity previously provided to this
+         * builder. A later call setting only the position or the velocity replaces only that part.
+         *
+         * @param positionAndVelocity body position and velocity.
+         * @return this builder.
+         */
+        public Builder positionAndVelocity(final ECEFPositionAndVelocity positionAndVelocity) {
+            positionSetting(frame -> frame.setCoordinates(
+                    positionAndVelocity.getX(), positionAndVelocity.getY(), positionAndVelocity.getZ()));
+            return velocitySetting(frame -> frame.setVelocityCoordinates(
+                    positionAndVelocity.getVx(), positionAndVelocity.getVy(), positionAndVelocity.getVz()));
+        }
+
+        /**
+         * {@inheritDoc}
+         */
+        @Override
+        Builder self() {
+            return this;
+        }
+
+        /**
+         * {@inheritDoc}
+         */
+        @Override
+        ECEFFrame create() {
+            return new ECEFFrame();
+        }
+
+        /**
+         * {@inheritDoc}
+         */
+        @Override
+        boolean isValid(final CoordinateTransformation c) {
+            return isValidCoordinateTransformation(c);
+        }
     }
 }
