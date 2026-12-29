@@ -254,26 +254,26 @@ public class GNSSLeastSquaresPositionAndVelocityEstimator {
             // never happens
         }
 
-        this.cei = ccei;
-        this.xPred = cxPred;
-        this.tmp1 = ctmp1;
-        this.tmp2 = ctmp2;
-        this.xEst = cxEst;
-        this.hSqr = chSqr;
-        this.invHSqr = cinvHSqr;
-        this.tmp3 = ctmp3;
-        this.omegaIe = comegaIe;
-        this.tmp4 = ctmp4;
-        this.tmp5 = ctmp5;
-        this.tmp6 = ctmp6;
-        this.tmp7 = ctmp7;
-        this.tmp8 = ctmp8;
-        this.tmp9 = ctmp9;
-        this.tmp10 = ctmp10;
-        this.measurementPosition = cmeasurementPosition;
-        this.measurementVelocity = cmeasurementVelocity;
-        this.predVelocity = cpredVelocity;
-        this.resultPosition = cresultPosition;
+        cei = ccei;
+        xPred = cxPred;
+        tmp1 = ctmp1;
+        tmp2 = ctmp2;
+        xEst = cxEst;
+        hSqr = chSqr;
+        invHSqr = cinvHSqr;
+        tmp3 = ctmp3;
+        omegaIe = comegaIe;
+        tmp4 = ctmp4;
+        tmp5 = ctmp5;
+        tmp6 = ctmp6;
+        tmp7 = ctmp7;
+        tmp8 = ctmp8;
+        tmp9 = ctmp9;
+        tmp10 = ctmp10;
+        measurementPosition = cmeasurementPosition;
+        measurementVelocity = cmeasurementVelocity;
+        predVelocity = cpredVelocity;
+        resultPosition = cresultPosition;
     }
 
     /**
@@ -842,7 +842,7 @@ public class GNSSLeastSquaresPositionAndVelocityEstimator {
             return;
         }
 
-        var numMeasurements = measurements.size();
+        final var numMeasurements = measurements.size();
         final var nedPosition = new NEDPosition();
         final var nedVelocity = new NEDVelocity();
 

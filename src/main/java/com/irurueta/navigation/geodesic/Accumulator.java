@@ -97,7 +97,7 @@ public class Accumulator {
         // Here's Shewchuk's solution...
 
         // hold exact sum as [s, t, u]
-        double u;
+        final double u;
 
         // accumulate starting at least significant end
         var r = GeoMath.sum(y, t);

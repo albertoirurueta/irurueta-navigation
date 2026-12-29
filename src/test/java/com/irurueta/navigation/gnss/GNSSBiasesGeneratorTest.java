@@ -56,7 +56,7 @@ class GNSSBiasesGeneratorTest {
     private static final double ABSOLUTE_ERROR = 1e-8;
 
     @Test
-    void testGenerateBias() throws WrongSizeException {
+    void generateBias_whenRandomIsMocked_matchesExpectedBias() throws WrongSizeException {
         final var random = mock(Random.class);
         when(random.nextGaussian()).thenReturn(0.5);
 
@@ -78,7 +78,7 @@ class GNSSBiasesGeneratorTest {
     }
 
     @Test
-    void testGenerateBiases() throws WrongSizeException {
+    void generateBiases_whenSeveralSatellites_matchesIndividualBiases() throws WrongSizeException {
         final var random = mock(Random.class);
         when(random.nextGaussian()).thenReturn(0.5);
 

@@ -22,7 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 class GeodesicExceptionTest {
 
     @Test
-    void testConstructor() {
+    void constructor_whenAnySupportedArgumentsAreGiven_createsInstance() {
         var ex = new GeodesicException();
         assertNotNull(ex);
 

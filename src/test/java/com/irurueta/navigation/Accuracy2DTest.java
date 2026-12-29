@@ -48,7 +48,8 @@ class Accuracy2DTest {
     private static final int TIMES = 50;
 
     @Test
-    void testConstructor() throws AlgebraException, GeometryException {
+    void constructor_whenAnyOverloadIsUsed_setsStateOrRejectsInvalidArguments()
+            throws AlgebraException, GeometryException {
         for (var t = 0; t < TIMES; t++) {
             // empty constructor
             var accuracy = new Accuracy2D();
@@ -230,7 +231,7 @@ class Accuracy2DTest {
     }
 
     @Test
-    void testGetSetCovarianceMatrix() throws AlgebraException {
+    void setCovarianceMatrix_whenMatrixIsValidOrInvalid_storesItOrThrowsException() throws AlgebraException {
         final var accuracy = new Accuracy2D();
 
         // check default value
@@ -253,7 +254,7 @@ class Accuracy2DTest {
     }
 
     @Test
-    void testGetSetStandardDeviationFactor() {
+    void setStandardDeviationFactor_whenPositiveOrZero_updatesConfidenceOrThrowsException() {
         final var accuracy = new Accuracy2D();
 
         // check default value
@@ -273,7 +274,7 @@ class Accuracy2DTest {
     }
 
     @Test
-    void testGetSetConfidence() {
+    void setConfidence_whenInsideOrOutsideRange_updatesFactorOrThrowsException() {
         final var accuracy = new Accuracy2D();
 
         // check default value

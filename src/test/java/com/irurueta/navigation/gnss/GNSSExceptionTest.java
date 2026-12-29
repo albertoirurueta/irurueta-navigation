@@ -22,8 +22,8 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 class GNSSExceptionTest {
 
     @Test
-    void testConstructor() {
-        GNSSException ex = new GNSSException();
+    void constructor_whenCalledWithEveryOverload_createsInstance() {
+        var ex = new GNSSException();
         assertNotNull(ex);
 
         ex = new GNSSException("message");

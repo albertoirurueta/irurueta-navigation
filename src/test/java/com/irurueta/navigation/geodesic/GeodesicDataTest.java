@@ -24,7 +24,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class GeodesicDataTest {
 
     @Test
-    void testConstructor() {
+    void constructor_whenNoArguments_setsAllValuesToNaN() {
         final var data = new GeodesicData();
 
         //check default values
@@ -43,7 +43,7 @@ class GeodesicDataTest {
     }
 
     @Test
-    void testGetSetLat1() {
+    void setLat1_whenValid_getLat1ReturnsSameValue() {
         final var data = new GeodesicData();
 
         //check default value
@@ -58,7 +58,7 @@ class GeodesicDataTest {
     }
 
     @Test
-    void testGetSetLon1() {
+    void setLon1_whenValid_getLon1ReturnsSameValue() {
         final var data = new GeodesicData();
 
         //check default value
@@ -73,7 +73,7 @@ class GeodesicDataTest {
     }
 
     @Test
-    void testGetSetAzi1() {
+    void setAzi1_whenValid_getAzi1ReturnsSameValue() {
         final var data = new GeodesicData();
 
         //check default value
@@ -88,7 +88,7 @@ class GeodesicDataTest {
     }
 
     @Test
-    void testGetSetLat2() {
+    void setLat2_whenValid_getLat2ReturnsSameValue() {
         final var data = new GeodesicData();
 
         //check default value
@@ -103,7 +103,7 @@ class GeodesicDataTest {
     }
 
     @Test
-    void testGetSetLon2() {
+    void setLon2_whenValid_getLon2ReturnsSameValue() {
         final var data = new GeodesicData();
 
         //check default value
@@ -118,7 +118,7 @@ class GeodesicDataTest {
     }
 
     @Test
-    void testGetSetAzi2() {
+    void setAzi2_whenValid_getAzi2ReturnsSameValue() {
         final var data = new GeodesicData();
 
         //check default value
@@ -133,7 +133,7 @@ class GeodesicDataTest {
     }
 
     @Test
-    void testGetSetS12() {
+    void setS12_whenValid_getS12ReturnsSameValue() {
         final var data = new GeodesicData();
 
         //check default value
@@ -148,7 +148,7 @@ class GeodesicDataTest {
     }
 
     @Test
-    void testGetSetA12() {
+    void setA12_whenValid_getA12ReturnsSameValue() {
         final var data = new GeodesicData();
 
         //check default value
@@ -163,7 +163,7 @@ class GeodesicDataTest {
     }
 
     @Test
-    void testGetSetM12() {
+    void setM12_whenValid_getM12ReturnsSameValue() {
         final var data = new GeodesicData();
 
         //check default value
@@ -178,14 +178,14 @@ class GeodesicDataTest {
     }
 
     @Test
-    void testGetSetScaleM12() {
+    void setScaleM12_whenValid_getScaleM12ReturnsSameValue() {
         final var data = new GeodesicData();
 
         //check default value
         assertEquals(Double.NaN, data.getScaleM12(), 0.0);
 
         //set new value
-        final double value = new Random().nextDouble();
+        final var value = new Random().nextDouble();
         data.setScaleM12(value);
 
         //check
@@ -193,7 +193,7 @@ class GeodesicDataTest {
     }
 
     @Test
-    void testGetSetScaleM21() {
+    void setScaleM21_whenValid_getScaleM21ReturnsSameValue() {
         final var data = new GeodesicData();
 
         //check default value
@@ -208,7 +208,7 @@ class GeodesicDataTest {
     }
 
     @Test
-    void testGetSetAreaS12() {
+    void setAreaS12_whenValid_getAreaS12ReturnsSameValue() {
         final var data = new GeodesicData();
 
         //check default value

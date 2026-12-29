@@ -84,13 +84,25 @@ class GNSSLeastSquaresPositionAndVelocityEstimatorTest implements GNSSLeastSquar
     private int estimateStart;
     private int estimateEnd;
 
+    @Override
+    public void onEstimateStart(final GNSSLeastSquaresPositionAndVelocityEstimator estimator) {
+        checkLocked(estimator);
+        estimateStart++;
+    }
+
+    @Override
+    public void onEstimateEnd(final GNSSLeastSquaresPositionAndVelocityEstimator estimator) {
+        checkLocked(estimator);
+        estimateEnd++;
+    }
+
     @BeforeEach
     void setUp() {
         reset();
     }
 
     @Test
-    void testConstructor() {
+    void constructor_whenCalledWithEveryOverload_initializesValuesOrThrows() {
         // test empty constructor
         var estimator = new GNSSLeastSquaresPositionAndVelocityEstimator();
 
@@ -229,7 +241,7 @@ class GNSSLeastSquaresPositionAndVelocityEstimatorTest implements GNSSLeastSquar
     }
 
     @Test
-    void testGetSetMeasurements() throws LockedException {
+    void setMeasurements_whenValidOrEmpty_storesValueOrThrows() throws LockedException {
         final var estimator = new GNSSLeastSquaresPositionAndVelocityEstimator();
 
         // check default value
@@ -257,7 +269,7 @@ class GNSSLeastSquaresPositionAndVelocityEstimatorTest implements GNSSLeastSquar
     }
 
     @Test
-    void testGetSetPriorPositionAndVelocity() throws LockedException {
+    void setPriorPositionAndVelocity_whenValid_getPriorPositionAndVelocityReturnsSameValue() throws LockedException {
         final var estimator = new GNSSLeastSquaresPositionAndVelocityEstimator();
 
         // check default value
@@ -273,7 +285,7 @@ class GNSSLeastSquaresPositionAndVelocityEstimatorTest implements GNSSLeastSquar
     }
 
     @Test
-    void testSetPriorPositionAndVelocityFromEstimation() throws LockedException {
+    void setPriorPositionAndVelocityFromEstimation_whenEstimationOrNull_updatesPrior() throws LockedException {
         final var estimator = new GNSSLeastSquaresPositionAndVelocityEstimator();
 
         // set new value
@@ -295,7 +307,7 @@ class GNSSLeastSquaresPositionAndVelocityEstimatorTest implements GNSSLeastSquar
     }
 
     @Test
-    void testGetSetListener() throws LockedException {
+    void setListener_whenValid_getListenerReturnsSameValue() throws LockedException {
         final var estimator = new GNSSLeastSquaresPositionAndVelocityEstimator();
 
         // check default value
@@ -309,7 +321,7 @@ class GNSSLeastSquaresPositionAndVelocityEstimatorTest implements GNSSLeastSquar
     }
 
     @Test
-    void testGetSetConvergenceThreshold() throws LockedException {
+    void setConvergenceThreshold_whenValid_getConvergenceThresholdReturnsSameValue() throws LockedException {
         final var estimator = new GNSSLeastSquaresPositionAndVelocityEstimator();
 
         // check default value
@@ -326,7 +338,7 @@ class GNSSLeastSquaresPositionAndVelocityEstimatorTest implements GNSSLeastSquar
     }
 
     @Test
-    void testIsValidMeasurements() {
+    void isValidMeasurements_whenEmptyOrEnoughMeasurements_returnsExpectedResult() {
         assertFalse(GNSSLeastSquaresPositionAndVelocityEstimator.isValidMeasurements(Collections.emptyList()));
 
         final var measurement1 = new GNSSMeasurement();
@@ -343,7 +355,7 @@ class GNSSLeastSquaresPositionAndVelocityEstimatorTest implements GNSSLeastSquar
     }
 
     @Test
-    void testEstimateWithoutPriorPositionAndVelocity() throws LockedException, NotReadyException {
+    void estimate_whenNoPriorPositionAndVelocity_estimatesUserState() throws LockedException, NotReadyException {
 
         var numValid = 0;
         for (var t = 0; t < TIMES; t++) {
@@ -408,8 +420,7 @@ class GNSSLeastSquaresPositionAndVelocityEstimatorTest implements GNSSLeastSquar
                 continue;
             }
 
-            final GNSSLeastSquaresPositionAndVelocityEstimator estimator =
-                    new GNSSLeastSquaresPositionAndVelocityEstimator(measurements, this);
+            final var estimator = new GNSSLeastSquaresPositionAndVelocityEstimator(measurements, this);
 
             // check initial values
             reset();
@@ -417,7 +428,7 @@ class GNSSLeastSquaresPositionAndVelocityEstimatorTest implements GNSSLeastSquar
             assertEquals(0, estimateStart);
             assertEquals(0, estimateEnd);
 
-            GNSSEstimation estimation;
+            final GNSSEstimation estimation;
             try {
                 estimation = estimator.estimate();
             } catch (final GNSSException e) {
@@ -457,7 +468,7 @@ class GNSSLeastSquaresPositionAndVelocityEstimatorTest implements GNSSLeastSquar
     }
 
     @Test
-    void testEstimateWithPriorPositionAndVelocity() throws LockedException, NotReadyException {
+    void estimate_whenPriorPositionAndVelocity_estimatesUserState() throws LockedException, NotReadyException {
 
         var numValid = 0;
         for (var t = 0; t < TIMES; t++) {
@@ -547,7 +558,7 @@ class GNSSLeastSquaresPositionAndVelocityEstimatorTest implements GNSSLeastSquar
             assertEquals(0, estimateStart);
             assertEquals(0, estimateEnd);
 
-            GNSSEstimation estimation;
+            final GNSSEstimation estimation;
             try {
                 estimation = estimator.estimate();
             } catch (final GNSSException e) {
@@ -584,18 +595,6 @@ class GNSSLeastSquaresPositionAndVelocityEstimatorTest implements GNSSLeastSquar
         }
 
         assertTrue(numValid > 0);
-    }
-
-    @Override
-    public void onEstimateStart(final GNSSLeastSquaresPositionAndVelocityEstimator estimator) {
-        checkLocked(estimator);
-        estimateStart++;
-    }
-
-    @Override
-    public void onEstimateEnd(final GNSSLeastSquaresPositionAndVelocityEstimator estimator) {
-        checkLocked(estimator);
-        estimateEnd++;
     }
 
     private void reset() {

@@ -108,8 +108,9 @@ class GeodesicTest {
                     -0.51527225545373252, -0.51556587964721788, 104679964020340.318}};
 
     @Test
-    void testConstructor() throws GeodesicException {
-        var g = new Geodesic(1.0, 0.0);
+    void constructor_whenEllipsoidParametersAreValidOrInvalid_setsThemOrThrowsGeodesicException()
+            throws GeodesicException {
+        final var g = new Geodesic(1.0, 0.0);
 
         //check
         assertEquals(1.0, g.getMajorRadius(), 0.0);
@@ -121,7 +122,7 @@ class GeodesicTest {
     }
 
     @Test
-    void testDirect() {
+    void direct_whenReferenceTestCasesAreUsed_returnsExpectedData() {
         var numValid = 0;
         for (final var TESTCASE : TESTCASES) {
             final var lat1 = TESTCASE[0];
@@ -177,7 +178,7 @@ class GeodesicTest {
     }
 
     @Test
-    void testArcDirect() {
+    void arcDirect_whenReferenceTestCasesAreUsed_returnsExpectedData() {
         var numValid = 0;
         for (final var TESTCASE : TESTCASES) {
             final var lat1 = TESTCASE[0];
@@ -233,7 +234,7 @@ class GeodesicTest {
     }
 
     @Test
-    void testDirectLine() {
+    void directLine_whenBuiltFromInverseSolution_positionReachesEndPoint() {
         //define polygon around Plaça Sant Jaume, Barcelona using the following coordinates:
         //41.382643,2.176700
         //41.382524,2.176861
@@ -300,7 +301,7 @@ class GeodesicTest {
     }
 
     @Test
-    void testArcDirectLine() {
+    void arcDirectLine_whenBuiltFromInverseSolution_arcPositionReachesEndPoint() {
         //define polygon around Plaça Sant Jaume, Barcelona using the following coordinates:
         //41.382643,2.176700
         //41.382524,2.176861
@@ -367,7 +368,7 @@ class GeodesicTest {
     }
 
     @Test
-    void testInverse() {
+    void inverse_whenReferenceTestCasesAreUsed_returnsExpectedData() {
         var numValid = 0;
         for (final var TESTCASE : TESTCASES) {
             final var lat1 = TESTCASE[0];
@@ -414,7 +415,7 @@ class GeodesicTest {
     }
 
     @Test
-    void testInverseLine() {
+    void inverseLine_whenBuiltBetweenTwoPoints_positionReachesSecondPoint() {
         //define polygon around Plaça Sant Jaume, Barcelona using the following coordinates:
         //41.382643,2.176700
         //41.382524,2.176861
@@ -464,7 +465,7 @@ class GeodesicTest {
     }
 
     @Test
-    void testLine() {
+    void line_whenBuiltWithAzimuthOfInverseSolution_arcPositionReachesEndPoint() {
         //define polygon around Plaça Sant Jaume, Barcelona using the following coordinates:
         //41.382643,2.176700
         //41.382524,2.176861
@@ -514,7 +515,7 @@ class GeodesicTest {
     }
 
     @Test
-    void testGeodSolve0() {
+    void inverse_whenPointsAreNewYorkAndParis_returnsExpectedAzimuthsAndDistance() {
         assertNotNull(Geodesic.WGS84);
         final var inv = Geodesic.WGS84.inverse(40.6, -73.8, 49.01666667, 2.55);
         assertEquals(53.47022, inv.getAzi1(), 0.5e-5);
@@ -523,7 +524,7 @@ class GeodesicTest {
     }
 
     @Test
-    void testGeodSolve1() {
+    void direct_whenStartingInNewYork_returnsExpectedEndPointAndAzimuth() {
         assertNotNull(Geodesic.WGS84);
         final var dir = Geodesic.WGS84.direct(40.63972222, -73.77888889, 53.5, 5850e3);
         assertEquals(49.01467, dir.getLat2(), 0.5e-5);
@@ -532,10 +533,10 @@ class GeodesicTest {
     }
 
     @Test
-    void testGeodSolve2() throws GeodesicException {
+    void inverse_whenPointsAreAntipodalOnProlateEllipsoid_returnsExpectedSolution() throws GeodesicException {
         // Check fix for antipodal prolate bug found 2010-09-04
         final var geod = new Geodesic(6.4e6, -1 / 150.0);
-        GeodesicData inv = geod.inverse(0.07476, 0, -0.07476, 180);
+        var inv = geod.inverse(0.07476, 0, -0.07476, 180);
         assertEquals(90.00078, inv.getAzi1(), 0.5e-5);
         assertEquals(90.00078, inv.getAzi2(), 0.5e-5);
         assertEquals(20106193, inv.getS12(), 0.5);
@@ -546,7 +547,7 @@ class GeodesicTest {
     }
 
     @Test
-    void testGeodSolve4() {
+    void inverse_whenLineIsVeryShort_returnsExpectedDistance() {
         // Check fix for short line bug found 2010-05-21
         assertNotNull(Geodesic.WGS84);
         final var inv = Geodesic.WGS84.inverse(36.493349428792, 0, 36.49334942879201, .0000008);
@@ -554,7 +555,7 @@ class GeodesicTest {
     }
 
     @Test
-    void testGeodSolve5() {
+    void direct_whenEndPointIsPole_returnsConsistentLongitudeAndAzimuth() {
         // Check fix for point2=pole bug found 2010-05-03
         assertNotNull(Geodesic.WGS84);
         final var dir = Geodesic.WGS84.direct(0.01777745589997, 30, 0, 10e6);
@@ -569,11 +570,11 @@ class GeodesicTest {
     }
 
     @Test
-    void testGeodSolve6() {
+    void inverse_whenNearlyAntipodalPointsAreNearPoles_returnsExpectedDistance() {
         // Check fix for volatile sbet12a bug found 2011-06-25 (gcc 4.4.4
         // x86 -O3).  Found again on 2012-03-27 with tdm-mingw32 (g++ 4.6.1).
         assertNotNull(Geodesic.WGS84);
-        GeodesicData inv = Geodesic.WGS84.inverse(88.202499451857, 0,
+        var inv = Geodesic.WGS84.inverse(88.202499451857, 0,
                 -88.202499451857, 179.981022032992859592);
         assertEquals(20003898.214, inv.getS12(), 0.5e-3);
         inv = Geodesic.WGS84.inverse(89.262080389218, 0,
@@ -585,7 +586,7 @@ class GeodesicTest {
     }
 
     @Test
-    void testGeodSolve9() {
+    void inverse_whenNearlyAntipodalPointsAreAtLatitude56_returnsExpectedDistance() {
         // Check fix for volatile x bug found 2011-06-25 (gcc 4.4.4 x86 -O3)
         assertNotNull(Geodesic.WGS84);
         final var inv = Geodesic.WGS84.inverse(56.320923501171, 0,
@@ -594,7 +595,7 @@ class GeodesicTest {
     }
 
     @Test
-    void testGeodSolve10() {
+    void inverse_whenNearlyAntipodalPointsAreAtLatitude52_returnsExpectedDistance() {
         // Check fix for adjust tol1_ bug found 2011-06-25 (Visual Studio
         // 10 rel + debug)
         assertNotNull(Geodesic.WGS84);
@@ -604,7 +605,7 @@ class GeodesicTest {
     }
 
     @Test
-    void testGeodSolve11() {
+    void inverse_whenNearlyAntipodalPointsAreAtLatitude48_returnsExpectedDistance() {
         // Check fix for bet2 = -bet1 bug found 2011-06-25 (Visual Studio
         // 10 rel + debug)
         assertNotNull(Geodesic.WGS84);
@@ -614,7 +615,7 @@ class GeodesicTest {
     }
 
     @Test
-    void testGeodSolve12() throws GeodesicException {
+    void inverse_whenEllipsoidIsExtremelyProlate_returnsExpectedSolution() throws GeodesicException {
         // Check fix for inverse geodesics on extreme prolate/oblate
         // ellipsoids Reported 2012-08-29 Stefan Guenther
         // <stefan.gunther@embl.de>; fixed 2012-10-07
@@ -626,7 +627,7 @@ class GeodesicTest {
     }
 
     @Test
-    void testGeodSolve14() {
+    void inverse_whenSecondLongitudeIsNaN_returnsNaN() {
         // Check fix for inverse ignoring lon12 = nan
         assertNotNull(Geodesic.WGS84);
         final var inv = Geodesic.WGS84.inverse(0, 0, 1, Double.NaN);
@@ -636,7 +637,7 @@ class GeodesicTest {
     }
 
     @Test
-    void testGeodSolve15() throws GeodesicException {
+    void direct_whenAreaIsRequestedOnProlateEllipsoid_returnsExpectedArea() throws GeodesicException {
         // Initial implementation of Math::eatanhe was wrong for e^2 < 0.  This
         // checks that this is fixed.
         final var geod = new Geodesic(6.4e6, -1 / 150.0);
@@ -645,7 +646,7 @@ class GeodesicTest {
     }
 
     @Test
-    void testGeodSolve17() {
+    void direct_whenLongUnrollIsRequested_returnsUnrolledLongitude() {
         // Check fix for LONG_UNROLL bug found on 2015-05-07
         assertNotNull(Geodesic.WGS84);
         var dir = Geodesic.WGS84.direct(40, -75, -10, 2e7,
@@ -653,7 +654,7 @@ class GeodesicTest {
         assertEquals(-39, dir.getLat2(), 1);
         assertEquals(-254, dir.getLon2(), 1);
         assertEquals(-170, dir.getAzi2(), 1);
-        var line = Geodesic.WGS84.line(40, -75, -10);
+        final var line = Geodesic.WGS84.line(40, -75, -10);
         dir = line.position(2e7, GeodesicMask.STANDARD | GeodesicMask.LONG_UNROLL);
         assertEquals(-39, dir.getLat2(), 1);
         assertEquals(-254, dir.getLon2(), 1);
@@ -669,7 +670,7 @@ class GeodesicTest {
     }
 
     @Test
-    void testGeodSolve26() throws GeodesicException {
+    void inverse_whenAreaIsRequestedOnSphere_returnsExpectedArea() throws GeodesicException {
         // Check 0/0 problem with area calculation on sphere 2015-09-08
         final var geod = new Geodesic(6.4e6, 0);
         final var inv = geod.inverse(1, 2, 3, 4, GeodesicMask.AREA);
@@ -677,7 +678,7 @@ class GeodesicTest {
     }
 
     @Test
-    void testGeodSolve28() throws GeodesicException {
+    void direct_whenFlatteningIsLarge_returnsExpectedArcLength() throws GeodesicException {
         // Check for bad placement of assignment of r.a12 with |f| > 0.01 (bug in
         // Java implementation fixed on 2015-05-19).
         final var geod = new Geodesic(6.4e6, 0.1);
@@ -686,10 +687,10 @@ class GeodesicTest {
     }
 
     @Test
-    void testGeodSolve29() {
+    void inverse_whenLongitudesExceedHalfTurn_unrollsThemOnlyIfRequested() {
         // Check longitude unrolling with inverse calculation 2015-09-16
         assertNotNull(Geodesic.WGS84);
-        GeodesicData dir = Geodesic.WGS84.inverse(0, 539, 0, 181);
+        var dir = Geodesic.WGS84.inverse(0, 539, 0, 181);
         assertEquals(179, dir.getLon1(), 1e-10);
         assertEquals(-179, dir.getLon2(), 1e-10);
         assertEquals(222639, dir.getS12(), 0.5);
@@ -701,12 +702,12 @@ class GeodesicTest {
     }
 
     @Test
-    void testGeodSolve33() throws GeodesicException {
+    void inverse_whenNearlyAntipodalPointsAreOnOrNearEquator_returnsExpectedSolution() throws GeodesicException {
         // Check max(-0.0,+0.0) issues 2015-08-22 (triggered by bugs in Octave --
         // sind(-0.0) = +0.0 -- and in some version of Visual Studio --
         // fmod(-0.0, 360.0) = +0.0.
         assertNotNull(Geodesic.WGS84);
-        GeodesicData inv = Geodesic.WGS84.inverse(0, 0, 0, 179);
+        var inv = Geodesic.WGS84.inverse(0, 0, 0, 179);
         assertEquals(90.00000, inv.getAzi1(), 0.5e-5);
         assertEquals(90.00000, inv.getAzi2(), 0.5e-5);
         assertEquals(19926189, inv.getS12(), 0.5);
@@ -722,7 +723,7 @@ class GeodesicTest {
         assertEquals(0.00000, inv.getAzi1(), 0.5e-5);
         assertEquals(180.00000, Math.abs(inv.getAzi2()), 0.5e-5);
         assertEquals(19893357, inv.getS12(), 0.5);
-        Geodesic geod = new Geodesic(6.4e6, 0);
+        var geod = new Geodesic(6.4e6, 0);
         inv = geod.inverse(0, 0, 0, 179);
         assertEquals(90.00000, inv.getAzi1(), 0.5e-5);
         assertEquals(90.00000, inv.getAzi2(), 0.5e-5);
@@ -755,11 +756,11 @@ class GeodesicTest {
     }
 
     @Test
-    void testGeodSolve55() {
+    void inverse_whenFirstLatitudeIsNaN_returnsNaN() {
         // Check fix for nan + point on the equator or pole not returning all nans in
         // Geodesic::Inverse, found 2015-09-23.
         assertNotNull(Geodesic.WGS84);
-        GeodesicData inv = Geodesic.WGS84.inverse(Double.NaN, 0, 0, 90);
+        var inv = Geodesic.WGS84.inverse(Double.NaN, 0, 0, 90);
         assertTrue(isNaN(inv.getAzi1()));
         assertTrue(isNaN(inv.getAzi2()));
         assertTrue(isNaN(inv.getS12()));
@@ -770,7 +771,7 @@ class GeodesicTest {
     }
 
     @Test
-    void testGeodSolve59() {
+    void inverse_whenLongitudesAreAlmostHalfTurnApart_returnsExpectedSolution() {
         // Check for points close with longitudes close to 180 deg apart.
         assertNotNull(Geodesic.WGS84);
         final var inv = Geodesic.WGS84.inverse(5, 0.00000000000001, 10, 180);
@@ -780,10 +781,10 @@ class GeodesicTest {
     }
 
     @Test
-    void testGeodSolve61() {
+    void direct_whenAzimuthIsTinyAndNegative_headsWestwards() {
         // Make sure small negative azimuths are west-going
         assertNotNull(Geodesic.WGS84);
-        GeodesicData dir = Geodesic.WGS84.direct(45, 0, -0.000000000000000003, 1e7,
+        var dir = Geodesic.WGS84.direct(45, 0, -0.000000000000000003, 1e7,
                 GeodesicMask.STANDARD | GeodesicMask.LONG_UNROLL);
         assertEquals(45.30632, dir.getLat2(), 0.5e-5);
         assertEquals(-180, dir.getLon2(), 0.5e-5);
@@ -796,7 +797,7 @@ class GeodesicTest {
     }
 
     @Test
-    void testGeodSolve65() {
+    void inverseLine_whenLineStartsSlightlyWestOfMeridian_positionsReturnExpectedData() {
         // Check for bug in east-going check in GeodesicLine (needed to check for
         // sign of 0) and sign error in area calculation due to a bogus override
         // of the code for alp12.  Found/fixed on 2015-12-19.
@@ -831,7 +832,7 @@ class GeodesicTest {
     }
 
     @Test
-    void testGeodSolve69() {
+    void inverseLine_whenLineHeadsSlightlyWestOfSouth_setsDistanceUsedByPosition() {
         // Check for InverseLine if line is slightly west of S and that s13 is
         // correctly set.
         assertNotNull(Geodesic.WGS84);
@@ -847,11 +848,11 @@ class GeodesicTest {
     }
 
     @Test
-    void testGeodSolve71() {
+    void directLine_whenDistanceIsGiven_setsDistanceUsedByPosition() {
         // Check that DirectLine sets s13.
         assertNotNull(Geodesic.WGS84);
         final var line = Geodesic.WGS84.directLine(1, 2, 45, 1e7);
-        GeodesicData dir = line.position(0.5 * line.getDistance(),
+        final var dir = line.position(0.5 * line.getDistance(),
                 GeodesicMask.STANDARD | GeodesicMask.LONG_UNROLL);
         assertEquals(30.92625, dir.getLat2(), 0.5e-5);
         assertEquals(37.54640, dir.getLon2(), 0.5e-5);
@@ -859,19 +860,19 @@ class GeodesicTest {
     }
 
     @Test
-    void testGeodSolve73() {
+    void direct_whenStartingAtPoleWithNegativeDistance_returnsExpectedPoint() {
         // Check for backwards from the pole bug reported by Anon on 2016-02-13.
         // This only affected the Java implementation.  It was introduced in Java
         // version 1.44 and fixed in 1.46-SNAPSHOT on 2016-01-17.
         assertNotNull(Geodesic.WGS84);
-        var dir = Geodesic.WGS84.direct(90, 10, 180, -1e6);
+        final var dir = Geodesic.WGS84.direct(90, 10, 180, -1e6);
         assertEquals(81.04623, dir.getLat2(), 0.5e-5);
         assertEquals(-170, dir.getLon2(), 0.5e-5);
         assertEquals(0, dir.getAzi2(), 0.5e-5);
     }
 
     @Test
-    void testGeodSolve74() {
+    void inverse_whenPointsAreVeryClose_returnsAccurateAreaAndLengths() {
         // Check fix for inaccurate areas, bug introduced in v1.46, fixed
         // 2015-10-16.
         assertNotNull(Geodesic.WGS84);
@@ -888,7 +889,7 @@ class GeodesicTest {
     }
 
     @Test
-    void testGeodSolve76() {
+    void inverse_whenPointsAreWellingtonAndSalamanca_returnsExpectedAzimuthsAndDistance() {
         // The distance from Wellington and Salamanca (a classic failure of
         // Vincenty)
         assertNotNull(Geodesic.WGS84);
@@ -900,7 +901,7 @@ class GeodesicTest {
     }
 
     @Test
-    void testGeodSolve78() {
+    void inverse_whenNgsCalculatorFailsToConverge_returnsExpectedSolution() {
         // An example where the NGS calculator fails to converge
         assertNotNull(Geodesic.WGS84);
         final var inv = Geodesic.WGS84.inverse(27.2, 0.0, -27.1, 179.5);
@@ -910,7 +911,7 @@ class GeodesicTest {
     }
 
     @Test
-    void testPlanimeter0() {
+    void compute_whenPolygonsAreAroundPolesOrOrigin_returnsExpectedPerimeterAndArea() {
         // Check fix for pole-encircling bug found 2011-03-16
         final double[][] pa = {{89, 0}, {89, 90}, {89, 180}, {89, 270}};
         var a = planimeter(pa);
@@ -937,7 +938,7 @@ class GeodesicTest {
     }
 
     @Test
-    void testPlanimeter5() {
+    void compute_whenPolygonCrossesPole_returnsExpectedPerimeterAndArea() {
         // Check fix for Planimeter pole crossing bug found 2011-06-24
         final double[][] points = {{89, 0.1}, {89, 90.1}, {89, -179.9}};
         final var a = planimeter(points);
@@ -946,7 +947,7 @@ class GeodesicTest {
     }
 
     @Test
-    void testPlanimeter6() {
+    void compute_whenVerticesAreHalfTurnApartWithTinyLongitudeOffset_returnsZeroArea() {
         // Check fix for Planimeter lon12 rounding bug found 2012-12-03
         final double[][] pa = {{9, -0.00000000000001}, {9, 180}, {9, 0}};
         var a = planimeter(pa);
@@ -967,7 +968,7 @@ class GeodesicTest {
     }
 
     @Test
-    void testPlanimeter12() {
+    void compute_whenTwoOppositeVerticesShareParallel_returnsZeroArea() {
         // Area of arctic circle (not really -- adjunct to rhumb-area test)
         final double[][] points = {{66.562222222, 0}, {66.562222222, 180}};
         final var a = planimeter(points);
@@ -976,7 +977,7 @@ class GeodesicTest {
     }
 
     @Test
-    void testPlanimeter13() {
+    void compute_whenPolygonEncirclesPoleTwice_returnsExpectedPerimeterAndArea() {
         // Check encircling pole twice
         final double[][] points = {{89, -360}, {89, -240}, {89, -120}, {89, 0}, {89, 120}, {89, 240}};
         final var a = planimeter(points);
@@ -984,7 +985,7 @@ class GeodesicTest {
         assertEquals(32415230256.0, a.getArea(), 1);
     }
 
-    private static boolean isNaN(double x) {
+    private static boolean isNaN(final double x) {
         //noinspection ExpressionComparedToItself
         return x != x;
     }

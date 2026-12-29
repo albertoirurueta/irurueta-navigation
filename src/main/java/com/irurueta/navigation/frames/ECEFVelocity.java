@@ -123,6 +123,15 @@ public class ECEFVelocity implements Serializable, Cloneable {
     }
 
     /**
+     * Sets x coordinate of velocity of body frame resolved along ECEF-frame axes.
+     *
+     * @param vx x coordinate of body velocity to be set.
+     */
+    public void setVx(final Speed vx) {
+        this.vx = convertSpeed(vx);
+    }
+
+    /**
      * Gets y coordinate of velocity of body frame expressed in meters per second (m/s)
      * resolved along ECEF-frame axes.
      *
@@ -140,6 +149,15 @@ public class ECEFVelocity implements Serializable, Cloneable {
      */
     public void setVy(final double vy) {
         this.vy = vy;
+    }
+
+    /**
+     * Sets y coordinate of velocity of body frame resolved along ECEF-frame axes.
+     *
+     * @param vy y coordinate of body velocity to be set.
+     */
+    public void setVy(final Speed vy) {
+        this.vy = convertSpeed(vy);
     }
 
     /**
@@ -163,6 +181,15 @@ public class ECEFVelocity implements Serializable, Cloneable {
     }
 
     /**
+     * Sets z coordinate of velocity of body frame resolved along ECEF-frame axes.
+     *
+     * @param vz z coordinate of body velocity to be set.
+     */
+    public void setVz(final Speed vz) {
+        this.vz = convertSpeed(vz);
+    }
+
+    /**
      * Sets velocity coordinates of body frame expressed in meters per second (m/s)
      * resolved along ECEF-frame axes.
      *
@@ -174,6 +201,19 @@ public class ECEFVelocity implements Serializable, Cloneable {
         this.vx = vx;
         this.vy = vy;
         this.vz = vz;
+    }
+
+    /**
+     * Sets cartesian coordinates of body velocity resolved along ECEF-frame axes.
+     *
+     * @param vx x cartesian coordinate of body velocity.
+     * @param vy y cartesian coordinate of body velocity.
+     * @param vz z cartesian coordinate of body velocity.
+     */
+    public void setCoordinates(final Speed vx, final Speed vy, final Speed vz) {
+        setVx(vx);
+        setVy(vy);
+        setVz(vz);
     }
 
     /**
@@ -197,15 +237,6 @@ public class ECEFVelocity implements Serializable, Cloneable {
     }
 
     /**
-     * Sets x coordinate of velocity of body frame resolved along ECEF-frame axes.
-     *
-     * @param vx x coordinate of body velocity to be set.
-     */
-    public void setVx(final Speed vx) {
-        this.vx = convertSpeed(vx);
-    }
-
-    /**
      * Gets cartesian y coordinate of velocity of body frame resolved along ECEF-frame
      * axes.
      *
@@ -226,15 +257,6 @@ public class ECEFVelocity implements Serializable, Cloneable {
     }
 
     /**
-     * Sets y coordinate of velocity of body frame resolved along ECEF-frame axes.
-     *
-     * @param vy y coordinate of body velocity to be set.
-     */
-    public void setVy(final Speed vy) {
-        this.vy = convertSpeed(vy);
-    }
-
-    /**
      * Gets cartesian z coordinate of velocity of body frame resolved along ECEF-frame
      * axes.
      *
@@ -252,28 +274,6 @@ public class ECEFVelocity implements Serializable, Cloneable {
      */
     public Speed getSpeedZ() {
         return new Speed(vz, SpeedUnit.METERS_PER_SECOND);
-    }
-
-    /**
-     * Sets z coordinate of velocity of body frame resolved along ECEF-frame axes.
-     *
-     * @param vz z coordinate of body velocity to be set.
-     */
-    public void setVz(final Speed vz) {
-        this.vz = convertSpeed(vz);
-    }
-
-    /**
-     * Sets cartesian coordinates of body velocity resolved along ECEF-frame axes.
-     *
-     * @param vx x cartesian coordinate of body velocity.
-     * @param vy y cartesian coordinate of body velocity.
-     * @param vz z cartesian coordinate of body velocity.
-     */
-    public void setCoordinates(final Speed vx, final Speed vy, final Speed vz) {
-        setVx(vx);
-        setVy(vy);
-        setVz(vz);
     }
 
     /**

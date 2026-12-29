@@ -512,6 +512,10 @@ public class PROMedSRobustLateration3DSolver extends RobustLateration3DSolver {
     public Point3D solve() throws LockedException, NotReadyException, RobustEstimatorException {
         checkCanSolve();
 
+        /**
+         * Listener of the internal PROMedS robust estimator, which binds it to the common 3D lateration callbacks
+         * of this solver.
+         */
         class Listener extends RobustListener3D implements PROMedSRobustEstimatorListener<Point3D> {
             @Override
             public double[] getQualityScores() {

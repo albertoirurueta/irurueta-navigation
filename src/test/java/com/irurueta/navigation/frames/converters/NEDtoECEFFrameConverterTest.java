@@ -46,14 +46,14 @@ class NEDtoECEFFrameConverterTest {
     private static final int TIMES = 100;
 
     @Test
-    void testConstants() {
+    void constants_whenAccessed_matchEarthParameters() {
         assertEquals(NEDtoECEFFrameConverter.EARTH_EQUATORIAL_RADIUS_WGS84, Constants.EARTH_EQUATORIAL_RADIUS_WGS84,
                 0.0);
         assertEquals(NEDtoECEFFrameConverter.EARTH_ECCENTRICITY, Constants.EARTH_ECCENTRICITY, 0.0);
     }
 
     @Test
-    void testConstructor() {
+    void constructor_whenInvoked_setsSourceAndDestinationFrameTypes() {
         final var converter = new NEDtoECEFFrameConverter();
 
         // check
@@ -62,7 +62,8 @@ class NEDtoECEFFrameConverterTest {
     }
 
     @Test
-    void testConvertAndReturnNew() throws InvalidRotationMatrixException, InvalidSourceAndDestinationFrameTypeException,
+    void convertAndReturnNew_whenRandomFrame_roundTripsThroughEcef()
+            throws InvalidRotationMatrixException, InvalidSourceAndDestinationFrameTypeException,
             RotationException {
 
         var numValid = 0;
@@ -127,7 +128,8 @@ class NEDtoECEFFrameConverterTest {
     }
 
     @Test
-    void testConvert() throws InvalidRotationMatrixException, InvalidSourceAndDestinationFrameTypeException,
+    void convert_whenRandomFrame_roundTripsThroughEcef()
+            throws InvalidRotationMatrixException, InvalidSourceAndDestinationFrameTypeException,
             RotationException {
 
         var numValid = 0;
@@ -194,7 +196,7 @@ class NEDtoECEFFrameConverterTest {
     }
 
     @Test
-    void testConvertNEDtoECEFAndReturnNew() throws InvalidRotationMatrixException,
+    void convertNEDtoECEFAndReturnNew_whenRandomFrame_roundTripsThroughEcef() throws InvalidRotationMatrixException,
             InvalidSourceAndDestinationFrameTypeException, RotationException {
 
         var numValid = 0;
@@ -255,7 +257,8 @@ class NEDtoECEFFrameConverterTest {
     }
 
     @Test
-    void testConvertNEDtoECEF() throws InvalidRotationMatrixException, InvalidSourceAndDestinationFrameTypeException,
+    void convertNEDtoECEF_whenRandomFrame_roundTripsThroughEcef()
+            throws InvalidRotationMatrixException, InvalidSourceAndDestinationFrameTypeException,
             RotationException {
 
         var numValid = 0;

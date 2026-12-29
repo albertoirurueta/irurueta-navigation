@@ -4,6 +4,34 @@ Java 21 GNSS/INS navigation library built with Maven (no wrapper). Packages unde
 (ECI, ECEF and NED frames and their `converters`), `geodesic`, `gnss`, `lateration` (linear, non-linear and robust
 solvers) and `utils`.
 
+## Coding conventions
+
+- **Order members by visibility**, in main and test code: within each kind of member (fields, constructors, methods and
+  nested types), declare `public` first, then `protected`, then package-private, then `private`. For example, in tests
+  the `public` listener callbacks go before the package-private `setUp` and `@Test` methods. Checkstyle enforces it for
+  methods, constructors and nested types (`MethodVisibilityOrder`, `ConstructorVisibilityOrder` and
+  `NestedTypeVisibilityOrder`) and for fields (`DeclarationOrder`), in `checkstyle.xml` and `checkstyle-test.xml`.
+- **Declare the overloads of a method next to each other**, in main and test code. Ordering by visibility still applies,
+  so keep overloads in the same visibility band. Checkstyle enforces contiguity (`OverloadMethodsDeclarationOrder` in
+  `checkstyle.xml` and `checkstyle-test.xml`).
+- **Use type inference for local variables**, as `final var` when they are never reassigned. Keep the explicit type for
+  declarations without initializer or initialized to `null`, array initializers (`{...}`), several variables in one
+  declaration, a required type other than the inferred one (a supertype or a different numeric width), and right-hand
+  sides that do not convey the type (including generic mocks, where `var` would infer a raw type). Not enforced by
+  Checkstyle.
+- **Declare parameters and never reassigned local variables `final`.** Not enforced by Checkstyle.
+- **No Hungarian notation:** never prefix fields with `m` (use `listener`, not `mListener`). Checkstyle enforces it
+  (`MemberName` in `checkstyle.xml` and `checkstyle-test.xml`).
+- **Name test methods `methodBeingTested_whenCondition_expectedResult`**, each part in `lowerCamelCase`, e.g.
+  `setThreshold_whenValid_getThresholdReturnsSameValue`. Use `constructor` as the first part for constructor tests and
+  `constants` for constant checks. Tell apart similar tests with a more precise condition, never a numeric suffix.
+  Test methods are package-private. Checkstyle enforces the pattern and the visibility on annotated test methods only
+  (`@Test`, `@ParameterizedTest`, `@RepeatedTest`, `@TestFactory` and `@TestTemplate`), with `TestMethodName` and
+  `TestMethodVisibility` in `checkstyle-test.xml`; `setUp`, helpers and callbacks keep plain `camelCase` names.
+
+Checkstyle runs at `mvn verify`, on main sources with `checkstyle.xml` and on test sources with `checkstyle-test.xml`,
+and fails the build on violations. `-Dquality.skip=true` skips both, together with PMD, CPD and SpotBugs.
+
 ## irurueta dependencies
 
 This library depends on other `com.irurueta` libraries. Their classes must be reused whenever possible, never

@@ -27,7 +27,7 @@ class PolygonAreaTest {
     private static final double LARGE_ABSOLUTE_ERROR = 1e-6;
 
     @Test
-    void testConstructor() {
+    void constructor_whenPolylineOrPolygon_hasEllipsoidParametersAndNoCurrentPoint() {
         //test with polyline
         var area = new PolygonArea(Geodesic.WGS84, true);
 
@@ -52,7 +52,7 @@ class PolygonAreaTest {
     }
 
     @Test
-    void testClear() {
+    void clear_whenNoPointsWereAdded_keepsEllipsoidParametersAndNoCurrentPoint() {
         final var area = new PolygonArea(Geodesic.WGS84, true);
 
         area.clear();
@@ -67,7 +67,7 @@ class PolygonAreaTest {
     }
 
     @Test
-    void testAddPointAndCompute() {
+    void addPoint_whenVerticesDefinePolylineOrPolygon_computeReturnsExpectedResult() {
         //define polygon around Plaça Sant Jaume, Barcelona using the following coordinates:
         //41.382643,2.176700
         //41.382524,2.176861
@@ -100,8 +100,8 @@ class PolygonAreaTest {
         polyArea.addPoint(lat1, lon1);
         area.addPoint(lat1, lon1);
 
-        var polyResult = polyArea.compute();
-        var areaResult = area.compute();
+        final var polyResult = polyArea.compute();
+        final var areaResult = area.compute();
 
         assertEquals(5, polyResult.getNum());
         assertEquals(121.34, polyResult.getPerimeter(), 1.0);
@@ -113,7 +113,7 @@ class PolygonAreaTest {
     }
 
     @Test
-    void testAddEdge() {
+    void addEdge_whenEdgesJoinSameVertices_computeReturnsSameResultAsAddPoint() {
         //define polygon around Plaça Sant Jaume, Barcelona using the following coordinates:
         //41.382643,2.176700
         //41.382524,2.176861
@@ -133,10 +133,10 @@ class PolygonAreaTest {
         final var lon4 = 2.177009;
 
         assertNotNull(Geodesic.WGS84);
-        var data1 = Geodesic.WGS84.inverse(lat1, lon1, lat2, lon2);
-        var data2 = Geodesic.WGS84.inverse(lat2, lon2, lat3, lon3);
-        var data3 = Geodesic.WGS84.inverse(lat3, lon3, lat4, lon4);
-        var data4 = Geodesic.WGS84.inverse(lat4, lon4, lat1, lon1);
+        final var data1 = Geodesic.WGS84.inverse(lat1, lon1, lat2, lon2);
+        final var data2 = Geodesic.WGS84.inverse(lat2, lon2, lat3, lon3);
+        final var data3 = Geodesic.WGS84.inverse(lat3, lon3, lat4, lon4);
+        final var data4 = Geodesic.WGS84.inverse(lat4, lon4, lat1, lon1);
 
         final var polyArea = new PolygonArea(Geodesic.WGS84, true);
         final var area = new PolygonArea(Geodesic.WGS84, false);
@@ -193,7 +193,7 @@ class PolygonAreaTest {
     }
 
     @Test
-    void testCompute() {
+    void compute_whenTraversalIsReversed_returnsNegativeOrRemainingEarthArea() {
         //define polygon around Plaça Sant Jaume, Barcelona using the following coordinates:
         //41.382643,2.176700
         //41.382524,2.176861
@@ -234,7 +234,7 @@ class PolygonAreaTest {
     }
 
     @Test
-    void testTestPoint() {
+    void testPoint_whenLastVertexIsTentative_returnsSameResultAsAddingIt() {
         //define polygon around Plaça Sant Jaume, Barcelona using the following coordinates:
         //41.382643,2.176700
         //41.382524,2.176861
@@ -331,7 +331,7 @@ class PolygonAreaTest {
     }
 
     @Test
-    void testTestEdge() {
+    void testEdge_whenLastEdgeIsTentative_returnsSameResultAsAddingIt() {
         //define polygon around Plaça Sant Jaume, Barcelona using the following coordinates:
         //41.382643,2.176700
         //41.382524,2.176861

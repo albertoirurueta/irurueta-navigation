@@ -56,7 +56,7 @@ class ECEFPositionTest {
     private static final double ABSOLUTE_ERROR = 1e-8;
 
     @Test
-    void testConstructor() {
+    void constructor_whenValidArguments_initializesCoordinates() {
 
         // test empty constructor
         var position = new ECEFPosition();
@@ -66,9 +66,9 @@ class ECEFPositionTest {
         assertEquals(0.0, position.getY(), 0.0);
         assertEquals(0.0, position.getZ(), 0.0);
 
-        Distance distanceX = position.getDistanceX();
-        Distance distanceY = position.getDistanceY();
-        Distance distanceZ = position.getDistanceZ();
+        var distanceX = position.getDistanceX();
+        var distanceY = position.getDistanceY();
+        var distanceZ = position.getDistanceZ();
 
         assertEquals(0.0, distanceX.getValue().doubleValue(), 0.0);
         assertEquals(DistanceUnit.METER, distanceX.getUnit());
@@ -134,7 +134,7 @@ class ECEFPositionTest {
     }
 
     @Test
-    void testGetSetX() {
+    void setX_whenValue_getXReturnsSameValue() {
         final var randomizer = new UniformRandomizer();
         final var x = randomizer.nextDouble(MIN_POSITION_VALUE, MAX_POSITION_VALUE);
 
@@ -151,7 +151,7 @@ class ECEFPositionTest {
     }
 
     @Test
-    void testGetSetY() {
+    void setY_whenValue_getYReturnsSameValue() {
         final var randomizer = new UniformRandomizer();
         final var y = randomizer.nextDouble(MIN_POSITION_VALUE, MAX_POSITION_VALUE);
 
@@ -168,7 +168,7 @@ class ECEFPositionTest {
     }
 
     @Test
-    void testGetSetZ() {
+    void setZ_whenValue_getZReturnsSameValue() {
         final var randomizer = new UniformRandomizer();
         final var z = randomizer.nextDouble(MIN_POSITION_VALUE, MAX_POSITION_VALUE);
 
@@ -185,7 +185,7 @@ class ECEFPositionTest {
     }
 
     @Test
-    void testSetCoordinates() {
+    void setCoordinates_whenValues_getXyzReturnSameValues() {
         final var randomizer = new UniformRandomizer();
         final var x = randomizer.nextDouble(MIN_POSITION_VALUE, MAX_POSITION_VALUE);
         final var y = randomizer.nextDouble(MIN_POSITION_VALUE, MAX_POSITION_VALUE);
@@ -208,7 +208,7 @@ class ECEFPositionTest {
     }
 
     @Test
-    void testGetSetPosition() {
+    void setPosition_whenPoint_getPositionReturnsSameValue() {
         final var randomizer = new UniformRandomizer();
         final var x = randomizer.nextDouble(MIN_POSITION_VALUE, MAX_POSITION_VALUE);
         final var y = randomizer.nextDouble(MIN_POSITION_VALUE, MAX_POSITION_VALUE);
@@ -233,7 +233,7 @@ class ECEFPositionTest {
     }
 
     @Test
-    void testGetSetDistanceX() {
+    void setX_whenDistance_getDistanceXReturnsSameValue() {
         final var randomizer = new UniformRandomizer();
         final var x = randomizer.nextDouble(MIN_POSITION_VALUE, MAX_POSITION_VALUE);
 
@@ -259,7 +259,7 @@ class ECEFPositionTest {
     }
 
     @Test
-    void testGetSetDistanceY() {
+    void setY_whenDistance_getDistanceYReturnsSameValue() {
         final var randomizer = new UniformRandomizer();
         final var y = randomizer.nextDouble(MIN_POSITION_VALUE, MAX_POSITION_VALUE);
 
@@ -285,7 +285,7 @@ class ECEFPositionTest {
     }
 
     @Test
-    void testGetSetDistanceZ() {
+    void setZ_whenDistance_getDistanceZReturnsSameValue() {
         final var randomizer = new UniformRandomizer();
         final var z = randomizer.nextDouble(MIN_POSITION_VALUE, MAX_POSITION_VALUE);
 
@@ -311,7 +311,7 @@ class ECEFPositionTest {
     }
 
     @Test
-    void testSetDistanceCoordinates() {
+    void setCoordinates_whenDistances_getDistanceComponentsReturnSameValues() {
         final var randomizer = new UniformRandomizer();
         final var x = randomizer.nextDouble(MIN_POSITION_VALUE, MAX_POSITION_VALUE);
         final var y = randomizer.nextDouble(MIN_POSITION_VALUE, MAX_POSITION_VALUE);
@@ -332,7 +332,7 @@ class ECEFPositionTest {
     }
 
     @Test
-    void testGetNorm() {
+    void getNorm_whenCoordinatesSet_returnsEuclideanNorm() {
         final var randomizer = new UniformRandomizer();
         final var x = randomizer.nextDouble(MIN_POSITION_VALUE, MAX_POSITION_VALUE);
         final var y = randomizer.nextDouble(MIN_POSITION_VALUE, MAX_POSITION_VALUE);
@@ -353,7 +353,7 @@ class ECEFPositionTest {
     }
 
     @Test
-    void testCopyTo() {
+    void copyTo_whenOutputProvided_copiesAllValues() {
         final var randomizer = new UniformRandomizer();
         final var x = randomizer.nextDouble(MIN_POSITION_VALUE, MAX_POSITION_VALUE);
         final var y = randomizer.nextDouble(MIN_POSITION_VALUE, MAX_POSITION_VALUE);
@@ -371,7 +371,7 @@ class ECEFPositionTest {
     }
 
     @Test
-    void testCopyFrom() {
+    void copyFrom_whenInputProvided_copiesAllValues() {
         final var randomizer = new UniformRandomizer();
         final var x = randomizer.nextDouble(MIN_POSITION_VALUE, MAX_POSITION_VALUE);
         final var y = randomizer.nextDouble(MIN_POSITION_VALUE, MAX_POSITION_VALUE);
@@ -389,7 +389,7 @@ class ECEFPositionTest {
     }
 
     @Test
-    void testAsArray() {
+    void asArray_whenValidOrWrongLengthArray_returnsComponentsOrThrows() {
         final var randomizer = new UniformRandomizer();
         final var x = randomizer.nextDouble(MIN_POSITION_VALUE, MAX_POSITION_VALUE);
         final var y = randomizer.nextDouble(MIN_POSITION_VALUE, MAX_POSITION_VALUE);
@@ -413,7 +413,7 @@ class ECEFPositionTest {
     }
 
     @Test
-    void testAsMatrix() throws WrongSizeException {
+    void asMatrix_whenInvoked_returnsComponents() throws WrongSizeException {
         final var randomizer = new UniformRandomizer();
         final var x = randomizer.nextDouble(MIN_POSITION_VALUE, MAX_POSITION_VALUE);
         final var y = randomizer.nextDouble(MIN_POSITION_VALUE, MAX_POSITION_VALUE);
@@ -438,7 +438,7 @@ class ECEFPositionTest {
     }
 
     @Test
-    void testHashCode() {
+    void hashCode_whenInstancesAreEqualOrDifferent_matchesEquality() {
         final var randomizer = new UniformRandomizer();
         final var x = randomizer.nextDouble(MIN_POSITION_VALUE, MAX_POSITION_VALUE);
         final var y = randomizer.nextDouble(MIN_POSITION_VALUE, MAX_POSITION_VALUE);
@@ -453,7 +453,7 @@ class ECEFPositionTest {
     }
 
     @Test
-    void testEquals() {
+    void equals_whenSameEqualDifferentOrNull_returnsExpectedResult() {
         final var randomizer = new UniformRandomizer();
         final var x = randomizer.nextDouble(MIN_POSITION_VALUE, MAX_POSITION_VALUE);
         final var y = randomizer.nextDouble(MIN_POSITION_VALUE, MAX_POSITION_VALUE);
@@ -477,7 +477,7 @@ class ECEFPositionTest {
     }
 
     @Test
-    void testEqualsWithThreshold() {
+    void equals_whenThresholdProvided_returnsTrueOnlyForMatchingValues() {
         final var randomizer = new UniformRandomizer();
         final var x = randomizer.nextDouble(MIN_POSITION_VALUE, MAX_POSITION_VALUE);
         final var y = randomizer.nextDouble(MIN_POSITION_VALUE, MAX_POSITION_VALUE);
@@ -494,7 +494,7 @@ class ECEFPositionTest {
     }
 
     @Test
-    void testClone() throws CloneNotSupportedException {
+    void clone_whenInvoked_returnsEqualInstance() throws CloneNotSupportedException {
         final var randomizer = new UniformRandomizer();
         final var x = randomizer.nextDouble(MIN_POSITION_VALUE, MAX_POSITION_VALUE);
         final var y = randomizer.nextDouble(MIN_POSITION_VALUE, MAX_POSITION_VALUE);
@@ -508,7 +508,7 @@ class ECEFPositionTest {
     }
 
     @Test
-    void testSerializeDeserialize() throws IOException, ClassNotFoundException {
+    void equals_whenSerializedAndDeserialized_returnsTrueForCopy() throws IOException, ClassNotFoundException {
         final var randomizer = new UniformRandomizer();
         final var x = randomizer.nextDouble(MIN_POSITION_VALUE, MAX_POSITION_VALUE);
         final var y = randomizer.nextDouble(MIN_POSITION_VALUE, MAX_POSITION_VALUE);

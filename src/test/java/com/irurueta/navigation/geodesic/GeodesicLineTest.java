@@ -24,7 +24,7 @@ class GeodesicLineTest {
     private static final double ABSOLUTE_ERROR = 1e-9;
 
     @Test
-    void testConstructor() {
+    void constructor_whenStartPointAndAzimuthAreGiven_setsLineProperties() {
         //define polygon around Plaça Sant Jaume, Barcelona using the following coordinates:
         //41.382643,2.176700
         //41.382524,2.176861
@@ -61,7 +61,7 @@ class GeodesicLineTest {
     }
 
     @Test
-    void testPosition() {
+    void position_whenDistanceOfInverseSolutionIsGiven_returnsSameData() {
         //define polygon around Plaça Sant Jaume, Barcelona using the following coordinates:
         //41.382643,2.176700
         //41.382524,2.176861
@@ -123,7 +123,7 @@ class GeodesicLineTest {
     }
 
     @Test
-    void testArcPosition() {
+    void arcPosition_whenArcOfInverseSolutionIsGiven_returnsSameData() {
         //define polygon around Plaça Sant Jaume, Barcelona using the following coordinates:
         //41.382643,2.176700
         //41.382524,2.176861
@@ -185,7 +185,7 @@ class GeodesicLineTest {
     }
 
     @Test
-    void testGetSetDistance() {
+    void setDistance_whenDistanceOfInverseSolutionIsGiven_updatesDistanceAndArc() {
         //define polygon around Plaça Sant Jaume, Barcelona using the following coordinates:
         //41.382643,2.176700
         //41.382524,2.176861
@@ -211,7 +211,7 @@ class GeodesicLineTest {
     }
 
     @Test
-    void testGetSetArc() {
+    void setArc_whenArcOfInverseSolutionIsGiven_updatesArcAndDistance() {
         //define polygon around Plaça Sant Jaume, Barcelona using the following coordinates:
         //41.382643,2.176700
         //41.382524,2.176861
@@ -237,7 +237,7 @@ class GeodesicLineTest {
     }
 
     @Test
-    void testGenSetDistance() {
+    void genSetDistance_whenDistanceOrArcModeIsUsed_updatesDistanceAndArc() {
         //define polygon around Plaça Sant Jaume, Barcelona using the following coordinates:
         //41.382643,2.176700
         //41.382524,2.176861
@@ -273,7 +273,7 @@ class GeodesicLineTest {
     }
 
     @Test
-    void testCapabilities() {
+    void capabilities_whenLineUsesDefaultMask_includesExpectedCapabilities() {
         //define polygon around Plaça Sant Jaume, Barcelona using the following coordinates:
         //41.382643,2.176700
         //41.382524,2.176861

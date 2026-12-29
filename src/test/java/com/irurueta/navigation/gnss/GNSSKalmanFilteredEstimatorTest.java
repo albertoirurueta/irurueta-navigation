@@ -82,8 +82,38 @@ class GNSSKalmanFilteredEstimatorTest implements GNSSKalmanFilteredEstimatorList
     private int propagateEnd;
     private int reset;
 
+    @Override
+    public void onUpdateStart(final GNSSKalmanFilteredEstimator estimator) {
+        checkLocked(estimator);
+        updateStart++;
+    }
+
+    @Override
+    public void onUpdateEnd(final GNSSKalmanFilteredEstimator estimator) {
+        checkLocked(estimator);
+        updateEnd++;
+    }
+
+    @Override
+    public void onPropagateStart(final GNSSKalmanFilteredEstimator estimator) {
+        checkLocked(estimator);
+        propagateStart++;
+    }
+
+    @Override
+    public void onPropagateEnd(final GNSSKalmanFilteredEstimator estimator) {
+        checkLocked(estimator);
+        propagateEnd++;
+    }
+
+    @Override
+    public void onReset(final GNSSKalmanFilteredEstimator estimator) {
+        checkLocked(estimator);
+        reset++;
+    }
+
     @Test
-    void testConstructor() {
+    void constructor_whenCalledWithEveryOverload_initializesDefaultsAndArguments() {
 
         // test empty constructor
         var estimator = new GNSSKalmanFilteredEstimator();
@@ -119,7 +149,7 @@ class GNSSKalmanFilteredEstimatorTest implements GNSSKalmanFilteredEstimatorList
         estimator.getEpochIntervalAsTime(epochIntervalTime);
         assertEquals(new Time(0.0, TimeUnit.SECOND), epochIntervalTime);
         assertEquals(new Time(0.0, TimeUnit.SECOND), estimator.getEpochIntervalAsTime());
-        var config2 = new GNSSKalmanConfig();
+        final var config2 = new GNSSKalmanConfig();
         assertTrue(estimator.getConfig(config2));
         assertEquals(config, config2);
         assertEquals(config, estimator.getConfig());
@@ -364,7 +394,7 @@ class GNSSKalmanFilteredEstimatorTest implements GNSSKalmanFilteredEstimatorList
     }
 
     @Test
-    void testGetSetListener() throws LockedException {
+    void setListener_whenValid_getListenerReturnsSameValue() throws LockedException {
         final var estimator = new GNSSKalmanFilteredEstimator();
 
         // check default value
@@ -378,7 +408,7 @@ class GNSSKalmanFilteredEstimatorTest implements GNSSKalmanFilteredEstimatorList
     }
 
     @Test
-    void testGetSetEpochInterval() throws LockedException {
+    void setEpochInterval_whenValid_getEpochIntervalReturnsSameValue() throws LockedException {
         final var estimator = new GNSSKalmanFilteredEstimator();
 
         // check default value
@@ -394,7 +424,7 @@ class GNSSKalmanFilteredEstimatorTest implements GNSSKalmanFilteredEstimatorList
     }
 
     @Test
-    void testGetSetEpochIntervalAsTime() throws LockedException {
+    void setEpochInterval_whenTimeGiven_getEpochIntervalAsTimeReturnsSameValue() throws LockedException {
         final var estimator = new GNSSKalmanFilteredEstimator();
 
         // check default value
@@ -419,7 +449,7 @@ class GNSSKalmanFilteredEstimatorTest implements GNSSKalmanFilteredEstimatorList
     }
 
     @Test
-    void testGetSetConfig() throws LockedException {
+    void setConfig_whenValid_getConfigReturnsEqualValue() throws LockedException {
         final var estimator = new GNSSKalmanFilteredEstimator();
 
         // check default value
@@ -440,7 +470,7 @@ class GNSSKalmanFilteredEstimatorTest implements GNSSKalmanFilteredEstimatorList
     }
 
     @Test
-    void testIsUpdateMeasurementsReady() {
+    void isUpdateMeasurementsReady_whenNullEmptyOrEnoughMeasurements_returnsExpectedResult() {
         //noinspection ConstantConditions
         assertFalse(GNSSKalmanFilteredEstimator.isUpdateMeasurementsReady(null));
 
@@ -454,7 +484,8 @@ class GNSSKalmanFilteredEstimatorTest implements GNSSKalmanFilteredEstimatorList
     }
 
     @Test
-    void testUpdateMeasurements() throws LockedException, NotReadyException, GNSSException {
+    void updateMeasurements_whenMeasurementsAreValid_estimatesUserStateAndNotifiesListener()
+            throws LockedException, NotReadyException, GNSSException {
 
         var numValid = 0;
         for (var t = 0; t < TIMES; t++) {
@@ -611,7 +642,7 @@ class GNSSKalmanFilteredEstimatorTest implements GNSSKalmanFilteredEstimatorList
     }
 
     @Test
-    void testUpdateWhenNotReadyThrowsNotReadyException() {
+    void updateMeasurements_whenNotReady_throwsNotReadyException() {
 
         final var kalmanConfig = generateKalmanConfig();
         final var estimator = new GNSSKalmanFilteredEstimator(kalmanConfig);
@@ -621,7 +652,8 @@ class GNSSKalmanFilteredEstimatorTest implements GNSSKalmanFilteredEstimatorList
     }
 
     @Test
-    void testPropagate() throws LockedException, NotReadyException, GNSSException {
+    void propagate_whenStateExists_propagatesEstimationAndCovariance()
+            throws LockedException, NotReadyException, GNSSException {
 
         var numValid = 0;
         for (var t = 0; t < TIMES; t++) {
@@ -817,7 +849,7 @@ class GNSSKalmanFilteredEstimatorTest implements GNSSKalmanFilteredEstimatorList
     }
 
     @Test
-    void testPropagateWhenNotReadyThrowsNotReadyException() {
+    void propagate_whenNotReady_throwsNotReadyException() {
 
         final var kalmanConfig = generateKalmanConfig();
         final var estimator = new GNSSKalmanFilteredEstimator(kalmanConfig);
@@ -826,7 +858,8 @@ class GNSSKalmanFilteredEstimatorTest implements GNSSKalmanFilteredEstimatorList
     }
 
     @Test
-    void testReset() throws LockedException, NotReadyException, GNSSException {
+    void reset_whenStateExists_clearsStateAndAllowsNewUpdate()
+            throws LockedException, NotReadyException, GNSSException {
 
         var numValid = 0;
         for (var t = 0; t < TIMES; t++) {
@@ -981,36 +1014,6 @@ class GNSSKalmanFilteredEstimatorTest implements GNSSKalmanFilteredEstimatorList
         }
 
         assertTrue(numValid > 0);
-    }
-
-    @Override
-    public void onUpdateStart(final GNSSKalmanFilteredEstimator estimator) {
-        checkLocked(estimator);
-        updateStart++;
-    }
-
-    @Override
-    public void onUpdateEnd(final GNSSKalmanFilteredEstimator estimator) {
-        checkLocked(estimator);
-        updateEnd++;
-    }
-
-    @Override
-    public void onPropagateStart(final GNSSKalmanFilteredEstimator estimator) {
-        checkLocked(estimator);
-        propagateStart++;
-    }
-
-    @Override
-    public void onPropagateEnd(final GNSSKalmanFilteredEstimator estimator) {
-        checkLocked(estimator);
-        propagateEnd++;
-    }
-
-    @Override
-    public void onReset(final GNSSKalmanFilteredEstimator estimator) {
-        checkLocked(estimator);
-        reset++;
     }
 
     private void reset() {

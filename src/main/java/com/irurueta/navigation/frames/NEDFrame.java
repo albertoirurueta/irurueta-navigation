@@ -631,6 +631,56 @@ public class NEDFrame implements Frame, Serializable, Cloneable {
     }
 
     /**
+     * Sets body position.
+     *
+     * @param latitude  latitude expressed in radians to be set.
+     * @param longitude longitude expressed in radians to be set.
+     * @param height    height to be set.
+     */
+    public void setPosition(final double latitude, final double longitude, final Distance height) {
+        this.latitude = latitude;
+        this.longitude = longitude;
+        setHeightDistance(height);
+    }
+
+    /**
+     * Sets body position.
+     *
+     * @param latitude  latitude to be set.
+     * @param longitude longitude to be set.
+     * @param height    height expressed in meters to be set.
+     */
+    public void setPosition(final Angle latitude, final Angle longitude, final double height) {
+        setLatitudeAngle(latitude);
+        setLongitudeAngle(longitude);
+        this.height = height;
+    }
+
+    /**
+     * Sets body position.
+     *
+     * @param latitude  latitude to be set.
+     * @param longitude longitude to be set.
+     * @param height    height to be set.
+     */
+    public void setPosition(final Angle latitude, final Angle longitude, final Distance height) {
+        setLatitudeAngle(latitude);
+        setLongitudeAngle(longitude);
+        setHeightDistance(height);
+    }
+
+    /**
+     * Sets curvilinear position, expressed in terms of latitude, longitude and height.
+     *
+     * @param position curvilinear position to be set.
+     */
+    public void setPosition(final NEDPosition position) {
+        latitude = position.getLatitude();
+        longitude = position.getLongitude();
+        height = position.getHeight();
+    }
+
+    /**
      * Gets latitude.
      *
      * @param result instance where latitude will be stored.
@@ -718,45 +768,6 @@ public class NEDFrame implements Frame, Serializable, Cloneable {
     }
 
     /**
-     * Sets body position.
-     *
-     * @param latitude  latitude expressed in radians to be set.
-     * @param longitude longitude expressed in radians to be set.
-     * @param height    height to be set.
-     */
-    public void setPosition(final double latitude, final double longitude, final Distance height) {
-        this.latitude = latitude;
-        this.longitude = longitude;
-        setHeightDistance(height);
-    }
-
-    /**
-     * Sets body position.
-     *
-     * @param latitude  latitude to be set.
-     * @param longitude longitude to be set.
-     * @param height    height expressed in meters to be set.
-     */
-    public void setPosition(final Angle latitude, final Angle longitude, final double height) {
-        setLatitudeAngle(latitude);
-        setLongitudeAngle(longitude);
-        this.height = height;
-    }
-
-    /**
-     * Sets body position.
-     *
-     * @param latitude  latitude to be set.
-     * @param longitude longitude to be set.
-     * @param height    height to be set.
-     */
-    public void setPosition(final Angle latitude, final Angle longitude, final Distance height) {
-        setLatitudeAngle(latitude);
-        setLongitudeAngle(longitude);
-        setHeightDistance(height);
-    }
-
-    /**
      * Gets curvilinear position, expressed in terms of latitude, longitude and height.
      *
      * @param result instance where curvilinear coordinates will be stored.
@@ -772,17 +783,6 @@ public class NEDFrame implements Frame, Serializable, Cloneable {
      */
     public NEDPosition getPosition() {
         return new NEDPosition(latitude, longitude, height);
-    }
-
-    /**
-     * Sets curvilinear position, expressed in terms of latitude, longitude and height.
-     *
-     * @param position curvilinear position to be set.
-     */
-    public void setPosition(final NEDPosition position) {
-        latitude = position.getLatitude();
-        longitude = position.getLongitude();
-        height = position.getHeight();
     }
 
     /**
@@ -1232,7 +1232,7 @@ public class NEDFrame implements Frame, Serializable, Cloneable {
             return false;
         }
 
-        final NEDFrame other = (NEDFrame) obj;
+        final var other = (NEDFrame) obj;
         return equals(other);
     }
 

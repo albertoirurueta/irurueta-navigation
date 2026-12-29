@@ -54,7 +54,7 @@ class NEDPositionTest {
     private static final double MAX_HEIGHT = 50.0;
 
     @Test
-    void testConstructor() {
+    void constructor_whenValidArguments_initializesCoordinates() {
 
         // test empty constructor
         var position = new NEDPosition();
@@ -133,7 +133,7 @@ class NEDPositionTest {
     }
 
     @Test
-    void testGetSetLatitude() {
+    void setLatitude_whenValid_getLatitudeReturnsSameValue() {
         final var position = new NEDPosition();
 
         // check default value
@@ -150,7 +150,7 @@ class NEDPositionTest {
     }
 
     @Test
-    void testGetSetLongitude() {
+    void setLongitude_whenValid_getLongitudeReturnsSameValue() {
         final var position = new NEDPosition();
 
         // check default value
@@ -167,7 +167,7 @@ class NEDPositionTest {
     }
 
     @Test
-    void testGetSetHeight() {
+    void setHeight_whenValid_getHeightReturnsSameValue() {
         final var position = new NEDPosition();
 
         // check default value
@@ -184,7 +184,7 @@ class NEDPositionTest {
     }
 
     @Test
-    void testSetCoordinates() {
+    void setCoordinates_whenRadiansAndMeters_updatesGeodeticCoordinates() {
         final var position = new NEDPosition();
 
         // check default values
@@ -207,7 +207,7 @@ class NEDPositionTest {
     }
 
     @Test
-    void testGetSetLatitudeAngle() {
+    void setLatitudeAngle_whenValid_getLatitudeAngleReturnsSameValue() {
         final var position = new NEDPosition();
 
         // check default values
@@ -232,7 +232,7 @@ class NEDPositionTest {
     }
 
     @Test
-    void testGetSetLongitudeAngle() {
+    void setLongitudeAngle_whenValid_getLongitudeAngleReturnsSameValue() {
         final var position = new NEDPosition();
 
         // check default values
@@ -257,7 +257,7 @@ class NEDPositionTest {
     }
 
     @Test
-    void testGetSetHeightDistance() {
+    void setHeightDistance_whenValid_getHeightDistanceReturnsSameValue() {
         final var position = new NEDPosition();
 
         // check default values
@@ -282,7 +282,7 @@ class NEDPositionTest {
     }
 
     @Test
-    void testSetAngleAndDistanceCoordinates() {
+    void setCoordinates_whenAnglesAndDistance_updatesGeodeticCoordinates() {
         final var randomizer = new UniformRandomizer();
         final var latitude = Math.toRadians(randomizer.nextDouble(MIN_ANGLE_DEGREES, MAX_ANGLE_DEGREES));
         final var longitude = Math.toRadians(randomizer.nextDouble(MIN_ANGLE_DEGREES, MAX_ANGLE_DEGREES));
@@ -322,7 +322,7 @@ class NEDPositionTest {
     }
 
     @Test
-    void testCopyTo() {
+    void copyTo_whenOutputProvided_copiesAllValues() {
         final var randomizer = new UniformRandomizer();
         final var latitude = Math.toRadians(randomizer.nextDouble(MIN_ANGLE_DEGREES, MAX_ANGLE_DEGREES));
         final var longitude = Math.toRadians(randomizer.nextDouble(MIN_ANGLE_DEGREES, MAX_ANGLE_DEGREES));
@@ -339,7 +339,7 @@ class NEDPositionTest {
     }
 
     @Test
-    void testCopyFrom() {
+    void copyFrom_whenInputProvided_copiesAllValues() {
         final var randomizer = new UniformRandomizer();
         final var latitude = Math.toRadians(randomizer.nextDouble(MIN_ANGLE_DEGREES, MAX_ANGLE_DEGREES));
         final var longitude = Math.toRadians(randomizer.nextDouble(MIN_ANGLE_DEGREES, MAX_ANGLE_DEGREES));
@@ -356,7 +356,7 @@ class NEDPositionTest {
     }
 
     @Test
-    void testHashCode() {
+    void hashCode_whenInstancesAreEqualOrDifferent_matchesEquality() {
         final var randomizer = new UniformRandomizer();
         final var latitude = Math.toRadians(randomizer.nextDouble(MIN_ANGLE_DEGREES, MAX_ANGLE_DEGREES));
         final var longitude = Math.toRadians(randomizer.nextDouble(MIN_ANGLE_DEGREES, MAX_ANGLE_DEGREES));
@@ -371,7 +371,7 @@ class NEDPositionTest {
     }
 
     @Test
-    void testEquals() {
+    void equals_whenSameEqualDifferentOrNull_returnsExpectedResult() {
         final var randomizer = new UniformRandomizer();
         final var latitude = Math.toRadians(randomizer.nextDouble(MIN_ANGLE_DEGREES, MAX_ANGLE_DEGREES));
         final var longitude = Math.toRadians(randomizer.nextDouble(MIN_ANGLE_DEGREES, MAX_ANGLE_DEGREES));
@@ -395,7 +395,7 @@ class NEDPositionTest {
     }
 
     @Test
-    void testEqualsWithThreshold() {
+    void equals_whenThresholdProvided_returnsTrueOnlyForMatchingValues() {
         final var randomizer = new UniformRandomizer();
         final var latitude = Math.toRadians(randomizer.nextDouble(MIN_ANGLE_DEGREES, MAX_ANGLE_DEGREES));
         final var longitude = Math.toRadians(randomizer.nextDouble(MIN_ANGLE_DEGREES, MAX_ANGLE_DEGREES));
@@ -412,7 +412,7 @@ class NEDPositionTest {
     }
 
     @Test
-    void testClone() throws CloneNotSupportedException {
+    void clone_whenInvoked_returnsEqualInstance() throws CloneNotSupportedException {
         final var randomizer = new UniformRandomizer();
         final var latitude = Math.toRadians(randomizer.nextDouble(MIN_ANGLE_DEGREES, MAX_ANGLE_DEGREES));
         final var longitude = Math.toRadians(randomizer.nextDouble(MIN_ANGLE_DEGREES, MAX_ANGLE_DEGREES));
@@ -426,7 +426,7 @@ class NEDPositionTest {
     }
 
     @Test
-    void testSerializeDeserialize() throws IOException, ClassNotFoundException {
+    void equals_whenSerializedAndDeserialized_returnsTrueForCopy() throws IOException, ClassNotFoundException {
         final var randomizer = new UniformRandomizer();
         final var latitude = Math.toRadians(randomizer.nextDouble(MIN_ANGLE_DEGREES, MAX_ANGLE_DEGREES));
         final var longitude = Math.toRadians(randomizer.nextDouble(MIN_ANGLE_DEGREES, MAX_ANGLE_DEGREES));

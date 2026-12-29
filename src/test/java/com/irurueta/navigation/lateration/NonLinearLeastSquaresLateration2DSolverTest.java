@@ -53,8 +53,20 @@ class NonLinearLeastSquaresLateration2DSolverTest implements LaterationSolverLis
     private int solveStart;
     private int solveEnd;
 
+    @Override
+    public void onSolveStart(final LaterationSolver<Point2D> solver) {
+        solveStart++;
+        checkLocked((NonLinearLeastSquaresLateration2DSolver) solver);
+    }
+
+    @Override
+    public void onSolveEnd(final LaterationSolver<Point2D> solver) {
+        solveEnd++;
+        checkLocked((NonLinearLeastSquaresLateration2DSolver) solver);
+    }
+
     @Test
-    void testConstructor() {
+    void constructor_whenValidOrInvalidArguments_setsValuesOrThrowsIllegalArgumentException() {
         // empty constructor
         var solver = new NonLinearLeastSquaresLateration2DSolver();
 
@@ -599,7 +611,7 @@ class NonLinearLeastSquaresLateration2DSolverTest implements LaterationSolverLis
     }
 
     @Test
-    void testGetSetCircles() throws LockedException {
+    void setCircles_whenValid_getCirclesReturnsEquivalentCircles() throws LockedException {
         final var randomizer = new UniformRandomizer();
 
         final var solver = new NonLinearLeastSquaresLateration2DSolver();
@@ -639,7 +651,7 @@ class NonLinearLeastSquaresLateration2DSolverTest implements LaterationSolverLis
     }
 
     @Test
-    void testGetSetCirclesAndStandardDeviations() throws LockedException {
+    void setCirclesAndStandardDeviations_whenValid_gettersReturnEquivalentValues() throws LockedException {
         final var randomizer = new UniformRandomizer();
 
         final var solver = new NonLinearLeastSquaresLateration2DSolver();
@@ -689,7 +701,7 @@ class NonLinearLeastSquaresLateration2DSolverTest implements LaterationSolverLis
     }
 
     @Test
-    void testGetSetListener() throws LockedException {
+    void setListener_whenValid_getListenerReturnsSameValue() throws LockedException {
         final var solver = new NonLinearLeastSquaresLateration2DSolver();
 
         // initial value
@@ -705,7 +717,7 @@ class NonLinearLeastSquaresLateration2DSolverTest implements LaterationSolverLis
     }
 
     @Test
-    void testGetSetPositionsAndDistances() throws LockedException {
+    void setPositionsAndDistances_whenValid_gettersReturnSameValues() throws LockedException {
         final var solver = new NonLinearLeastSquaresLateration2DSolver();
 
         // initial value
@@ -736,7 +748,7 @@ class NonLinearLeastSquaresLateration2DSolverTest implements LaterationSolverLis
     }
 
     @Test
-    void testGetSetPositionsDistancesAndStandardDeviations() throws LockedException {
+    void setPositionsDistancesAndStandardDeviations_whenValid_gettersReturnSameValues() throws LockedException {
         final var solver = new NonLinearLeastSquaresLateration2DSolver();
 
         // initial value
@@ -770,7 +782,7 @@ class NonLinearLeastSquaresLateration2DSolverTest implements LaterationSolverLis
     }
 
     @Test
-    void testGetSetInitialPosition() throws LockedException {
+    void setInitialPosition_whenValid_getInitialPositionReturnsSameValue() throws LockedException {
         final var solver = new NonLinearLeastSquaresLateration2DSolver();
 
         // check initial value
@@ -785,7 +797,8 @@ class NonLinearLeastSquaresLateration2DSolverTest implements LaterationSolverLis
     }
 
     @Test
-    void testSolveNoInitialPositionAndNoError() throws LaterationException, NotReadyException, LockedException {
+    void solve_whenNoInitialPositionAndDistancesHaveNoError_estimatesExactPosition()
+            throws LaterationException, NotReadyException, LockedException {
         final var randomizer = new UniformRandomizer();
 
         var numValid = 0;
@@ -844,7 +857,8 @@ class NonLinearLeastSquaresLateration2DSolverTest implements LaterationSolverLis
     }
 
     @Test
-    void testSolveWithInitialPositionAndNoError() throws LaterationException, NotReadyException, LockedException {
+    void solve_whenInitialPositionAndDistancesHaveNoError_estimatesExactPosition()
+            throws LaterationException, NotReadyException, LockedException {
         final var randomizer = new UniformRandomizer();
 
         // when an initial solution close to the real solution is provided, the algorithm
@@ -884,7 +898,8 @@ class NonLinearLeastSquaresLateration2DSolverTest implements LaterationSolverLis
     }
 
     @Test
-    void testSolveNoInitialPositionAndError() throws LaterationException, NotReadyException, LockedException {
+    void solve_whenNoInitialPositionAndDistancesHaveError_estimatesApproximatePosition()
+            throws LaterationException, NotReadyException, LockedException {
         final var randomizer = new UniformRandomizer();
 
         var numValid = 0;
@@ -932,7 +947,8 @@ class NonLinearLeastSquaresLateration2DSolverTest implements LaterationSolverLis
     }
 
     @Test
-    void testSolveWithInitialPositionAndError() throws LaterationException, NotReadyException, LockedException {
+    void solve_whenInitialPositionAndDistancesHaveError_estimatesApproximatePosition()
+            throws LaterationException, NotReadyException, LockedException {
         final var randomizer = new UniformRandomizer();
 
         // when an initial solution close to the real solution is provided, the algorithm
@@ -985,7 +1001,8 @@ class NonLinearLeastSquaresLateration2DSolverTest implements LaterationSolverLis
     }
 
     @Test
-    void testSolveNoInitialPositionAndNoError3Circles() throws LaterationException, NotReadyException, LockedException {
+    void solve_whenNoInitialPositionAndMinimumNumberOfDistances_estimatesExactPosition()
+            throws LaterationException, NotReadyException, LockedException {
         final var randomizer = new UniformRandomizer();
 
         var numValid = 0;
@@ -1044,7 +1061,8 @@ class NonLinearLeastSquaresLateration2DSolverTest implements LaterationSolverLis
     }
 
     @Test
-    void testSolveChiSq() throws LaterationException, NotReadyException, LockedException {
+    void getChiSq_whenDistancesHaveErrors_returnsSumOfSquaredResidualsWithoutNormalization()
+            throws LaterationException, NotReadyException, LockedException {
         // fixed data with distance errors, so that chi square is not zero
         final var position = new InhomogeneousPoint2D(3.0, 4.0);
         final var positions = new Point2D[]{
@@ -1083,18 +1101,6 @@ class NonLinearLeastSquaresLateration2DSolverTest implements LaterationSolverLis
         assertTrue(expected > 0.0);
         assertEquals(expected, solver.getChiSq(), CHI_SQ_RELATIVE_ERROR * expected);
         assertNotEquals(expected / degreesOfFreedom, solver.getChiSq(), CHI_SQ_RELATIVE_ERROR * expected);
-    }
-
-    @Override
-    public void onSolveStart(final LaterationSolver<Point2D> solver) {
-        solveStart++;
-        checkLocked((NonLinearLeastSquaresLateration2DSolver) solver);
-    }
-
-    @Override
-    public void onSolveEnd(final LaterationSolver<Point2D> solver) {
-        solveEnd++;
-        checkLocked((NonLinearLeastSquaresLateration2DSolver) solver);
     }
 
     private void reset() {

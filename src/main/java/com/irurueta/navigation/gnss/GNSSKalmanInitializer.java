@@ -59,7 +59,7 @@ public final class GNSSKalmanInitializer {
         final var initClockOffsetUnc2 = initClockOffsetUnc * initClockOffsetUnc;
         final var initClockDriftUnc2 = initClockDriftUnc * initClockDriftUnc;
 
-        Matrix covariance;
+        final Matrix covariance;
         try {
             covariance = new Matrix(GNSSEstimation.NUM_PARAMETERS, GNSSEstimation.NUM_PARAMETERS);
 

@@ -33,7 +33,7 @@ class LocationUtilsTest {
     }
 
     @Test
-    void testConvertDoubleToString() {
+    void convert_whenCoordinateIsNumber_formatsItOrThrowsIllegalArgumentException() {
         var str = LocationUtils.convert(45.0, LocationUtils.FORMAT_DEGREES);
         assertEquals("45", str);
 
@@ -61,7 +61,7 @@ class LocationUtilsTest {
     }
 
     @Test
-    void testConvertStringToDouble() {
+    void convert_whenCoordinateIsText_parsesItOrThrowsException() {
         var value = LocationUtils.convert("45");
         assertEquals(45.0, value, 0.0);
 
@@ -105,7 +105,7 @@ class LocationUtilsTest {
     }
 
     @Test
-    void testDistanceAndBearing() {
+    void distanceAndBearing_whenResultIsBearingDistance_matchesGeodesicInverse() {
         // define polygon around Plaça Sant Jaume, Barcelona using the following coordinates:
         // 41.382643,2.176700
         // 41.382524,2.176861
@@ -143,7 +143,7 @@ class LocationUtilsTest {
     }
 
     @Test
-    void testDistanceAndBearingArray() {
+    void distanceAndBearing_whenResultsArrayLengthVaries_fillsAvailableValuesOrThrows() {
         // define polygon around Plaça Sant Jaume, Barcelona using the following coordinates:
         // 41.382643,2.176700
         // 41.382524,2.176861
@@ -181,7 +181,7 @@ class LocationUtilsTest {
     }
 
     @Test
-    void testDistanceBetween() {
+    void distanceBetween_whenTwoPointsAreGiven_returnsGeodesicDistance() {
         // define polygon around Plaça Sant Jaume, Barcelona using the following coordinates:
         // 41.382643,2.176700
         // 41.382524,2.176861
@@ -208,7 +208,7 @@ class LocationUtilsTest {
     }
 
     @Test
-    void testBearingDistanceConstructor() {
+    void constructor_whenBearingDistanceIsEmpty_hasZeroValues() {
         final var bd = new LocationUtils.BearingDistance();
 
         // check default value

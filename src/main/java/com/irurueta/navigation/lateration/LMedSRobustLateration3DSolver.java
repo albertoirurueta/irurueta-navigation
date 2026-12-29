@@ -275,6 +275,10 @@ public class LMedSRobustLateration3DSolver extends RobustLateration3DSolver {
     public Point3D solve() throws LockedException, NotReadyException, RobustEstimatorException {
         checkCanSolve();
 
+        /**
+         * Listener of the internal LMedS robust estimator, which binds it to the common 3D lateration callbacks
+         * of this solver.
+         */
         class Listener extends RobustListener3D implements LMedSRobustEstimatorListener<Point3D> {
         }
 

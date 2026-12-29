@@ -224,6 +224,10 @@ public class MSACRobustLateration3DSolver extends RobustLateration3DSolver {
     public Point3D solve() throws LockedException, NotReadyException, RobustEstimatorException {
         checkCanSolve();
 
+        /**
+         * Listener of the internal MSAC robust estimator, which binds it to the common 3D lateration callbacks
+         * of this solver.
+         */
         class Listener extends RobustListener3D implements MSACRobustEstimatorListener<Point3D> {
             @Override
             public double getThreshold() {

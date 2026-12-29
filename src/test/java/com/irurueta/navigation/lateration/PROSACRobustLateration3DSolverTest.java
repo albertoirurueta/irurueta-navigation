@@ -52,8 +52,32 @@ class PROSACRobustLateration3DSolverTest implements RobustLaterationSolverListen
     private int solveNextIteration;
     private int solveProgressChange;
 
+    @Override
+    public void onSolveStart(final RobustLaterationSolver<Point3D> solver) {
+        solveStart++;
+        checkLocked((PROSACRobustLateration3DSolver) solver);
+    }
+
+    @Override
+    public void onSolveEnd(final RobustLaterationSolver<Point3D> solver) {
+        solveEnd++;
+        checkLocked((PROSACRobustLateration3DSolver) solver);
+    }
+
+    @Override
+    public void onSolveNextIteration(final RobustLaterationSolver<Point3D> solver, final int iteration) {
+        solveNextIteration++;
+        checkLocked((PROSACRobustLateration3DSolver) solver);
+    }
+
+    @Override
+    public void onSolveProgressChange(final RobustLaterationSolver<Point3D> solver, final float progress) {
+        solveProgressChange++;
+        checkLocked((PROSACRobustLateration3DSolver) solver);
+    }
+
     @Test
-    void testConstructor() {
+    void constructor_whenValidOrInvalidArguments_setsValuesOrThrowsIllegalArgumentException() {
         // empty constructor
         var solver = new PROSACRobustLateration3DSolver();
 
@@ -954,7 +978,7 @@ class PROSACRobustLateration3DSolverTest implements RobustLaterationSolverListen
     }
 
     @Test
-    void testGetSetThreshold() throws LockedException {
+    void setThreshold_whenValid_getThresholdReturnsSameValue() throws LockedException {
         final var solver = new PROSACRobustLateration3DSolver();
 
         // check initial value
@@ -971,7 +995,8 @@ class PROSACRobustLateration3DSolverTest implements RobustLaterationSolverListen
     }
 
     @Test
-    void testIsSetComputeAndKeepInliersEnabled() throws LockedException {
+    void setComputeAndKeepInliersEnabled_whenValid_isComputeAndKeepInliersEnabledReturnsSameValue()
+            throws LockedException {
         final var solver = new PROSACRobustLateration3DSolver();
 
         // check initial value
@@ -987,7 +1012,8 @@ class PROSACRobustLateration3DSolverTest implements RobustLaterationSolverListen
     }
 
     @Test
-    void testIsSetComputeAndKeepResidualsEnabled() throws LockedException {
+    void setComputeAndKeepResidualsEnabled_whenValid_isComputeAndKeepResidualsReturnsSameValue()
+            throws LockedException {
         final var solver = new PROSACRobustLateration3DSolver();
 
         // check initial value
@@ -1003,7 +1029,7 @@ class PROSACRobustLateration3DSolverTest implements RobustLaterationSolverListen
     }
 
     @Test
-    void testGetSetSpheres() throws LockedException {
+    void setSpheres_whenValid_getSpheresReturnsEquivalentSpheres() throws LockedException {
         final var randomizer = new UniformRandomizer();
 
         final var solver = new PROSACRobustLateration3DSolver();
@@ -1047,7 +1073,7 @@ class PROSACRobustLateration3DSolverTest implements RobustLaterationSolverListen
     }
 
     @Test
-    void testGetSetSpheresAndStandardDeviations() throws LockedException {
+    void setSpheresAndStandardDeviations_whenValid_gettersReturnEquivalentValues() throws LockedException {
         final var randomizer = new UniformRandomizer();
 
         final var solver = new PROSACRobustLateration3DSolver();
@@ -1103,7 +1129,7 @@ class PROSACRobustLateration3DSolverTest implements RobustLaterationSolverListen
     }
 
     @Test
-    void testGetSetPreliminarySubsetSize() throws LockedException {
+    void setPreliminarySubsetSize_whenValid_getPreliminarySubsetSizeReturnsSameValue() throws LockedException {
         final var solver = new PROSACRobustLateration3DSolver();
 
         // check initial value
@@ -1120,7 +1146,7 @@ class PROSACRobustLateration3DSolverTest implements RobustLaterationSolverListen
     }
 
     @Test
-    void testGetSetListener() throws LockedException {
+    void setListener_whenValid_getListenerReturnsSameValue() throws LockedException {
         final var solver = new PROSACRobustLateration3DSolver();
 
         // check default value
@@ -1134,7 +1160,7 @@ class PROSACRobustLateration3DSolverTest implements RobustLaterationSolverListen
     }
 
     @Test
-    void testGetSetInitialPosition() throws LockedException {
+    void setInitialPosition_whenValid_getInitialPositionReturnsSameValue() throws LockedException {
         final var solver = new PROSACRobustLateration3DSolver();
 
         // check default value
@@ -1149,7 +1175,7 @@ class PROSACRobustLateration3DSolverTest implements RobustLaterationSolverListen
     }
 
     @Test
-    void testIsSetLinearSolverUsed() throws LockedException {
+    void setLinearSolverUsed_whenValid_isLinearSolverUsedReturnsSameValue() throws LockedException {
         final var solver = new PROSACRobustLateration3DSolver();
 
         // check default value
@@ -1163,7 +1189,8 @@ class PROSACRobustLateration3DSolverTest implements RobustLaterationSolverListen
     }
 
     @Test
-    void testIsSetHomogeneousLinearSolverUsed() throws LockedException {
+    void setHomogeneousLinearSolverUsed_whenValid_isHomogeneousLinearSolverUsedReturnsSameValue()
+            throws LockedException {
         final var solver = new PROSACRobustLateration3DSolver();
 
         // check default value
@@ -1177,7 +1204,7 @@ class PROSACRobustLateration3DSolverTest implements RobustLaterationSolverListen
     }
 
     @Test
-    void testIsSetPreliminarySolutionRefined() throws LockedException {
+    void setPreliminarySolutionRefined_whenValid_isPreliminarySolutionRefinedReturnsSameValue() throws LockedException {
         final var solver = new PROSACRobustLateration3DSolver();
 
         // check default value
@@ -1191,7 +1218,7 @@ class PROSACRobustLateration3DSolverTest implements RobustLaterationSolverListen
     }
 
     @Test
-    void testGetSetProgressDelta() throws LockedException {
+    void setProgressDelta_whenValid_getProgressDeltaReturnsSameValue() throws LockedException {
         final var solver = new PROSACRobustLateration3DSolver();
 
         // check default value
@@ -1209,7 +1236,7 @@ class PROSACRobustLateration3DSolverTest implements RobustLaterationSolverListen
     }
 
     @Test
-    void testGetSetConfidence() throws LockedException {
+    void setConfidence_whenValid_getConfidenceReturnsSameValue() throws LockedException {
         final var solver = new PROSACRobustLateration3DSolver();
 
         // check default value
@@ -1227,7 +1254,7 @@ class PROSACRobustLateration3DSolverTest implements RobustLaterationSolverListen
     }
 
     @Test
-    void testGetSetMaxIterations() throws LockedException {
+    void setMaxIterations_whenValid_getMaxIterationsReturnsSameValue() throws LockedException {
         final var solver = new PROSACRobustLateration3DSolver();
 
         // check default value
@@ -1244,7 +1271,7 @@ class PROSACRobustLateration3DSolverTest implements RobustLaterationSolverListen
     }
 
     @Test
-    void testIsSetResultRefined() throws LockedException {
+    void setResultRefined_whenValid_isResultRefinedReturnsSameValue() throws LockedException {
         final var solver = new PROSACRobustLateration3DSolver();
 
         // check default value
@@ -1258,7 +1285,7 @@ class PROSACRobustLateration3DSolverTest implements RobustLaterationSolverListen
     }
 
     @Test
-    void testIsSetCovarianceKept() throws LockedException {
+    void setCovarianceKept_whenValid_isCovarianceKeptReturnsSameValue() throws LockedException {
         final var solver = new PROSACRobustLateration3DSolver();
 
         // check default value
@@ -1272,7 +1299,7 @@ class PROSACRobustLateration3DSolverTest implements RobustLaterationSolverListen
     }
 
     @Test
-    void testGetSetQualityScores() throws LockedException {
+    void setQualityScores_whenValid_getQualityScoresReturnsSameValue() throws LockedException {
         final var solver = new PROSACRobustLateration3DSolver();
 
         // check default value
@@ -1287,7 +1314,7 @@ class PROSACRobustLateration3DSolverTest implements RobustLaterationSolverListen
     }
 
     @Test
-    void testGetSetPositionsAndDistances() throws LockedException {
+    void setPositionsAndDistances_whenValid_gettersReturnSameValues() throws LockedException {
         final var randomizer = new UniformRandomizer();
 
         final var solver = new PROSACRobustLateration3DSolver();
@@ -1330,7 +1357,7 @@ class PROSACRobustLateration3DSolverTest implements RobustLaterationSolverListen
     }
 
     @Test
-    void testGetSetPositionsDistancesAndStandardDeviations() throws LockedException {
+    void setPositionsDistancesAndStandardDeviations_whenValid_gettersReturnSameValues() throws LockedException {
         final var randomizer = new UniformRandomizer();
 
         final var solver = new PROSACRobustLateration3DSolver();
@@ -1387,7 +1414,8 @@ class PROSACRobustLateration3DSolverTest implements RobustLaterationSolverListen
     }
 
     @Test
-    void testSolveNoInlierErrorNoRefinementNoInlierDataAndNoResiduals() throws Exception {
+    void solve_whenInliersHaveNoErrorAndNoRefinementAndNothingKept_estimatesPositionWithoutInliersData()
+            throws Exception {
         final var randomizer = new UniformRandomizer();
         final var errorRandomizer = new GaussianRandomizer(0.0, STD_OUTLIER_ERROR);
 
@@ -1408,7 +1436,7 @@ class PROSACRobustLateration3DSolverTest implements RobustLaterationSolverListen
                         randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE));
                 var radius = center.distanceTo(position);
 
-                double error;
+                final double error;
                 if (randomizer.nextInt(0, 100) < PERCENTAGE_OUTLIERS) {
                     // outlier
                     error = errorRandomizer.nextDouble();
@@ -1465,7 +1493,8 @@ class PROSACRobustLateration3DSolverTest implements RobustLaterationSolverListen
     }
 
     @Test
-    void testSolveNoInlierErrorNoRefinementNoInlierDataAndWithResiduals() throws Exception {
+    void solve_whenInliersHaveNoErrorAndNoRefinementAndResidualsKept_estimatesPositionAndKeepsResiduals()
+            throws Exception {
         final var randomizer = new UniformRandomizer();
         final var errorRandomizer = new GaussianRandomizer(0.0, STD_OUTLIER_ERROR);
 
@@ -1486,7 +1515,7 @@ class PROSACRobustLateration3DSolverTest implements RobustLaterationSolverListen
                         randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE));
                 var radius = center.distanceTo(position);
 
-                double error;
+                final double error;
                 if (randomizer.nextInt(0, 100) < PERCENTAGE_OUTLIERS) {
                     // outlier
                     error = errorRandomizer.nextDouble();
@@ -1545,7 +1574,7 @@ class PROSACRobustLateration3DSolverTest implements RobustLaterationSolverListen
     }
 
     @Test
-    void testSolveNoInlierErrorNoRefinementWithInlierDataAndNoResiduals() throws Exception {
+    void solve_whenInliersHaveNoErrorAndNoRefinementAndInliersKept_estimatesPositionAndKeepsInliers() throws Exception {
         final var randomizer = new UniformRandomizer();
         final var errorRandomizer = new GaussianRandomizer(0.0, STD_OUTLIER_ERROR);
 
@@ -1566,7 +1595,7 @@ class PROSACRobustLateration3DSolverTest implements RobustLaterationSolverListen
                         randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE));
                 var radius = center.distanceTo(position);
 
-                double error;
+                final double error;
                 if (randomizer.nextInt(0, 100) < PERCENTAGE_OUTLIERS) {
                     // outlier
                     error = errorRandomizer.nextDouble();
@@ -1624,7 +1653,8 @@ class PROSACRobustLateration3DSolverTest implements RobustLaterationSolverListen
     }
 
     @Test
-    void testSolveNoInlierErrorNoRefinementWithInlierDataAndWithResiduals() throws Exception {
+    void solve_whenInliersHaveNoErrorAndNoRefinementAndAllDataKept_estimatesPositionAndKeepsInliersData()
+            throws Exception {
         final var randomizer = new UniformRandomizer();
         final var errorRandomizer = new GaussianRandomizer(0.0, STD_OUTLIER_ERROR);
 
@@ -1645,7 +1675,7 @@ class PROSACRobustLateration3DSolverTest implements RobustLaterationSolverListen
                         randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE));
                 var radius = center.distanceTo(position);
 
-                double error;
+                final double error;
                 if (randomizer.nextInt(0, 100) < PERCENTAGE_OUTLIERS) {
                     // outlier
                     error = errorRandomizer.nextDouble();
@@ -1703,7 +1733,7 @@ class PROSACRobustLateration3DSolverTest implements RobustLaterationSolverListen
     }
 
     @Test
-    void testSolveNoInlierErrorWithRefinementNoInlierDataAndNoResiduals() throws Exception {
+    void solve_whenInliersHaveNoErrorWithRefinementAndNothingKept_estimatesPositionAndCovariance() throws Exception {
         final var randomizer = new UniformRandomizer();
         final var errorRandomizer = new GaussianRandomizer(0.0, STD_OUTLIER_ERROR);
 
@@ -1724,7 +1754,7 @@ class PROSACRobustLateration3DSolverTest implements RobustLaterationSolverListen
                         randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE));
                 var radius = center.distanceTo(position);
 
-                double error;
+                final double error;
                 if (randomizer.nextInt(0, 100) < PERCENTAGE_OUTLIERS) {
                     // outlier
                     error = errorRandomizer.nextDouble();
@@ -1783,7 +1813,7 @@ class PROSACRobustLateration3DSolverTest implements RobustLaterationSolverListen
     }
 
     @Test
-    void testSolveNoInlierErrorWithRefinementNoInlierDataAndWithResiduals() throws Exception {
+    void solve_whenInliersHaveNoErrorWithRefinementAndResidualsKept_estimatesPositionAndCovariance() throws Exception {
         final var randomizer = new UniformRandomizer();
         final var errorRandomizer = new GaussianRandomizer(0.0, STD_OUTLIER_ERROR);
 
@@ -1804,7 +1834,7 @@ class PROSACRobustLateration3DSolverTest implements RobustLaterationSolverListen
                         randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE));
                 var radius = center.distanceTo(position);
 
-                double error;
+                final double error;
                 if (randomizer.nextInt(0, 100) < PERCENTAGE_OUTLIERS) {
                     // outlier
                     error = errorRandomizer.nextDouble();
@@ -1863,7 +1893,7 @@ class PROSACRobustLateration3DSolverTest implements RobustLaterationSolverListen
     }
 
     @Test
-    void testSolveNoInlierErrorWithRefinementWithInlierDataAndWithResiduals() throws Exception {
+    void solve_whenInliersHaveNoErrorWithRefinementAndAllDataKept_estimatesPositionAndCovariance() throws Exception {
         final var randomizer = new UniformRandomizer();
         final var errorRandomizer = new GaussianRandomizer(0.0, STD_OUTLIER_ERROR);
 
@@ -1884,7 +1914,7 @@ class PROSACRobustLateration3DSolverTest implements RobustLaterationSolverListen
                         randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE));
                 var radius = center.distanceTo(position);
 
-                double error;
+                final double error;
                 if (randomizer.nextInt(0, 100) < PERCENTAGE_OUTLIERS) {
                     // outlier
                     error = errorRandomizer.nextDouble();
@@ -1943,7 +1973,7 @@ class PROSACRobustLateration3DSolverTest implements RobustLaterationSolverListen
     }
 
     @Test
-    void testSolveWithInlierErrorWithRefinementWithInlierDataAndWithResiduals() throws Exception {
+    void solve_whenInliersHaveErrorWithRefinement_estimatesPositionAndCovariance() throws Exception {
         final var randomizer = new UniformRandomizer();
         final var errorRandomizer = new GaussianRandomizer(0.0, STD_OUTLIER_ERROR);
 
@@ -2025,7 +2055,7 @@ class PROSACRobustLateration3DSolverTest implements RobustLaterationSolverListen
     }
 
     @Test
-    void testSolveWithInlierErrorWithRefinementWithInlierDataWithResidualsAndStandardDeviations() throws Exception {
+    void solve_whenInliersHaveErrorAndStandardDeviationsProvided_estimatesPositionAndCovariance() throws Exception {
         final var randomizer = new UniformRandomizer();
         final var errorRandomizer = new GaussianRandomizer(0.0, STD_OUTLIER_ERROR);
 
@@ -2114,7 +2144,7 @@ class PROSACRobustLateration3DSolverTest implements RobustLaterationSolverListen
     }
 
     @Test
-    void testSolveNoPreliminaryLinearSolver() throws Exception {
+    void solve_whenLinearSolverDisabled_estimatesPosition() throws Exception {
         final var randomizer = new UniformRandomizer();
         final var errorRandomizer = new GaussianRandomizer(0.0, STD_OUTLIER_ERROR);
 
@@ -2135,7 +2165,7 @@ class PROSACRobustLateration3DSolverTest implements RobustLaterationSolverListen
                         randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE));
                 var radius = center.distanceTo(position);
 
-                double error;
+                final double error;
                 if (randomizer.nextInt(0, 100) < PERCENTAGE_OUTLIERS) {
                     // outlier
                     error = errorRandomizer.nextDouble();
@@ -2195,7 +2225,7 @@ class PROSACRobustLateration3DSolverTest implements RobustLaterationSolverListen
     }
 
     @Test
-    void testSolveInhomogeneousPreliminaryLinearSolver() throws Exception {
+    void solve_whenInhomogeneousLinearSolverUsed_estimatesPosition() throws Exception {
         final var randomizer = new UniformRandomizer();
         final var errorRandomizer = new GaussianRandomizer(0.0, STD_OUTLIER_ERROR);
 
@@ -2216,7 +2246,7 @@ class PROSACRobustLateration3DSolverTest implements RobustLaterationSolverListen
                         randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE));
                 var radius = center.distanceTo(position);
 
-                double error;
+                final double error;
                 if (randomizer.nextInt(0, 100) < PERCENTAGE_OUTLIERS) {
                     // outlier
                     error = errorRandomizer.nextDouble();
@@ -2277,7 +2307,7 @@ class PROSACRobustLateration3DSolverTest implements RobustLaterationSolverListen
     }
 
     @Test
-    void testSolveHomogeneousPreliminaryLinearSolver() throws Exception {
+    void solve_whenHomogeneousLinearSolverUsed_estimatesPosition() throws Exception {
         final var randomizer = new UniformRandomizer();
         final var errorRandomizer = new GaussianRandomizer(0.0, STD_OUTLIER_ERROR);
 
@@ -2298,7 +2328,7 @@ class PROSACRobustLateration3DSolverTest implements RobustLaterationSolverListen
                         randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE));
                 var radius = center.distanceTo(position);
 
-                double error;
+                final double error;
                 if (randomizer.nextInt(0, 100) < PERCENTAGE_OUTLIERS) {
                     // outlier
                     error = errorRandomizer.nextDouble();
@@ -2359,7 +2389,7 @@ class PROSACRobustLateration3DSolverTest implements RobustLaterationSolverListen
     }
 
     @Test
-    void testSolveRefinePreliminarySolutions() throws Exception {
+    void solve_whenPreliminarySolutionsRefined_estimatesPosition() throws Exception {
         final var randomizer = new UniformRandomizer();
         final var errorRandomizer = new GaussianRandomizer(0.0, STD_OUTLIER_ERROR);
 
@@ -2380,7 +2410,7 @@ class PROSACRobustLateration3DSolverTest implements RobustLaterationSolverListen
                         randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE));
                 var radius = center.distanceTo(position);
 
-                double error;
+                final double error;
                 if (randomizer.nextInt(0, 100) < PERCENTAGE_OUTLIERS) {
                     // outlier
                     error = errorRandomizer.nextDouble();
@@ -2441,7 +2471,7 @@ class PROSACRobustLateration3DSolverTest implements RobustLaterationSolverListen
     }
 
     @Test
-    void testSolvePreliminarySolutionsNotRefined() throws Exception {
+    void solve_whenPreliminarySolutionsNotRefined_estimatesPosition() throws Exception {
         final var randomizer = new UniformRandomizer();
         final var errorRandomizer = new GaussianRandomizer(0.0, STD_OUTLIER_ERROR);
 
@@ -2462,7 +2492,7 @@ class PROSACRobustLateration3DSolverTest implements RobustLaterationSolverListen
                         randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE));
                 var radius = center.distanceTo(position);
 
-                double error;
+                final double error;
                 if (randomizer.nextInt(0, 100) < PERCENTAGE_OUTLIERS) {
                     // outlier
                     error = errorRandomizer.nextDouble();
@@ -2523,7 +2553,7 @@ class PROSACRobustLateration3DSolverTest implements RobustLaterationSolverListen
     }
 
     @Test
-    void testSolveNoPreliminaryLinearSolverAndNoPreliminarySolutionsRefinement() throws Exception {
+    void solve_whenLinearSolverAndPreliminaryRefinementDisabled_estimatesPosition() throws Exception {
         final var randomizer = new UniformRandomizer();
         final var errorRandomizer = new GaussianRandomizer(0.0, STD_OUTLIER_ERROR);
 
@@ -2544,7 +2574,7 @@ class PROSACRobustLateration3DSolverTest implements RobustLaterationSolverListen
                         randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE));
                 var radius = center.distanceTo(position);
 
-                double error;
+                final double error;
                 if (randomizer.nextInt(0, 100) < PERCENTAGE_OUTLIERS) {
                     // outlier
                     error = errorRandomizer.nextDouble();
@@ -2605,7 +2635,7 @@ class PROSACRobustLateration3DSolverTest implements RobustLaterationSolverListen
     }
 
     @Test
-    void testSolveNoPreliminaryLinearSolverWithInitialPosition() throws Exception {
+    void solve_whenLinearSolverDisabledAndInitialPositionProvided_estimatesPosition() throws Exception {
         final var randomizer = new UniformRandomizer();
         final var errorRandomizer = new GaussianRandomizer(0.0, STD_OUTLIER_ERROR);
 
@@ -2626,7 +2656,7 @@ class PROSACRobustLateration3DSolverTest implements RobustLaterationSolverListen
                         randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE));
                 var radius = center.distanceTo(position);
 
-                double error;
+                final double error;
                 if (randomizer.nextInt(0, 100) < PERCENTAGE_OUTLIERS) {
                     // outlier
                     error = errorRandomizer.nextDouble();
@@ -2687,7 +2717,7 @@ class PROSACRobustLateration3DSolverTest implements RobustLaterationSolverListen
     }
 
     @Test
-    void testSolveLargerPreliminarySubsetSize() throws Exception {
+    void solve_whenLargerPreliminarySubsetSize_estimatesPosition() throws Exception {
         final var randomizer = new UniformRandomizer();
         final var errorRandomizer = new GaussianRandomizer(0.0, STD_OUTLIER_ERROR);
 
@@ -2708,7 +2738,7 @@ class PROSACRobustLateration3DSolverTest implements RobustLaterationSolverListen
                         randomizer.nextDouble(MIN_RANDOM_VALUE, MAX_RANDOM_VALUE));
                 var radius = center.distanceTo(position);
 
-                double error;
+                final double error;
                 if (randomizer.nextInt(0, 100) < PERCENTAGE_OUTLIERS) {
                     // outlier
                     error = errorRandomizer.nextDouble();
@@ -2763,30 +2793,6 @@ class PROSACRobustLateration3DSolverTest implements RobustLaterationSolverListen
         }
 
         assertTrue(numValid > 0);
-    }
-
-    @Override
-    public void onSolveStart(final RobustLaterationSolver<Point3D> solver) {
-        solveStart++;
-        checkLocked((PROSACRobustLateration3DSolver) solver);
-    }
-
-    @Override
-    public void onSolveEnd(final RobustLaterationSolver<Point3D> solver) {
-        solveEnd++;
-        checkLocked((PROSACRobustLateration3DSolver) solver);
-    }
-
-    @Override
-    public void onSolveNextIteration(final RobustLaterationSolver<Point3D> solver, final int iteration) {
-        solveNextIteration++;
-        checkLocked((PROSACRobustLateration3DSolver) solver);
-    }
-
-    @Override
-    public void onSolveProgressChange(final RobustLaterationSolver<Point3D> solver, final float progress) {
-        solveProgressChange++;
-        checkLocked((PROSACRobustLateration3DSolver) solver);
     }
 
     private void reset() {

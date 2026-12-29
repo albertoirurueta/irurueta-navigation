@@ -241,7 +241,7 @@ public class PolygonArea {
         final var g = earth.inverse(lat1, lon1, lat0, lon0, mask);
         final var tempsum = new Accumulator(areasum);
         tempsum.add(g.getAreaS12());
-        final var tcrossings = this.crossings + transit(lon1, lon0);
+        final var tcrossings = crossings + transit(lon1, lon0);
         if ((tcrossings & 1) != 0) {
             tempsum.add((tempsum.getSum() < 0 ? 1 : -1) * area0 / 2);
         }
@@ -295,8 +295,8 @@ public class PolygonArea {
 
         var perimeter = perimetersum.getSum();
         var tempsum = polyline ? 0 : areasum.getSum();
-        var tcrossings = this.crossings;
-        final var tnum = this.num + 1;
+        var tcrossings = crossings;
+        final var tnum = num + 1;
         for (var i = 0; i < (polyline ? 1 : 2); ++i) {
             final var g = earth.inverse(i == 0 ? lat1 : lat, i == 0 ? lon1 : lon, i != 0 ? lat0 : lat,
                     i != 0 ? lon0 : lon, mask);
@@ -339,14 +339,14 @@ public class PolygonArea {
             return new PolygonResult(0, Double.NaN, Double.NaN);
         }
 
-        final var tnum = this.num + 1;
+        final var tnum = num + 1;
         var perimeter = perimetersum.getSum() + s;
         if (polyline) {
             return new PolygonResult(tnum, perimeter, Double.NaN);
         }
 
         var tempsum = areasum.getSum();
-        var tcrossings = this.crossings;
+        var tcrossings = crossings;
 
         var g = earth.direct(lat1, lon1, azi, false, s, mask);
         tempsum += g.getAreaS12();
@@ -428,9 +428,14 @@ public class PolygonArea {
         return 0 + tempsum;
     }
 
+    /**
+     * Determines whether the prime meridian is crossed between two longitudes.
+     *
+     * @param inputLon1 first longitude (degrees).
+     * @param inputLon2 second longitude (degrees).
+     * @return 1 or -1 if crossing the prime meridian in east or west direction respectively, otherwise zero.
+     */
     private static int transit(final double inputLon1, final double inputLon2) {
-        // return 1 or -1 if crossing prime meridian in east or west direction.
-        // Otherwise, return zero.
         // Compute lon12 the same way as Geodesic.inverse.
         final var lon1 = GeoMath.angNormalize(inputLon1);
         final var lon2 = GeoMath.angNormalize(inputLon2);
@@ -443,10 +448,15 @@ public class PolygonArea {
         }
     }
 
-    // an alternate version of transit to deal with longitudes in the direct problem.
+    /**
+     * An alternate version of {@code transit} to deal with longitudes in the direct problem.
+     * It is based on {@code int(floor(lon2 / 360)) - int(floor(lon1 / 360))}, of which only the parity matters.
+     *
+     * @param inputLon1 first longitude (degrees).
+     * @param inputLon2 second longitude (degrees).
+     * @return -1, 0 or 1, having the same parity as that difference.
+     */
     private static int transitDirect(final double inputLon1, final double inputLon2) {
-        // we want to compute exactly
-        // int(floor(lon2 / 360)) - int(floor(lon1 / 360))
         final var lon1 = inputLon1 % 720.0;
         final var lon2 = inputLon2 % 720.0;
         return ((lon2 >= 0 && lon2 < 360) || lon2 < -360 ? 0 : 1) -

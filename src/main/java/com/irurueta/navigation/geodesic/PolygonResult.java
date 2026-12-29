@@ -98,7 +98,7 @@ public class PolygonResult {
      *
      * @param area area of the polygon.
      */
-    public void setArea(double area) {
+    public void setArea(final double area) {
         this.area = area;
     }
 }

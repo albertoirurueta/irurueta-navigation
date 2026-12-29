@@ -44,7 +44,7 @@ class SatelliteECEFPositionAndVelocityGeneratorTest {
     private static final int TIMES = 100;
 
     @Test
-    void testConstants() {
+    void constants_whenEarthConstantsRead_matchNavigationConstants() {
         assertEquals(SatelliteECEFPositionAndVelocityGenerator.EARTH_GRAVITATIONAL_CONSTANT,
                 Constants.EARTH_GRAVITATIONAL_CONSTANT, 0.0);
         assertEquals(SatelliteECEFPositionAndVelocityGenerator.EARTH_ROTATION_RATE, Constants.EARTH_ROTATION_RATE,
@@ -52,7 +52,7 @@ class SatelliteECEFPositionAndVelocityGeneratorTest {
     }
 
     @Test
-    void testGenerateSatellitesPositionAndVelocity() {
+    void generateSatellitesPositionAndVelocity_whenValidConfig_matchesExpectedValues() {
 
         var numValid = 0;
         for (var t = 0; t < TIMES; t++) {
@@ -121,7 +121,7 @@ class SatelliteECEFPositionAndVelocityGeneratorTest {
     }
 
     @Test
-    void testGenerateSatellitePositionAndVelocity() {
+    void generateSatellitePositionAndVelocity_whenValidConfig_matchesExpectedValues() {
         var numValid = 0;
         for (var t = 0; t < TIMES; t++) {
             final var randomizer = new UniformRandomizer();

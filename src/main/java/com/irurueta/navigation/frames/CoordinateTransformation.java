@@ -218,7 +218,7 @@ public class CoordinateTransformation implements Serializable, Cloneable {
      *
      * @param result instance where internal 3x3 matrix containing a rotation will be copied to.
      */
-    public void getMatrix(Matrix result) {
+    public void getMatrix(final Matrix result) {
         matrix.copyTo(result);
     }
 
@@ -545,7 +545,7 @@ public class CoordinateTransformation implements Serializable, Cloneable {
      */
     @Override
     public boolean equals(final Object obj) {
-        return obj == this || obj instanceof CoordinateTransformation other && equals(other);
+        return obj == this || obj instanceof final CoordinateTransformation other && equals(other);
     }
 
     /**
@@ -585,7 +585,7 @@ public class CoordinateTransformation implements Serializable, Cloneable {
             final var source = sourceType;
             final var destination = destinationType;
             final var m = Matrix.identity(ROWS, COLS);
-            m.copyFrom(this.matrix);
+            m.copyFrom(matrix);
 
             result.setSourceType(destination);
             result.setDestinationType(source);
@@ -905,6 +905,29 @@ public class CoordinateTransformation implements Serializable, Cloneable {
     }
 
     /**
+     * Computes ECEF to ECI coordinate transformation matrix taking into account Earth
+     * rotation during provided time interval.
+     *
+     * @param timeInterval a time interval.
+     * @return a new ECEF to ECI coordinate transformation matrix.
+     */
+    public static Matrix ecefToEciMatrixFromTimeInterval(final Time timeInterval) {
+        return ecefToEciMatrixFromTimeInterval(TimeConverter.convert(
+                timeInterval.getValue().doubleValue(), timeInterval.getUnit(), TimeUnit.SECOND));
+    }
+
+    /**
+     * Computes ECEF to ECI coordinate transformation matrix taking into account Earth
+     * rotation during provided time interval.
+     *
+     * @param timeInterval a time interval expressed in seconds (s).
+     * @return a new ECEF to ECI coordinate transformation matrix.
+     */
+    public static Matrix ecefToEciMatrixFromTimeInterval(final double timeInterval) {
+        return ecefToEciMatrixFromAngle(EARTH_ROTATION_RATE * timeInterval);
+    }
+
+    /**
      * Computes ECEF to ECI coordinate transformation matrix for provided Earth
      * rotation angle.
      *
@@ -946,29 +969,6 @@ public class CoordinateTransformation implements Serializable, Cloneable {
         result.setElementAt(2, 0, 0.0);
         result.setElementAt(2, 1, 0.0);
         result.setElementAt(2, 2, 1.0);
-    }
-
-    /**
-     * Computes ECEF to ECI coordinate transformation matrix taking into account Earth
-     * rotation during provided time interval.
-     *
-     * @param timeInterval a time interval.
-     * @return a new ECEF to ECI coordinate transformation matrix.
-     */
-    public static Matrix ecefToEciMatrixFromTimeInterval(final Time timeInterval) {
-        return ecefToEciMatrixFromTimeInterval(TimeConverter.convert(
-                timeInterval.getValue().doubleValue(), timeInterval.getUnit(), TimeUnit.SECOND));
-    }
-
-    /**
-     * Computes ECEF to ECI coordinate transformation matrix taking into account Earth
-     * rotation during provided time interval.
-     *
-     * @param timeInterval a time interval expressed in seconds (s).
-     * @return a new ECEF to ECI coordinate transformation matrix.
-     */
-    public static Matrix ecefToEciMatrixFromTimeInterval(final double timeInterval) {
-        return ecefToEciMatrixFromAngle(EARTH_ROTATION_RATE * timeInterval);
     }
 
     /**
@@ -1029,6 +1029,36 @@ public class CoordinateTransformation implements Serializable, Cloneable {
     }
 
     /**
+     * Computes ECEF to ECI coordinate transformation matrix taking into account Earth
+     * rotation during provided time interval.
+     *
+     * @param timeInterval a time interval.
+     * @return a new ECEF to ECI coordinate transformation matrix.
+     */
+    public static CoordinateTransformation ecefToEciCoordinateTransformationMatrixFromTimeInterval(
+            final Time timeInterval) {
+        final var result = new CoordinateTransformation(
+                FrameType.EARTH_CENTERED_EARTH_FIXED_FRAME, FrameType.EARTH_CENTERED_INERTIAL_FRAME);
+        ecefToEciCoordinateTransformationMatrixFromTimeInterval(timeInterval, result);
+        return result;
+    }
+
+    /**
+     * Computes ECEF to ECI coordinate transformation matrix taking into account Earth
+     * rotation during provided time interval.
+     *
+     * @param timeInterval a time interval expressed in seconds (s).
+     * @return a new ECEF to ECI coordinate transformation matrix.
+     */
+    public static CoordinateTransformation ecefToEciCoordinateTransformationMatrixFromTimeInterval(
+            final double timeInterval) {
+        final var result = new CoordinateTransformation(
+                FrameType.EARTH_CENTERED_EARTH_FIXED_FRAME, FrameType.EARTH_CENTERED_INERTIAL_FRAME);
+        ecefToEciCoordinateTransformationMatrixFromTimeInterval(timeInterval, result);
+        return result;
+    }
+
+    /**
      * Computes ECEF to ECI coordinate transformation matrix for provided Earth
      * rotation angle.
      *
@@ -1057,36 +1087,6 @@ public class CoordinateTransformation implements Serializable, Cloneable {
         } catch (final InvalidRotationMatrixException ignore) {
             // never happens
         }
-    }
-
-    /**
-     * Computes ECEF to ECI coordinate transformation matrix taking into account Earth
-     * rotation during provided time interval.
-     *
-     * @param timeInterval a time interval.
-     * @return a new ECEF to ECI coordinate transformation matrix.
-     */
-    public static CoordinateTransformation ecefToEciCoordinateTransformationMatrixFromTimeInterval(
-            final Time timeInterval) {
-        final var result = new CoordinateTransformation(
-                FrameType.EARTH_CENTERED_EARTH_FIXED_FRAME, FrameType.EARTH_CENTERED_INERTIAL_FRAME);
-        ecefToEciCoordinateTransformationMatrixFromTimeInterval(timeInterval, result);
-        return result;
-    }
-
-    /**
-     * Computes ECEF to ECI coordinate transformation matrix taking into account Earth
-     * rotation during provided time interval.
-     *
-     * @param timeInterval a time interval expressed in seconds (s).
-     * @return a new ECEF to ECI coordinate transformation matrix.
-     */
-    public static CoordinateTransformation ecefToEciCoordinateTransformationMatrixFromTimeInterval(
-            final double timeInterval) {
-        final var result = new CoordinateTransformation(
-                FrameType.EARTH_CENTERED_EARTH_FIXED_FRAME, FrameType.EARTH_CENTERED_INERTIAL_FRAME);
-        ecefToEciCoordinateTransformationMatrixFromTimeInterval(timeInterval, result);
-        return result;
     }
 
     /**
@@ -1139,6 +1139,29 @@ public class CoordinateTransformation implements Serializable, Cloneable {
     }
 
     /**
+     * Computes ECI to ECEF coordinate transformation matrix taking into account Earth
+     * rotation during provided time interval.
+     *
+     * @param timeInterval a time interval.
+     * @return a new ECI to ECEF coordinate transformation matrix.
+     */
+    public static Matrix eciToEcefMatrixFromTimeInterval(final Time timeInterval) {
+        return eciToEcefMatrixFromTimeInterval(TimeConverter.convert(
+                timeInterval.getValue().doubleValue(), timeInterval.getUnit(), TimeUnit.SECOND));
+    }
+
+    /**
+     * Computes ECI to ECEF coordinate transformation matrix taking into account Earth
+     * rotation during provided time interval.
+     *
+     * @param timeInterval a time interval expressed in seconds (s).
+     * @return a new ECI to ECEF coordinate transformation matrix.
+     */
+    public static Matrix eciToEcefMatrixFromTimeInterval(final double timeInterval) {
+        return eciToEcefMatrixFromAngle(EARTH_ROTATION_RATE * timeInterval);
+    }
+
+    /**
      * Computes ECI to ECEF coordinate transformation matrix for provided Earth
      * rotation angle.
      *
@@ -1180,29 +1203,6 @@ public class CoordinateTransformation implements Serializable, Cloneable {
         result.setElementAt(2, 0, 0.0);
         result.setElementAt(2, 1, 0.0);
         result.setElementAt(2, 2, 1.0);
-    }
-
-    /**
-     * Computes ECI to ECEF coordinate transformation matrix taking into account Earth
-     * rotation during provided time interval.
-     *
-     * @param timeInterval a time interval.
-     * @return a new ECI to ECEF coordinate transformation matrix.
-     */
-    public static Matrix eciToEcefMatrixFromTimeInterval(final Time timeInterval) {
-        return eciToEcefMatrixFromTimeInterval(TimeConverter.convert(
-                timeInterval.getValue().doubleValue(), timeInterval.getUnit(), TimeUnit.SECOND));
-    }
-
-    /**
-     * Computes ECI to ECEF coordinate transformation matrix taking into account Earth
-     * rotation during provided time interval.
-     *
-     * @param timeInterval a time interval expressed in seconds (s).
-     * @return a new ECI to ECEF coordinate transformation matrix.
-     */
-    public static Matrix eciToEcefMatrixFromTimeInterval(final double timeInterval) {
-        return eciToEcefMatrixFromAngle(EARTH_ROTATION_RATE * timeInterval);
     }
 
     /**
@@ -1263,6 +1263,21 @@ public class CoordinateTransformation implements Serializable, Cloneable {
     }
 
     /**
+     * Computes ECI to ECEF coordinate transformation matrix taking into account Earth
+     * rotation during provided time interval.
+     *
+     * @param timeInterval a time interval.
+     * @return a new ECI to ECEF coordinate transformation matrix.
+     */
+    public static CoordinateTransformation eciToEcefCoordinateTransformationMatrixFromTimeInterval(
+            final Time timeInterval) {
+        final var result = new CoordinateTransformation(
+                FrameType.EARTH_CENTERED_INERTIAL_FRAME, FrameType.EARTH_CENTERED_EARTH_FIXED_FRAME);
+        eciToEcefCoordinateTransformationMatrixFromTimeInterval(timeInterval, result);
+        return result;
+    }
+
+    /**
      * Computes ECI to ECEF coordinate transformation matrix for provided Earth
      * rotation angle.
      *
@@ -1294,36 +1309,6 @@ public class CoordinateTransformation implements Serializable, Cloneable {
     }
 
     /**
-     * Computes ECI to ECEF coordinate transformation matrix taking into account Earth
-     * rotation during provided time interval.
-     *
-     * @param timeInterval a time interval.
-     * @return a new ECI to ECEF coordinate transformation matrix.
-     */
-    public static CoordinateTransformation eciToEcefCoordinateTransformationMatrixFromTimeInterval(
-            final Time timeInterval) {
-        final var result = new CoordinateTransformation(
-                FrameType.EARTH_CENTERED_INERTIAL_FRAME, FrameType.EARTH_CENTERED_EARTH_FIXED_FRAME);
-        eciToEcefCoordinateTransformationMatrixFromTimeInterval(timeInterval, result);
-        return result;
-    }
-
-    /**
-     * Computes ECI to ECEF coordinate transformation matrix taking into account Earth
-     * rotation during provided time interval.
-     *
-     * @param timeInterval a time interval expressed in seconds (s).
-     * @return a new ECI to ECEF coordinate transformation matrix.
-     */
-    public static CoordinateTransformation eciToEcefCoordinateTransformationMatrixFromInterval(
-            final double timeInterval) {
-        final var result = new CoordinateTransformation(
-                FrameType.EARTH_CENTERED_INERTIAL_FRAME, FrameType.EARTH_CENTERED_EARTH_FIXED_FRAME);
-        eciToEcefCoordinateTransformationMatrixFromTimeInterval(timeInterval, result);
-        return result;
-    }
-
-    /**
      * Computes ECI to ECEF coordinate transformation matrix for provided Earth
      * rotation angle.
      *
@@ -1350,6 +1335,21 @@ public class CoordinateTransformation implements Serializable, Cloneable {
         final var result = new CoordinateTransformation(
                 FrameType.EARTH_CENTERED_INERTIAL_FRAME, FrameType.EARTH_CENTERED_EARTH_FIXED_FRAME);
         eciToEcefCoordinateTransformationMatrixFromAngle(angle, result);
+        return result;
+    }
+
+    /**
+     * Computes ECI to ECEF coordinate transformation matrix taking into account Earth
+     * rotation during provided time interval.
+     *
+     * @param timeInterval a time interval expressed in seconds (s).
+     * @return a new ECI to ECEF coordinate transformation matrix.
+     */
+    public static CoordinateTransformation eciToEcefCoordinateTransformationMatrixFromInterval(
+            final double timeInterval) {
+        final var result = new CoordinateTransformation(
+                FrameType.EARTH_CENTERED_INERTIAL_FRAME, FrameType.EARTH_CENTERED_EARTH_FIXED_FRAME);
+        eciToEcefCoordinateTransformationMatrixFromTimeInterval(timeInterval, result);
         return result;
     }
 

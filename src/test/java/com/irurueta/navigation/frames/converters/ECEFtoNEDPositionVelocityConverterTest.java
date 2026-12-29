@@ -51,7 +51,7 @@ class ECEFtoNEDPositionVelocityConverterTest {
     private static final int TIMES = 100;
 
     @Test
-    void testConstants() {
+    void constants_whenAccessed_matchEarthParameters() {
 
         assertEquals(ECEFtoNEDPositionVelocityConverter.EARTH_EQUATORIAL_RADIUS_WGS84,
                 Constants.EARTH_EQUATORIAL_RADIUS_WGS84, 0.0);
@@ -59,7 +59,8 @@ class ECEFtoNEDPositionVelocityConverterTest {
     }
 
     @Test
-    void testConvert() throws InvalidRotationMatrixException, InvalidSourceAndDestinationFrameTypeException {
+    void convert_whenCoordinatesOrObjects_matchesFrameConverterAndRoundTrips()
+            throws InvalidRotationMatrixException, InvalidSourceAndDestinationFrameTypeException {
         var numValid = 0;
         for (var t = 0; t < TIMES; t++) {
             final var randomizer = new UniformRandomizer();
@@ -122,7 +123,8 @@ class ECEFtoNEDPositionVelocityConverterTest {
     }
 
     @Test
-    void testConvertECEFtoNED() throws InvalidRotationMatrixException, InvalidSourceAndDestinationFrameTypeException {
+    void convertECEFtoNED_whenCoordinatesOrObjects_matchesFrameConverterAndRoundTrips()
+            throws InvalidRotationMatrixException, InvalidSourceAndDestinationFrameTypeException {
         var numValid = 0;
         for (var t = 0; t < TIMES; t++) {
             final var randomizer = new UniformRandomizer();

@@ -223,6 +223,10 @@ public class MSACRobustLateration2DSolver extends RobustLateration2DSolver {
     public Point2D solve() throws LockedException, NotReadyException, RobustEstimatorException {
         checkCanSolve();
 
+        /**
+         * Listener of the internal MSAC robust estimator, which binds it to the common 2D lateration callbacks
+         * of this solver.
+         */
         class Listener extends RobustListener2D implements MSACRobustEstimatorListener<Point2D> {
             @Override
             public double getThreshold() {

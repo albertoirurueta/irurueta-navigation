@@ -120,7 +120,7 @@ public class NEDtoECEFFrameConverter implements FrameConverter<NEDFrame, ECEFFra
             // Calculate transverse radius of curvature using (2.105)
             final var eSinLat = EARTH_ECCENTRICITY * sinLat;
             final var eSinLat2 = eSinLat * eSinLat;
-            var re = EARTH_EQUATORIAL_RADIUS_WGS84 / Math.sqrt(1.0 - eSinLat2);
+            final var re = EARTH_EQUATORIAL_RADIUS_WGS84 / Math.sqrt(1.0 - eSinLat2);
 
             // Convert position using (2.112)
             final var e2 = EARTH_ECCENTRICITY * EARTH_ECCENTRICITY;

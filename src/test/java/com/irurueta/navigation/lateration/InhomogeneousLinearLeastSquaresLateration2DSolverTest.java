@@ -48,8 +48,20 @@ class InhomogeneousLinearLeastSquaresLateration2DSolverTest implements Lateratio
     private int solveStart;
     private int solveEnd;
 
+    @Override
+    public void onSolveStart(final LaterationSolver<Point2D> solver) {
+        solveStart++;
+        checkLocked((InhomogeneousLinearLeastSquaresLateration2DSolver) solver);
+    }
+
+    @Override
+    public void onSolveEnd(final LaterationSolver<Point2D> solver) {
+        solveEnd++;
+        checkLocked((InhomogeneousLinearLeastSquaresLateration2DSolver) solver);
+    }
+
     @Test
-    void testConstructor() {
+    void constructor_whenValidOrInvalidArguments_setsValuesOrThrowsIllegalArgumentException() {
         // empty constructor
         var solver = new InhomogeneousLinearLeastSquaresLateration2DSolver();
 
@@ -189,7 +201,7 @@ class InhomogeneousLinearLeastSquaresLateration2DSolverTest implements Lateratio
     }
 
     @Test
-    void testGetSetCircles() throws LockedException {
+    void setCircles_whenValid_getCirclesReturnsEquivalentCircles() throws LockedException {
         final var randomizer = new UniformRandomizer();
 
         final var solver = new InhomogeneousLinearLeastSquaresLateration2DSolver();
@@ -227,7 +239,7 @@ class InhomogeneousLinearLeastSquaresLateration2DSolverTest implements Lateratio
     }
 
     @Test
-    void testGetSetListener() throws LockedException {
+    void setListener_whenValid_getListenerReturnsSameValue() throws LockedException {
         final var solver = new InhomogeneousLinearLeastSquaresLateration2DSolver();
 
         // initial value
@@ -243,7 +255,7 @@ class InhomogeneousLinearLeastSquaresLateration2DSolverTest implements Lateratio
     }
 
     @Test
-    void testGetSetPositionsAndDistances() throws LockedException {
+    void setPositionsAndDistances_whenValid_gettersReturnSameValues() throws LockedException {
         final var solver = new InhomogeneousLinearLeastSquaresLateration2DSolver();
 
         // initial value
@@ -274,7 +286,8 @@ class InhomogeneousLinearLeastSquaresLateration2DSolverTest implements Lateratio
     }
 
     @Test
-    void testSolveNoError() throws LaterationException, NotReadyException, LockedException {
+    void solve_whenDistancesHaveNoError_estimatesExactPosition()
+            throws LaterationException, NotReadyException, LockedException {
         final var randomizer = new UniformRandomizer();
 
         var numValid = 0;
@@ -332,7 +345,8 @@ class InhomogeneousLinearLeastSquaresLateration2DSolverTest implements Lateratio
     }
 
     @Test
-    void testSolveWithError() throws LaterationException, NotReadyException, LockedException {
+    void solve_whenDistancesHaveError_estimatesApproximatePosition()
+            throws LaterationException, NotReadyException, LockedException {
         final var randomizer = new UniformRandomizer();
 
         var numValid = 0;
@@ -381,7 +395,8 @@ class InhomogeneousLinearLeastSquaresLateration2DSolverTest implements Lateratio
     }
 
     @Test
-    void testSolve3CirclesNoError() throws LaterationException, NotReadyException, LockedException {
+    void solve_whenMinimumNumberOfDistancesWithoutError_estimatesExactPosition()
+            throws LaterationException, NotReadyException, LockedException {
         final var randomizer = new UniformRandomizer();
 
         var numValid = 0;
@@ -436,18 +451,6 @@ class InhomogeneousLinearLeastSquaresLateration2DSolverTest implements Lateratio
         }
         solver.setCircles(circles);
         assertThrows(LaterationException.class, solver::solve);
-    }
-
-    @Override
-    public void onSolveStart(final LaterationSolver<Point2D> solver) {
-        solveStart++;
-        checkLocked((InhomogeneousLinearLeastSquaresLateration2DSolver) solver);
-    }
-
-    @Override
-    public void onSolveEnd(final LaterationSolver<Point2D> solver) {
-        solveEnd++;
-        checkLocked((InhomogeneousLinearLeastSquaresLateration2DSolver) solver);
     }
 
     private void reset() {

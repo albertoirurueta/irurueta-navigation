@@ -44,7 +44,7 @@ class GNSSKalmanStateTest {
     private static final double THRESHOLD = 1e-8;
 
     @Test
-    void testConstructor() throws WrongSizeException {
+    void constructor_whenNoArgumentsDataOrStateGiven_initializesValuesOrThrows() throws WrongSizeException {
         // test empty constructor
         var state = new GNSSKalmanState();
 
@@ -84,7 +84,7 @@ class GNSSKalmanStateTest {
     }
 
     @Test
-    void testGetEstimation() {
+    void getEstimation_whenEstimationIsUnsetOrSet_returnsStoredValue() {
         final var state = new GNSSKalmanState();
 
         // check default value
@@ -114,7 +114,7 @@ class GNSSKalmanStateTest {
     }
 
     @Test
-    void testGetSetCovariance() throws WrongSizeException {
+    void setCovariance_whenValid_getCovarianceReturnsSameValue() throws WrongSizeException {
         final var state = new GNSSKalmanState();
 
         // check default value
@@ -135,7 +135,7 @@ class GNSSKalmanStateTest {
     }
 
     @Test
-    void testCopyToWhenInputHasValuesAndOutputDoesNotHaveValues() throws WrongSizeException {
+    void copyTo_whenOnlyInputHasValues_copiesValuesToOutput() throws WrongSizeException {
         final var randomizer = new UniformRandomizer();
         final var x = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
         final var y = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
@@ -161,7 +161,7 @@ class GNSSKalmanStateTest {
     }
 
     @Test
-    void testCopyToWhenInputHasNoValuesAndOutputHasValues() throws WrongSizeException {
+    void copyTo_whenOnlyOutputHasValues_clearsOutputValues() throws WrongSizeException {
         final var state1 = new GNSSKalmanState();
 
         assertNull(state1.getEstimation());
@@ -187,7 +187,7 @@ class GNSSKalmanStateTest {
     }
 
     @Test
-    void testCopyToWhenInputHasNoValuesAndOutputDoesNotHaveValues() {
+    void copyTo_whenNeitherHasValues_leavesOutputWithoutValues() {
         final var state1 = new GNSSKalmanState();
 
         assertNull(state1.getEstimation());
@@ -201,7 +201,7 @@ class GNSSKalmanStateTest {
     }
 
     @Test
-    void testCopyToWhenBothInputAndOutputHaveValues() throws WrongSizeException {
+    void copyTo_whenBothHaveValues_overwritesOutputValues() throws WrongSizeException {
         final var randomizer = new UniformRandomizer();
         final var x1 = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
         final var y1 = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
@@ -234,7 +234,7 @@ class GNSSKalmanStateTest {
     }
 
     @Test
-    void testCopyFrom() throws WrongSizeException {
+    void copyFrom_whenBothHaveValues_overwritesValuesWithSourceValues() throws WrongSizeException {
         final var randomizer = new UniformRandomizer();
         final var x1 = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
         final var y1 = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
@@ -267,7 +267,7 @@ class GNSSKalmanStateTest {
     }
 
     @Test
-    void testHashCode() throws WrongSizeException {
+    void hashCode_whenEqualOrDifferentInstances_matchesOnlyForEqualOnes() throws WrongSizeException {
         final var randomizer = new UniformRandomizer();
         final var x = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
         final var y = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
@@ -288,7 +288,7 @@ class GNSSKalmanStateTest {
     }
 
     @Test
-    void testEquals() throws WrongSizeException {
+    void equals_whenSameEqualDifferentOrNullObject_returnsExpectedResult() throws WrongSizeException {
         final var randomizer = new UniformRandomizer();
         final var x = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
         final var y = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
@@ -318,7 +318,7 @@ class GNSSKalmanStateTest {
     }
 
     @Test
-    void testEqualsWithThreshold() throws WrongSizeException {
+    void equals_whenThresholdGiven_returnsTrueOnlyForSameOrEqualValues() throws WrongSizeException {
         final var randomizer = new UniformRandomizer();
         final var x = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
         final var y = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
@@ -341,7 +341,7 @@ class GNSSKalmanStateTest {
     }
 
     @Test
-    void testClone() throws WrongSizeException, CloneNotSupportedException {
+    void clone_whenInstanceHasValues_returnsEqualInstance() throws WrongSizeException, CloneNotSupportedException {
         final var randomizer = new UniformRandomizer();
         final var x = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
         final var y = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
@@ -361,7 +361,8 @@ class GNSSKalmanStateTest {
     }
 
     @Test
-    void testSerializeDeserialize() throws WrongSizeException, IOException, ClassNotFoundException {
+    void equals_whenSerializedAndDeserialized_returnsTrueForCopy()
+            throws WrongSizeException, IOException, ClassNotFoundException {
         final var randomizer = new UniformRandomizer();
         final var x = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);
         final var y = randomizer.nextDouble(MIN_VALUE, MAX_VALUE);

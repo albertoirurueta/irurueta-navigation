@@ -52,12 +52,12 @@ class ECItoECEFFrameConverterTest {
     private static final int TIMES = 100;
 
     @Test
-    void testConstants() {
+    void constants_whenAccessed_matchEarthRotationRate() {
         assertEquals(ECItoECEFFrameConverter.EARTH_ROTATION_RATE, Constants.EARTH_ROTATION_RATE, 0.0);
     }
 
     @Test
-    void testConstructor() {
+    void constructor_whenInvoked_setsSourceAndDestinationFrameTypes() {
         final var converter = new ECItoECEFFrameConverter();
 
         // check
@@ -66,7 +66,7 @@ class ECItoECEFFrameConverterTest {
     }
 
     @Test
-    void testConvertAndReturnNewWithSecondsTimeInterval() throws InvalidRotationMatrixException,
+    void convertAndReturnNew_whenSecondsInterval_roundTripsThroughEcef() throws InvalidRotationMatrixException,
             InvalidSourceAndDestinationFrameTypeException, RotationException {
 
         var numValid = 0;
@@ -133,7 +133,7 @@ class ECItoECEFFrameConverterTest {
     }
 
     @Test
-    void testConvertWithSecondsTimeInterval() throws InvalidRotationMatrixException,
+    void convert_whenSecondsInterval_roundTripsThroughEcef() throws InvalidRotationMatrixException,
             InvalidSourceAndDestinationFrameTypeException, RotationException {
 
         var numValid = 0;
@@ -202,7 +202,7 @@ class ECItoECEFFrameConverterTest {
     }
 
     @Test
-    void testConvertECIToECEFAndReturnNewWithSecondsTimeInterval()
+    void convertECItoECEFAndReturnNew_whenSecondsInterval_roundTripsThroughEcef()
             throws InvalidRotationMatrixException, InvalidSourceAndDestinationFrameTypeException, RotationException {
 
         var numValid = 0;
@@ -267,7 +267,7 @@ class ECItoECEFFrameConverterTest {
     }
 
     @Test
-    void testConvertECItoECEFWithSecondsTimeInterval() throws InvalidRotationMatrixException,
+    void convertECItoECEF_whenSecondsInterval_roundTripsThroughEcef() throws InvalidRotationMatrixException,
             InvalidSourceAndDestinationFrameTypeException, RotationException {
 
         var numValid = 0;
@@ -332,7 +332,8 @@ class ECItoECEFFrameConverterTest {
     }
 
     @Test
-    void testConvertAndReturnNew() throws InvalidRotationMatrixException, InvalidSourceAndDestinationFrameTypeException,
+    void convertAndReturnNew_whenTimeInterval_roundTripsThroughEcef()
+            throws InvalidRotationMatrixException, InvalidSourceAndDestinationFrameTypeException,
             RotationException {
 
         final var timeInterval = new Time(TIME_INTERVAL_SECONDS, TimeUnit.SECOND);
@@ -401,7 +402,8 @@ class ECItoECEFFrameConverterTest {
     }
 
     @Test
-    void testConvert() throws InvalidRotationMatrixException, InvalidSourceAndDestinationFrameTypeException,
+    void convert_whenTimeInterval_roundTripsThroughEcef()
+            throws InvalidRotationMatrixException, InvalidSourceAndDestinationFrameTypeException,
             RotationException {
 
         final var timeInterval = new Time(TIME_INTERVAL_SECONDS, TimeUnit.SECOND);
@@ -471,7 +473,7 @@ class ECItoECEFFrameConverterTest {
     }
 
     @Test
-    void testConvertECIToECEFAndReturnNew() throws InvalidRotationMatrixException,
+    void convertECItoECEFAndReturnNew_whenTimeInterval_roundTripsThroughEcef() throws InvalidRotationMatrixException,
             InvalidSourceAndDestinationFrameTypeException, RotationException {
 
         final var timeInterval = new Time(TIME_INTERVAL_SECONDS, TimeUnit.SECOND);
@@ -536,7 +538,8 @@ class ECItoECEFFrameConverterTest {
     }
 
     @Test
-    void testConvertECItoECEF() throws InvalidRotationMatrixException, InvalidSourceAndDestinationFrameTypeException,
+    void convertECItoECEF_whenTimeInterval_roundTripsThroughEcef()
+            throws InvalidRotationMatrixException, InvalidSourceAndDestinationFrameTypeException,
             RotationException {
 
         final var timeInterval = new Time(TIME_INTERVAL_SECONDS, TimeUnit.SECOND);
