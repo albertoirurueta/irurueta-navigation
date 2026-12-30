@@ -15,6 +15,9 @@
  */
 package com.irurueta.navigation.geodesic;
 
+import java.util.EnumSet;
+import java.util.Set;
+
 /**
  * A geodesic line
  * GeodesicLine facilitates the determination of a series of points on a single geodesic. The
@@ -47,43 +50,30 @@ package com.irurueta.navigation.geodesic;
  * Here's an example of using this class
  * <pre>
  * {@code
- * import net.sf.geographiclib.*;
- * public class GeodesicLineTest {
- *   public static void main(String[] args) {
- *     // Print waypoints between JFK and SIN
- *     Geodesic geod = Geodesic.WGS84;
- *     double
- *       lat1 = 40.640, lon1 = -73.779, // JFK
- *       lat2 =  1.359, lon2 = 103.989; // SIN
- *     GeodesicLine line = geod.InverseLine(lat1, lon1, lat2, lon2,
- *                                          GeodesicMask.DISTANCE_IN |
- *                                          GeodesicMask.LATITUDE |
- *                                          GeodesicMask.LONGITUDE);
- *     double ds0 = 500e3;     // Nominal distance between points = 500 km
- *     // The number of intervals
- *     int num = (int)(Math.ceil(line.Distance() / ds0));
- *     {
- *       // Use intervals of equal length
- *       double ds = line.Distance() / num;
- *       for (int i = 0; i <= num; ++i) {
- *         GeodesicData g = line.Position(i * ds,
- *                                        GeodesicMask.LATITUDE |
- *                                        GeodesicMask.LONGITUDE);
- *         System.out.println(i + " " + g.lat2 + " " + g.lon2);
- *       }
- *     }
- *     {
- *       // Slightly faster, use intervals of equal arc length
- *       double da = line.Arc() / num;
- *       for (int i = 0; i <= num; ++i) {
- *         GeodesicData g = line.ArcPosition(i * da,
- *                                           GeodesicMask.LATITUDE |
- *                                           GeodesicMask.LONGITUDE);
- *         System.out.println(i + " " + g.lat2 + " " + g.lon2);
- *       }
- *     }
- *   }
- * }}</pre>
+ * // Print waypoints between JFK and SIN
+ * var geodesic = Geodesic.WGS84;
+ * double lat1 = 40.640, lon1 = -73.779; // JFK (degrees)
+ * double lat2 = 1.359, lon2 = 103.989; // SIN (degrees)
+ * var outputs = EnumSet.of(GeodesicOutput.LATITUDE, GeodesicOutput.LONGITUDE);
+ * var line = geodesic.inverseLine(lat1, lon1, lat2, lon2, outputs);
+ * var ds0 = 500e3; // Nominal distance between points = 500 km
+ * // The number of intervals
+ * var num = (int) Math.ceil(line.getDistance() / ds0);
+ *
+ * // Use intervals of equal length
+ * var ds = line.getDistance() / num;
+ * for (var i = 0; i <= num; i++) {
+ *     var g = line.position(i * ds, outputs);
+ *     System.out.println(i + " " + g.getLat2() + " " + g.getLon2());
+ * }
+ *
+ * // Slightly faster, use intervals of equal arc length
+ * var da = line.getArc() / num;
+ * for (var i = 0; i <= num; i++) {
+ *     var g = line.arcPosition(i * da, outputs);
+ *     System.out.println(i + " " + g.getLat2() + " " + g.getLon2());
+ * }
+ * }</pre>
  */
 public class GeodesicLine {
 
@@ -312,41 +302,27 @@ public class GeodesicLine {
     /**
      * Constructor for a geodesic line starting at latitude <i>lat1</i>, longitude <i>lon1</i>,
      * and azimuth <i>azi1</i> (all in degrees) with a subset of the capabilities included.
-     * The {@link GeodesicMask} values are:
-     * <ul>
-     *     <li>
-     *         <i>caps</i> |= {@link GeodesicMask#LATITUDE} for the latitude <i>lat2</i>; this is
-     *         added automatically
-     *     </li>
-     *     <li>
-     *         <i>caps</i> |= {@link GeodesicMask#LONGITUDE} for the longitude <i>lon2</i>
-     *     </li>
-     *     <li>
-     *         <i>caps</i> |= {@link GeodesicMask#AZIMUTH} for the azimuth <i>azi2</i>; this is
-     *         added automatically
-     *     </li>
-     *     <li>
-     *         <i>caps</i> |= {@link GeodesicMask#DISTANCE} for the distance <i>s12</i>
-     *     </li>
-     *     <li>
-     *         <i>caps</i> |= {@link GeodesicMask#REDUCED_LENGTH} for the reduced length <i>m12</i>
-     *     </li>
-     *     <li>
-     *         <i>caps</i> |= {@link GeodesicMask#GEODESIC_SCALE} for the geodesic scales <i>M12</i>
-     *         and <i>M21</i>
-     *     </li>
-     *     <li>
-     *         <i>caps</i> |= {@link GeodesicMask#AREA} for the area <i>S12</i>
-     *     </li>
-     *     <li>
-     *         <i>caps</i> |= {@link GeodesicMask#DISTANCE_IN} permits the length of the geodesic
-     *         to be given in terms of <i>s12</i>; without this capability the length can only be
-     *         specified in terms of arc length
-     *     </li>
-     *     <li>
-     *         <i>caps</i> |= {@link GeodesicMask#ALL} for all of the above.
-     *     </li>
-     * </ul>
+     * The {@link GeodesicOutput#LATITUDE}, {@link GeodesicOutput#AZIMUTH} and {@link GeodesicOutput#LONG_UNROLL}
+     * capabilities are always added, and the length of the line can be given in terms of either distance or arc
+     * length.
+     *
+     * @param g    a {@link Geodesic} object used to compute the necessary information about the
+     *             GeodesicLine.
+     * @param lat1 latitude of point 1 (degrees).
+     * @param lon1 longitude of point 1 (degrees).
+     * @param azi1 azimuth at point 1 (degrees).
+     * @param caps quantities that the GeodesicLine object should be able to compute, i.e., which quantities can be
+     *             requested in calls to {@link #position(double, Set)} and {@link #arcPosition(double, Set)}.
+     */
+    public GeodesicLine(
+            final Geodesic g, final double lat1, final double lon1, final double azi1,
+            final Set<GeodesicOutput> caps) {
+        this(g, lat1, lon1, azi1, GeodesicOutput.toMask(caps) | GeodesicMask.DISTANCE_IN);
+    }
+
+    /**
+     * Constructor for a geodesic line starting at latitude <i>lat1</i>, longitude <i>lon1</i>,
+     * and azimuth <i>azi1</i> (all in degrees) with capabilities given as a mask.
      *
      * @param g    a {@link Geodesic} object used to compute the necessary information about the
      *             GeodesicLine.
@@ -355,9 +331,9 @@ public class GeodesicLine {
      * @param azi1 azimuth at point 1 (degrees).
      * @param caps bitor'ed combination of {@link GeodesicMask} values specifying the capabilities
      *             the GeodesicLine object should possess, i.e., which quantities can be returned in
-     *             calls to {@link #position}.
+     *             calls to {@link #genPosition}.
      */
-    public GeodesicLine(final Geodesic g, final double lat1, final double lon1, final double azi1, final int caps) {
+    GeodesicLine(final Geodesic g, final double lat1, final double lon1, final double azi1, final int caps) {
         final var azimuth = GeoMath.angNormalize(azi1);
 
         final var p = GeoMath.sincosd(GeoMath.angRound(azimuth));
@@ -383,7 +359,7 @@ public class GeodesicLine {
      * @param s13A13  if <i>arcmode</i> is false, this is the distance between point 1 and point 3 (meters);
      *                otherwise it is the arc length between point 1 and point 3 (degrees).
      */
-    protected GeodesicLine(
+    GeodesicLine(
             final Geodesic g, final double lat1, final double lon1, final double azi1,
             final double salp1, final double calp1, final int caps, final boolean arcmode, final double s13A13) {
         lineInit(g, lat1, lon1, azi1, salp1, calp1, caps);
@@ -393,8 +369,6 @@ public class GeodesicLine {
     /**
      * Compute the position of point 2 which is a distance <i>s12</i> (meters) from point 1.
      * The values of <i>lon2</i> and <i>azi2</i> returned are in the range [&minus;180&deg;, 180&deg;].
-     * The GeodesicLine object <i>must</i> have been constructed with <i>caps</i>
-     * |= {@link GeodesicMask#DISTANCE_IN}; otherwise no parameters are set.
      *
      * @param s12 distance from point 1 to point 2 (meters); it can be negative.
      * @return a {@link GeodesicData} object with the following fields: <i>lat1</i>, <i>lon1</i>,
@@ -402,33 +376,212 @@ public class GeodesicLine {
      * results may be missing if the GeodesicLine did not include the relevant capability.
      */
     public GeodesicData position(final double s12) {
-        return position(false, s12, GeodesicMask.STANDARD);
+        return genPosition(false, s12, GeodesicMask.STANDARD);
     }
 
     /**
      * Compute the position of point 2 which is a distance <i>s12</i> (meters) from point 1 and
      * with a subset of the geodesic results returned.
-     * The GeodesicLine object <i>must</i> have been constructed with <i>caps</i> |=
-     * {@link GeodesicMask#DISTANCE_IN}; otherwise no parameters are set.
-     * Requesting a value which the GeodesicLine object is not capable of computing is not an error
-     * (no parameters will be set). The value of <i>lon2</i> returned is normally in the range
-     * [&minus;180&deg;, 180&deg;]; however if the <i>outmask</i> includes the
-     * {@link GeodesicMask#LONG_UNROLL} flag, the longitude is "unrolled" so that the quantity
+     * The value of <i>lon2</i> returned is normally in the range [&minus;180&deg;, 180&deg;]; however if
+     * <i>outputs</i> includes {@link GeodesicOutput#LONG_UNROLL}, the longitude is "unrolled" so that the quantity
      * <i>lon2</i> &minus; <i>lon1</i> indicates how many times and in what sense the geodesic
      * encircles the ellipsoid.
      *
      * @param s12     distance from point 1 to point 2 (meters); it can be negative.
-     * @param outmask a bitor'ed combination of {@link GeodesicMask} values specifying which results
-     *                should be returned.
+     * @param outputs quantities to be computed. All of them must be included in the capabilities of this line.
      * @return a {@link GeodesicData} object including the requested results.
+     * @throws IllegalArgumentException if <i>outputs</i> contains quantities outside the capabilities of this line.
      */
-    public GeodesicData position(final double s12, final int outmask) {
-        return position(false, s12, outmask);
+    public GeodesicData position(final double s12, final Set<GeodesicOutput> outputs) {
+        requireCapabilities(outputs);
+        return genPosition(false, s12, GeodesicOutput.toMask(outputs));
     }
 
     /**
-     * The general position function. {@link #position(double, int)} and {@link #arcPosition(double, int)}
-     * are defined in terms of this function.
+     * Compute the position of point 2 which is an arc length <i>a12</i> (degrees) from point 1.
+     * The values of <i>lon2</i> and <i>azi2</i> returned are in the range [&minus;180&deg;, 180&deg;].
+     *
+     * @param a12 arc length from point 1 to point 2 (degrees); it can be negative.
+     * @return a {@link GeodesicData} object with the following fields: <i>lat1</i>, <i>lon1</i>,
+     * <i>azi1</i>, <i>lat2</i>, <i>lon2</i>, <i>azi2</i>, <i>s12</i>, <i>a12</i>. Some of these
+     * results may be missing if the GeodesicLine did not include the relevant capability.
+     */
+    public GeodesicData arcPosition(final double a12) {
+        return genPosition(true, a12, GeodesicMask.STANDARD);
+    }
+
+    /**
+     * Compute the position of point 2 which is an arc length <i>a12</i> (degrees) from point 1 and
+     * with a subset of the geodesic results returned.
+     * The value of <i>lon2</i> returned is in the range [&minus;180&deg;, 180&deg;], unless <i>outputs</i>
+     * includes {@link GeodesicOutput#LONG_UNROLL}.
+     *
+     * @param a12     arc length from point 1 to point 2 (degrees); it can be negative.
+     * @param outputs quantities to be computed. All of them must be included in the capabilities of this line.
+     * @return a {@link GeodesicData} object including the requested results and <i>a12</i>.
+     * @throws IllegalArgumentException if <i>outputs</i> contains quantities outside the capabilities of this line.
+     */
+    public GeodesicData arcPosition(final double a12, final Set<GeodesicOutput> outputs) {
+        requireCapabilities(outputs);
+        return genPosition(true, a12, GeodesicOutput.toMask(outputs));
+    }
+
+    /**
+     * Specify position of point 3 in terms of distance.
+     *
+     * @param s13 the distance from point 1 to point 3 (meters); it can be negative.
+     */
+    public void setDistance(final double s13) {
+        this.s13 = s13;
+        final var g = genPosition(false, this.s13, 0);
+        a13 = g.getA12();
+    }
+
+    /**
+     * Specify position of point 3 in terms of arc length.
+     * The distance <i>s13</i> is only set if the GeodesicLine object has the
+     * {@link GeodesicOutput#DISTANCE} capability.
+     *
+     * @param a13 the arc length from point 1 to point 3 (degrees); it can be negative.
+     */
+    public void setArc(final double a13) {
+        this.a13 = a13;
+        final var g = genPosition(true, this.a13, GeodesicMask.DISTANCE);
+        s13 = g.getS12();
+    }
+
+    /**
+     * Gets the latitude of point 1 (degrees).
+     *
+     * @return <i>lat1</i> the latitude of point 1 (degrees).
+     */
+    public double getLatitude() {
+        return init() ? lat1 : Double.NaN;
+    }
+
+    /**
+     * Gets the longitude of point 1 (degrees).
+     *
+     * @return <i>lon1</i> the longitude of point 1 (degrees).
+     */
+    public double getLongitude() {
+        return init() ? lon1 : Double.NaN;
+    }
+
+    /**
+     * Gets the azimuth (degrees) of the geodesic line at point 1.
+     *
+     * @return <i>azi1</i> the azimuth (degrees) of the geodesic line at point 1.
+     */
+    public double getAzimuth() {
+        return init() ? azi1 : Double.NaN;
+    }
+
+    /**
+     * Gets a pair of sine and cosine of <i>azi1</i> the azimuth (degrees) of the geodesic line at
+     * point 1.
+     *
+     * @return pair of sine and cosine of <i>azi1</i> the azimuth (degrees) of the geodesic line
+     * at point 1.
+     */
+    public Pair getAzimuthCosines() {
+        return new Pair(init() ? salp1 : Double.NaN, init() ? calp1 : Double.NaN);
+    }
+
+    /**
+     * Gets the azimuth (degrees) of the geodesic line as it crosses the equator in a northward
+     * direction.
+     *
+     * @return <i>azi0</i> the azimuth (degrees) of the geodesic line as it crosses the equator in a
+     * northward direction.
+     */
+    public double getEquatorialAzimuth() {
+        return init() ? GeoMath.atan2d(salp0, calp0) : Double.NaN;
+    }
+
+    /**
+     * Gets a pair of sine and cosine of <i>azi0</i> the azimuth of the godesic line as it crosses the
+     * equator in a northward direction.
+     *
+     * @return pair of sine and cosine of <i>azi0</i> the azimuth of the godesic line as it crosses
+     * the equator in a northward direction.
+     */
+    public Pair getEquatorialAzimuthCosines() {
+        return new Pair(init() ? salp0 : Double.NaN, init() ? calp0 : Double.NaN);
+    }
+
+    /**
+     * Gets the arc length (degrees) between the northward equatorial crossing and point 1.
+     *
+     * @return <i>a1</i> the arc length (degrees) between the northward equatorial crossing and
+     * point 1.
+     */
+    public double getEquatorialArc() {
+        return init() ? GeoMath.atan2d(ssig1, csig1) : Double.NaN;
+    }
+
+    /**
+     * Gets the equatorial radius of the ellipsoid (meters). This is the value inherited from the
+     * Geodesic object used in the constructor.
+     *
+     * @return <i>a</i> the equatorial radius of the ellipsoid (meters).
+     */
+    public double getMajorRadius() {
+        return init() ? a : Double.NaN;
+    }
+
+    /**
+     * Gets the flattening of the ellipsoid. This is the value inherited from the Geodesic object
+     * used in the constructor.
+     *
+     * @return <i>f</i> the flattening of the ellipsoid.
+     */
+    public double getFlattening() {
+        return init() ? f : Double.NaN;
+    }
+
+    /**
+     * Gets the computational capabilities that this object was constructed with.
+     * {@link GeodesicOutput#LATITUDE}, {@link GeodesicOutput#AZIMUTH} and {@link GeodesicOutput#LONG_UNROLL} are
+     * always included.
+     *
+     * @return unmodifiable set of the quantities that this object can compute.
+     */
+    public Set<GeodesicOutput> getCapabilities() {
+        return GeodesicOutput.fromMask(caps);
+    }
+
+    /**
+     * Indicates whether this GeodesicLine object has all tested capabilities.
+     *
+     * @param testcaps quantities to be tested.
+     * @return true if the GeodesicLine object has all these capabilities.
+     */
+    public boolean capabilities(final Set<GeodesicOutput> testcaps) {
+        return getCapabilities().containsAll(testcaps);
+    }
+
+    /**
+     * Gets the distance to point 3 (meters).
+     *
+     * @return <i>s13</i> the disance to point 3 (meters).
+     */
+    public double getDistance() {
+        return genDistance(false);
+    }
+
+    /**
+     * Gets the arc length to point 3 (degrees).
+     *
+     * @return <i>a13</i> the arc length to point 3 (degrees).
+     */
+    public double getArc() {
+        return genDistance(true);
+    }
+
+    /**
+     * The general position function. {@link #position(double, Set)} and
+     * {@link #arcPosition(double, Set)} are defined in terms of this function.
      * The {@link GeodesicMask} values possible for <i>outmask</i> are
      * <ul>
      *     <li>
@@ -473,7 +626,7 @@ public class GeodesicLine {
      */
     // Parentheses on the right hand side of products keep the floating point evaluation order, needed for cancellation
     @SuppressWarnings("PMD.UselessParentheses")
-    public GeodesicData position(final boolean arcmode, final double s12A12, final int outmask) {
+    GeodesicData genPosition(final boolean arcmode, final double s12A12, final int outmask) {
         final var mask = outmask & caps & GeodesicMask.OUT_MASK;
         final var r = new GeodesicData();
         if (!(init() && (arcmode || (caps & GeodesicMask.OUT_MASK & GeodesicMask.DISTANCE_IN) != 0))) {
@@ -656,52 +809,6 @@ public class GeodesicLine {
     }
 
     /**
-     * Compute the position of point 2 which is an arc length <i>a12</i> (degrees) from point 1.
-     * The values of <i>lon2</i> and <i>azi2</i> returned are in the range [&minus;180&deg;, 180&deg;].
-     * The GeodesicLine object <i>must</i> have been constructed with <i>caps</i> |=
-     * {@link GeodesicMask#DISTANCE_IN}; otherwise no parameters are set.
-     *
-     * @param a12 arc length from point 1 to point 2 (degrees); it can be negative.
-     * @return a {@link GeodesicData} object with the following fields: <i>lat1</i>, <i>lon1</i>,
-     * <i>azi1</i>, <i>lat2</i>, <i>lon2</i>, <i>azi2</i>, <i>s12</i>, <i>a12</i>. Some of these
-     * results may be missing if the GeodesicLine did not include the relevant capability.
-     */
-    public GeodesicData arcPosition(final double a12) {
-        return position(true, a12, GeodesicMask.STANDARD);
-    }
-
-    /**
-     * Compute the position of point 2 which is an arc length <i>a12</i> (degrees) from point 1 and
-     * with a subset of th geodesic results returned.
-     * Requesting a value which the GeodesicLine object is not capable of computing is not an error
-     * (no parameters will be set). The value of <i>lon2</i> returned is in the range
-     * [&minus;180&deg;, 180&deg;], unless the <i>outmask</i> includes the
-     * {@link GeodesicMask#LONG_UNROLL} flags.
-     *
-     * @param a12     arc length from point 1 to point 2 (degrees); it can be negative.
-     * @param outmask a bitor'ed combination of {@link GeodesicMask} values specifying which results
-     *                should be returned.
-     * @return a {@link GeodesicData} object giving <i>lat1</i>, <i>lon2</i>, <i>azi2</i>, and
-     * <i>a12</i>.
-     */
-    public GeodesicData arcPosition(final double a12, final int outmask) {
-        return position(true, a12, outmask);
-    }
-
-    /**
-     * Specify position of point 3 in terms of distance.
-     * This is only useful if the GeodesicLine object has been constructed with <i>caps</i> |=
-     * {@link GeodesicMask#DISTANCE_IN}.
-     *
-     * @param s13 the distance from point 1 to point 3 (meters); it can be negative.
-     */
-    public void setDistance(final double s13) {
-        this.s13 = s13;
-        final var g = position(false, this.s13, 0);
-        a13 = g.getA12();
-    }
-
-    /**
      * Specify position of point 3 in terms of either distance or arc length.
      *
      * @param arcmode boolean flag determining the meaning of the second parameter; if <i>arcmode</i>
@@ -711,7 +818,7 @@ public class GeodesicLine {
      *                otherwise it is the arc length from point 1 to point 3 (degrees); it can be
      *                negative.
      */
-    public void genSetDistance(final boolean arcmode, final double s13A13) {
+    void genSetDistance(final boolean arcmode, final double s13A13) {
         if (arcmode) {
             setArc(s13A13);
         } else {
@@ -720,156 +827,29 @@ public class GeodesicLine {
     }
 
     /**
-     * Gets the latitude of point 1 (degrees).
-     *
-     * @return <i>lat1</i> the latitude of point 1 (degrees).
-     */
-    public double getLatitude() {
-        return init() ? lat1 : Double.NaN;
-    }
-
-    /**
-     * Gets the longitude of point 1 (degrees).
-     *
-     * @return <i>lon1</i> the longitude of point 1 (degrees).
-     */
-    public double getLongitude() {
-        return init() ? lon1 : Double.NaN;
-    }
-
-    /**
-     * Gets the azimuth (degrees) of the geodesic line at point 1.
-     *
-     * @return <i>azi1</i> the azimuth (degrees) of the geodesic line at point 1.
-     */
-    public double getAzimuth() {
-        return init() ? azi1 : Double.NaN;
-    }
-
-    /**
-     * Gets a pair of sine and cosine of <i>azi1</i> the azimuth (degrees) of the geodesic line at
-     * point 1.
-     *
-     * @return pair of sine and cosine of <i>azi1</i> the azimuth (degrees) of the geodesic line
-     * at point 1.
-     */
-    public Pair getAzimuthCosines() {
-        return new Pair(init() ? salp1 : Double.NaN, init() ? calp1 : Double.NaN);
-    }
-
-    /**
-     * Gets the azimuth (degrees) of the geodesic line as it crosses the equator in a northward
-     * direction.
-     *
-     * @return <i>azi0</i> the azimuth (degrees) of the geodesic line as it crosses the equator in a
-     * northward direction.
-     */
-    public double getEquatorialAzimuth() {
-        return init() ? GeoMath.atan2d(salp0, calp0) : Double.NaN;
-    }
-
-    /**
-     * Gets a pair of sine and cosine of <i>azi0</i> the azimuth of the godesic line as it crosses the
-     * equator in a northward direction.
-     *
-     * @return pair of sine and cosine of <i>azi0</i> the azimuth of the godesic line as it crosses
-     * the equator in a northward direction.
-     */
-    public Pair getEquatorialAzimuthCosines() {
-        return new Pair(init() ? salp0 : Double.NaN, init() ? calp0 : Double.NaN);
-    }
-
-    /**
-     * Gets the arc length (degrees) between the northward equatorial crossing and point 1.
-     *
-     * @return <i>a1</i> the arc length (degrees) between the northward equatorial crossing and
-     * point 1.
-     */
-    public double getEquatorialArc() {
-        return init() ? GeoMath.atan2d(ssig1, csig1) : Double.NaN;
-    }
-
-    /**
-     * Gets the equatorial radius of the ellipsoid (meters). This is the value inherited from the
-     * Geodesic object used in the constructor.
-     *
-     * @return <i>a</i> the equatorial radius of the ellipsoid (meters).
-     */
-    public double getMajorRadius() {
-        return init() ? a : Double.NaN;
-    }
-
-    /**
-     * Gets the flattening of the ellipsoid. This is the value inherited from the Geodesic object
-     * used in the constructor.
-     *
-     * @return <i>f</i> the flattening of the ellipsoid.
-     */
-    public double getFlattening() {
-        return init() ? f : Double.NaN;
-    }
-
-    /**
-     * Gets the computational capabilities that this object was constructed with. LATITUDE and AZIMUTH
-     * are always included.
-     *
-     * @return <i>caps</i> the computation capabilities that this object was constructed with.
-     */
-    public int getCapabilities() {
-        return caps;
-    }
-
-    /**
-     * Indicates whether this GeodesicLine object has all tested capabilities.
-     *
-     * @param testcaps a set of bitor'ed {@link GeodesicMask} values.
-     * @return true if the GeodesicLine object has all these capabilities.
-     */
-    public boolean capabilities(final int testcaps) {
-        final var tested = testcaps & GeodesicMask.OUT_ALL;
-        return (caps & tested) == tested;
-    }
-
-    /**
      * The distance or arc length to point 3.
      *
      * @param arcmode boolean flag determining the meaning of returned value.
      * @return <i>s13</i> if <i>arcmode</i> is false; <i>a13</i> if <i>arcmode</i> is true.
      */
-    public double genDistance(final boolean arcmode) {
+    double genDistance(final boolean arcmode) {
         final var tmp = arcmode ? a13 : s13;
         return init() ? tmp : Double.NaN;
     }
 
     /**
-     * Gets the distance to point 3 (meters).
+     * Checks that this line can compute all the requested quantities.
      *
-     * @return <i>s13</i> the disance to point 3 (meters).
+     * @param outputs requested quantities.
+     * @throws IllegalArgumentException if any of them is outside the capabilities of this line.
      */
-    public double getDistance() {
-        return genDistance(false);
-    }
-
-    /**
-     * Gets the arc length to point 3 (degrees).
-     *
-     * @return <i>a13</i> the arc length to point 3 (degrees).
-     */
-    public double getArc() {
-        return genDistance(true);
-    }
-
-    /**
-     * Specify position of point 3 in terms of arc length.
-     * The distance <i>s13</i> is only set if the GeodesicLine object has been constructed with
-     * <i>caps</i> |= {@link GeodesicMask#DISTANCE}.
-     *
-     * @param a13 the arc length from point 1 to point 3 (degrees); it can be negative.
-     */
-    void setArc(final double a13) {
-        this.a13 = a13;
-        final var g = position(true, this.a13, GeodesicMask.DISTANCE);
-        s13 = g.getS12();
+    private void requireCapabilities(final Set<GeodesicOutput> outputs) {
+        final var missing = EnumSet.noneOf(GeodesicOutput.class);
+        missing.addAll(outputs);
+        missing.removeAll(getCapabilities());
+        if (!missing.isEmpty()) {
+            throw new IllegalArgumentException("GeodesicLine lacks the capabilities to compute: " + missing);
+        }
     }
 
     /**

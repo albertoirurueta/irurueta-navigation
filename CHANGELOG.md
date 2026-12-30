@@ -25,6 +25,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   - `builder()` in the homogeneous linear, inhomogeneous linear and non-linear 2D and 3D lateration solvers.
   - `RobustLateration2DSolver.builder(method)` and `RobustLateration3DSolver.builder(method)`, which cover the five
     robust methods. Settings that the method does not support are ignored without being validated.
+- Named, unit-aware geodesic methods in `Geodesic`: `distance`, `initialAzimuth`, `finalAzimuth` and `destination`.
+  Their `double` values are in radians and meters, they accept `Angle`, `Distance` and `NEDPosition` (whose height is
+  ignored) and, except `destination`, can store the result into a given instance. `Geodesic.inverse` also accepts two
+  `NEDPosition`. All of them throw `IllegalArgumentException` for a latitude out of range or a non-finite input.
+- `Geodesic.pathLength`, `perimeter` and `area`, which take all the points at once, as arrays of latitudes and
+  longitudes (radians) or as a list of `NEDPosition`, with the same validation. `area` is positive for counter-clockwise
+  polygons.
+- Descriptive getters in `GeodesicData`, next to the symbolic ones, with angles in radians: `getStartLatitude`,
+  `getStartLongitude`, `getStartPosition`, `getEndLatitude`, `getEndLongitude`, `getEndPosition`, `getInitialAzimuth`,
+  `getInitialAzimuthAngle`, `getFinalAzimuth`, `getFinalAzimuthAngle`, `getDistanceMeters`, `getDistance`,
+  `getArcLength`, `getArcLengthAngle`, `getReducedLength`, `getForwardScale`, `getBackwardScale` and `getArea`.
+- `GeodesicOutput` enum, which selects the results of geodesic calculations.
+- `PolygonArea.builder()`, with the `geodesic`, `polyline`, `clockwisePositive` and `signedArea` options, and their
+  getters and setters. `setGeodesic` and `setPolyline` throw `IllegalStateException` once points have been added.
+- `GeodesicLine.setArc` is now public.
 
 ### Changed
 
@@ -63,6 +78,23 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
     `ECEFtoECIFrameConverter`, `ECItoECEFFrameConverter`, `GNSSKalmanEpochEstimator`,
     `GNSSLeastSquaresPositionAndVelocityEstimator`, `GNSSMeasurementsGenerator` and
     `SatelliteECEFPositionAndVelocityGenerator`.
+- **Breaking change.** The `Geodesic` constructor throws the unchecked `IllegalArgumentException`, with the same
+  messages, instead of the checked `GeodesicException`, and `Geodesic.WGS84` is never `null`.
+- **Breaking change.** `direct`, `arcDirect`, `inverse`, `directLine`, `arcDirectLine`, `inverseLine` and `line` of
+  `Geodesic`, and the constructor, `position`, `arcPosition`, `capabilities` and `getCapabilities` of `GeodesicLine`,
+  use `Set<GeodesicOutput>` instead of `int` masks. A line created with a set can always be given a distance, and
+  `getCapabilities` always contains `LATITUDE`, `AZIMUTH` and `LONG_UNROLL`.
+- **Breaking change.** `GeodesicLine.position` and `arcPosition` throw `IllegalArgumentException` when the given outputs
+  are not all in the capabilities of the line, instead of leaving the missing results as `NaN`.
+- **Breaking change.** `PolygonArea` is now `final`, and `compute()`, `testPoint(lat, lon)` and `testEdge(azi, s)` use
+  the options of the instance.
+- `LocationUtils.distanceBetweenMeters` and `distanceBetween` now throw `IllegalArgumentException` for a latitude
+  outside [-90, 90] degrees or a non-finite input. `distanceAndBearing` does not reject them.
+
+### Deprecated
+
+- The three `LocationUtils.distanceAndBearing` overloads and `BearingDistance`. Use `Geodesic.WGS84.inverse(...)` and
+  `GeodesicData` instead.
 
 ### Removed
 
@@ -163,6 +195,25 @@ are `double[]`, and `[listener]` is optional. Use the builder of the solver, or 
   `(points, distances, initialPosition, [listener])`, `(points, distances, deviations, [listener])` and
   `(points, distances, deviations, initialPosition, [listener])`.
 - `RobustLaterationSolver`, `protected` constructors: `(points, distances, deviations, [listener])`.
+
+The following parts of the `com.irurueta.navigation.geodesic` package have also been removed. Results of geodesic
+calculations do not change for valid inputs.
+
+- `GeodesicException`. Catch `IllegalArgumentException` instead.
+- `GeodesicMask` is no longer public. Use `GeodesicOutput` sets: omit them instead of `STANDARD`, use
+  `EnumSet.complementOf(EnumSet.of(GeodesicOutput.LONG_UNROLL))` instead of `ALL` and
+  `EnumSet.noneOf(GeodesicOutput.class)` instead of `NONE`. `DISTANCE_IN` is not needed.
+- The methods taking `boolean arcmode`:
+  - `Geodesic.direct` with `arcmode`: use `direct` or `arcDirect`.
+  - `Geodesic.genDirectLine`: use `directLine` or `arcDirectLine`.
+  - `GeodesicLine.position` with `arcmode`: use `position` or `arcPosition`.
+  - `GeodesicLine.genSetDistance`: use `setDistance` or `setArc`.
+  - `GeodesicLine.genDistance`: use `getDistance` or `getArc`.
+- The `protected` constructor of `GeodesicLine`.
+- The `PolygonArea(Geodesic, boolean)` constructor: use `PolygonArea.builder().geodesic(g).polyline(p).build()`.
+- `PolygonArea.compute`, `testPoint` and `testEdge` with the `reverse` and `sign` flags: set `clockwisePositive` (the
+  former `reverse`) and `signedArea` (the former `sign`) with the builder or the setters.
+- The public setters of `GeodesicData`, `GnomonicData`, `PolygonResult` and `Pair`, which are now read-only.
 
 ### Fixed
 

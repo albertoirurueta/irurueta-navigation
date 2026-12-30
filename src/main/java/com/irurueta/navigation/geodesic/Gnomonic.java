@@ -163,7 +163,7 @@ public class Gnomonic {
      * <i>lat0</i>, <i>lon0</i>, <i>lat</i>, <i>lon</i>, <i>x</i>, <i>y</i>, <i>azi</i>, <i>rk</i>.
      */
     public GnomonicData forward(final double lat0, final double lon0, final double lat, final double lon) {
-        final var inv = earth.inverse(lat0, lon0, lat, lon,
+        final var inv = earth.genInverse(lat0, lon0, lat, lon,
                 GeodesicMask.AZIMUTH | GeodesicMask.GEODESIC_SCALE | GeodesicMask.REDUCED_LENGTH);
         final var fwd = new GnomonicData(lat0, lon0, lat, lon, Double.NaN, Double.NaN, inv.getAzi2(),
                 inv.getScaleM12());
@@ -212,7 +212,7 @@ public class Gnomonic {
             rho = 1 / rho;
         }
 
-        final var line = earth.line(lat0, lon0, azi0, GeodesicMask.LATITUDE | GeodesicMask.LONGITUDE
+        final var line = new GeodesicLine(earth, lat0, lon0, azi0, GeodesicMask.LATITUDE | GeodesicMask.LONGITUDE
                 | GeodesicMask.AZIMUTH | GeodesicMask.DISTANCE_IN | GeodesicMask.REDUCED_LENGTH
                 | GeodesicMask.GEODESIC_SCALE);
 
@@ -221,7 +221,7 @@ public class Gnomonic {
         GeodesicData pos = null;
 
         while (count-- > 0) {
-            pos = line.position(s, GeodesicMask.LONGITUDE | GeodesicMask.LATITUDE | GeodesicMask.AZIMUTH
+            pos = line.genPosition(false, s, GeodesicMask.LONGITUDE | GeodesicMask.LATITUDE | GeodesicMask.AZIMUTH
                     | GeodesicMask.DISTANCE_IN | GeodesicMask.REDUCED_LENGTH | GeodesicMask.GEODESIC_SCALE);
 
             if (trip > 0) {

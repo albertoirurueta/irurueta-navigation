@@ -19,7 +19,6 @@ import com.irurueta.navigation.Constants;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 class PolygonAreaTest {
 
@@ -28,9 +27,9 @@ class PolygonAreaTest {
     private static final double LARGE_ABSOLUTE_ERROR = 1e-6;
 
     @Test
-    void constructor_whenPolylineOrPolygon_hasEllipsoidParametersAndNoCurrentPoint() {
+    void builder_whenPolylineOrPolygon_hasEllipsoidParametersAndNoCurrentPoint() {
         //test with polyline
-        var area = new PolygonArea(Geodesic.WGS84, true);
+        var area = PolygonArea.builder().polyline(true).build();
 
         //check
         assertEquals(Constants.EARTH_EQUATORIAL_RADIUS_WGS84, area.getMajorRadius(), 0.0);
@@ -41,7 +40,7 @@ class PolygonAreaTest {
         assertEquals(Double.NaN, p.getSecond(), 0.0);
 
         //test without polyline
-        area = new PolygonArea(Geodesic.WGS84, false);
+        area = PolygonArea.builder().build();
 
         //check
         assertEquals(Constants.EARTH_EQUATORIAL_RADIUS_WGS84, area.getMajorRadius(), 0.0);
@@ -54,7 +53,7 @@ class PolygonAreaTest {
 
     @Test
     void clear_whenNoPointsWereAdded_keepsEllipsoidParametersAndNoCurrentPoint() {
-        final var area = new PolygonArea(Geodesic.WGS84, true);
+        final var area = PolygonArea.builder().polyline(true).build();
 
         area.clear();
 
@@ -75,8 +74,8 @@ class PolygonAreaTest {
         //41.382790,2.177210
         //41.382911,2.177009
 
-        final var polyArea = new PolygonArea(Geodesic.WGS84, true);
-        final var area = new PolygonArea(Geodesic.WGS84, false);
+        final var polyArea = PolygonArea.builder().polyline(true).build();
+        final var area = PolygonArea.builder().build();
 
         final var lat1 = 41.382643;
         final var lon1 = 2.176700;
@@ -133,17 +132,16 @@ class PolygonAreaTest {
         final var lat4 = 41.382911;
         final var lon4 = 2.177009;
 
-        assertNotNull(Geodesic.WGS84);
         final var data1 = Geodesic.WGS84.inverse(lat1, lon1, lat2, lon2);
         final var data2 = Geodesic.WGS84.inverse(lat2, lon2, lat3, lon3);
         final var data3 = Geodesic.WGS84.inverse(lat3, lon3, lat4, lon4);
         final var data4 = Geodesic.WGS84.inverse(lat4, lon4, lat1, lon1);
 
-        final var polyArea = new PolygonArea(Geodesic.WGS84, true);
-        final var area = new PolygonArea(Geodesic.WGS84, false);
+        final var polyArea = PolygonArea.builder().polyline(true).build();
+        final var area = PolygonArea.builder().build();
 
-        final var polyAreaEdge = new PolygonArea(Geodesic.WGS84, true);
-        final var areaEdge = new PolygonArea(Geodesic.WGS84, false);
+        final var polyAreaEdge = PolygonArea.builder().polyline(true).build();
+        final var areaEdge = PolygonArea.builder().build();
 
         polyArea.addPoint(lat1, lon1);
         area.addPoint(lat1, lon1);
@@ -201,7 +199,7 @@ class PolygonAreaTest {
         //41.382790,2.177210
         //41.382911,2.177009
 
-        final var area = new PolygonArea(Geodesic.WGS84, false);
+        final var area = PolygonArea.builder().build();
 
         var lat = 41.382643;
         var lon = 2.176700;
@@ -220,15 +218,14 @@ class PolygonAreaTest {
         area.addPoint(lat, lon);
 
         //compute reversed
-        var result = area.compute(true, true);
+        var result = configure(area, true, true).compute();
 
         assertEquals(121.34, result.getPerimeter(), 1.0);
         assertEquals(-815.72, result.getArea(), 1.0);
 
         //compute remaining earth surface
-        result = area.compute(true, false);
+        result = configure(area, true, false).compute();
 
-        assertNotNull(Geodesic.WGS84);
         final var earthArea = Geodesic.WGS84.getEllipsoidArea();
 
         assertEquals(earthArea - 815.72, result.getArea(), 1.0);
@@ -242,8 +239,8 @@ class PolygonAreaTest {
         //41.382790,2.177210
         //41.382911,2.177009
 
-        final var polyArea = new PolygonArea(Geodesic.WGS84, true);
-        final var area = new PolygonArea(Geodesic.WGS84, false);
+        final var polyArea = PolygonArea.builder().polyline(true).build();
+        final var area = PolygonArea.builder().build();
 
         final var lat1 = 41.382643;
         final var lon1 = 2.176700;
@@ -266,37 +263,37 @@ class PolygonAreaTest {
         area.addPoint(lat4, lon4);
 
         //test
-        final var testPolyResult1 = polyArea.testPoint(lat1, lon1, false, true);
-        final var testAreaResult1 = area.testPoint(lat1, lon1, false, true);
+        final var testPolyResult1 = configure(polyArea, false, true).testPoint(lat1, lon1);
+        final var testAreaResult1 = configure(area, false, true).testPoint(lat1, lon1);
 
         //test reversed
-        final var testPolyResult2 = polyArea.testPoint(lat1, lon1, true, true);
-        final var testAreaResult2 = area.testPoint(lat1, lon1, true, true);
+        final var testPolyResult2 = configure(polyArea, true, true).testPoint(lat1, lon1);
+        final var testAreaResult2 = configure(area, true, true).testPoint(lat1, lon1);
 
         //test remaining earth surface
-        final var testPolyResult3 = polyArea.testPoint(lat1, lon1, true, false);
-        final var testAreaResult3 = area.testPoint(lat1, lon1, true, false);
+        final var testPolyResult3 = configure(polyArea, true, false).testPoint(lat1, lon1);
+        final var testAreaResult3 = configure(area, true, false).testPoint(lat1, lon1);
 
-        final var testPolyResult4 = polyArea.testPoint(lat1, lon1, false, false);
-        final var testAreaResult4 = area.testPoint(lat1, lon1, false, false);
+        final var testPolyResult4 = configure(polyArea, false, false).testPoint(lat1, lon1);
+        final var testAreaResult4 = configure(area, false, false).testPoint(lat1, lon1);
 
         polyArea.addPoint(lat1, lon1);
         area.addPoint(lat1, lon1);
 
         //test
-        final var polyResult1 = polyArea.compute(false, true);
-        final var areaResult1 = area.compute(false, true);
+        final var polyResult1 = configure(polyArea, false, true).compute();
+        final var areaResult1 = configure(area, false, true).compute();
 
         //test reversed
-        final var polyResult2 = polyArea.compute(true, true);
-        final var areaResult2 = area.compute(true, true);
+        final var polyResult2 = configure(polyArea, true, true).compute();
+        final var areaResult2 = configure(area, true, true).compute();
 
         //test remaining earth surface
-        final var polyResult3 = polyArea.compute(true, false);
-        final var areaResult3 = area.compute(true, false);
+        final var polyResult3 = configure(polyArea, true, false).compute();
+        final var areaResult3 = configure(area, true, false).compute();
 
-        final var polyResult4 = polyArea.compute(false, false);
-        final var areaResult4 = area.compute(false, false);
+        final var polyResult4 = configure(polyArea, false, false).compute();
+        final var areaResult4 = configure(area, false, false).compute();
 
         assertEquals(polyResult1.getNum(), testPolyResult1.getNum());
         assertEquals(polyResult1.getArea(), testPolyResult1.getArea(), ABSOLUTE_ERROR);
@@ -351,14 +348,13 @@ class PolygonAreaTest {
         final var lat4 = 41.382911;
         final var lon4 = 2.177009;
 
-        assertNotNull(Geodesic.WGS84);
         final var data1 = Geodesic.WGS84.inverse(lat1, lon1, lat2, lon2);
         final var data2 = Geodesic.WGS84.inverse(lat2, lon2, lat3, lon3);
         final var data3 = Geodesic.WGS84.inverse(lat3, lon3, lat4, lon4);
         final var data4 = Geodesic.WGS84.inverse(lat4, lon4, lat1, lon1);
 
-        final var polyAreaEdge = new PolygonArea(Geodesic.WGS84, true);
-        final var areaEdge = new PolygonArea(Geodesic.WGS84, false);
+        final var polyAreaEdge = PolygonArea.builder().polyline(true).build();
+        final var areaEdge = PolygonArea.builder().build();
 
         polyAreaEdge.addPoint(lat1, lon1);
         areaEdge.addPoint(lat1, lon1);
@@ -373,37 +369,37 @@ class PolygonAreaTest {
         areaEdge.addEdge(data3.getAzi1(), data3.getS12());
 
         //test
-        final var testPolyResult1 = polyAreaEdge.testEdge(data4.getAzi1(), data4.getS12(), false, true);
-        final var testAreaResult1 = areaEdge.testEdge(data4.getAzi1(), data4.getS12(), false, true);
+        final var testPolyResult1 = configure(polyAreaEdge, false, true).testEdge(data4.getAzi1(), data4.getS12());
+        final var testAreaResult1 = configure(areaEdge, false, true).testEdge(data4.getAzi1(), data4.getS12());
 
         //test reversed
-        final var testPolyResult2 = polyAreaEdge.testEdge(data4.getAzi1(), data4.getS12(), true, true);
-        final var testAreaResult2 = areaEdge.testEdge(data4.getAzi1(), data4.getS12(), true, true);
+        final var testPolyResult2 = configure(polyAreaEdge, true, true).testEdge(data4.getAzi1(), data4.getS12());
+        final var testAreaResult2 = configure(areaEdge, true, true).testEdge(data4.getAzi1(), data4.getS12());
 
         //test remaining earth surface
-        final var testPolyResult3 = polyAreaEdge.testEdge(data4.getAzi1(), data4.getS12(), true, false);
-        final var testAreaResult3 = areaEdge.testEdge(data4.getAzi1(), data4.getS12(), true, false);
+        final var testPolyResult3 = configure(polyAreaEdge, true, false).testEdge(data4.getAzi1(), data4.getS12());
+        final var testAreaResult3 = configure(areaEdge, true, false).testEdge(data4.getAzi1(), data4.getS12());
 
-        final var testPolyResult4 = polyAreaEdge.testEdge(data4.getAzi1(), data4.getS12(), false, false);
-        final var testAreaResult4 = areaEdge.testEdge(data4.getAzi1(), data4.getS12(), false, false);
+        final var testPolyResult4 = configure(polyAreaEdge, false, false).testEdge(data4.getAzi1(), data4.getS12());
+        final var testAreaResult4 = configure(areaEdge, false, false).testEdge(data4.getAzi1(), data4.getS12());
 
         polyAreaEdge.addEdge(data4.getAzi1(), data4.getS12());
         areaEdge.addEdge(data4.getAzi1(), data4.getS12());
 
         //test
-        final var polyEdgeResult1 = polyAreaEdge.compute(false, true);
-        final var areaEdgeResult1 = areaEdge.compute(false, true);
+        final var polyEdgeResult1 = configure(polyAreaEdge, false, true).compute();
+        final var areaEdgeResult1 = configure(areaEdge, false, true).compute();
 
         //test reversed
-        final var polyEdgeResult2 = polyAreaEdge.compute(true, true);
-        final var areaEdgeResult2 = areaEdge.compute(true, true);
+        final var polyEdgeResult2 = configure(polyAreaEdge, true, true).compute();
+        final var areaEdgeResult2 = configure(areaEdge, true, true).compute();
 
         //test remaining earth surface
-        final var polyEdgeResult3 = polyAreaEdge.compute(true, false);
-        final var areaEdgeResult3 = areaEdge.compute(true, false);
+        final var polyEdgeResult3 = configure(polyAreaEdge, true, false).compute();
+        final var areaEdgeResult3 = configure(areaEdge, true, false).compute();
 
-        final var polyEdgeResult4 = polyAreaEdge.compute(false, false);
-        final var areaEdgeResult4 = areaEdge.compute(false, false);
+        final var polyEdgeResult4 = configure(polyAreaEdge, false, false).compute();
+        final var areaEdgeResult4 = configure(areaEdge, false, false).compute();
 
         assertEquals(polyEdgeResult1.getNum(), testPolyResult1.getNum());
         assertEquals(polyEdgeResult1.getArea(), testPolyResult1.getArea(), ABSOLUTE_ERROR);
@@ -436,5 +432,12 @@ class PolygonAreaTest {
         assertEquals(areaEdgeResult4.getNum(), testAreaResult4.getNum());
         assertEquals(areaEdgeResult4.getArea(), testAreaResult4.getArea(), ABSOLUTE_ERROR);
         assertEquals(areaEdgeResult4.getPerimeter(), testAreaResult4.getPerimeter(), ABSOLUTE_ERROR);
+    }
+
+    private static PolygonArea configure(
+            final PolygonArea area, final boolean clockwisePositive, final boolean signedArea) {
+        area.setClockwisePositive(clockwisePositive);
+        area.setSignedArea(signedArea);
+        return area;
     }
 }

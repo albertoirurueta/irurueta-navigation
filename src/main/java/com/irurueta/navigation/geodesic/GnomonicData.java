@@ -25,6 +25,8 @@ package com.irurueta.navigation.geodesic;
  * {@link Gnomonic#forward} and {@link Gnomonic#reverse}
  * and it always includes the fields <i>x</i>, <i>y</i>, <i>azi</i>, and
  * <i>rk</i>.
+ * <p>
+ * Results are read-only for callers: values are only set within this package.
  */
 public class GnomonicData {
 
@@ -113,30 +115,12 @@ public class GnomonicData {
     }
 
     /**
-     * Sets latitude of center point of projection (degrees).
-     *
-     * @param lat0 latitude of center point of projection.
-     */
-    public void setLat0(final double lat0) {
-        this.lat0 = lat0;
-    }
-
-    /**
      * Gets longitude of center point of projection (degrees).
      *
      * @return longitude of center point of projection.
      */
     public double getLon0() {
         return lon0;
-    }
-
-    /**
-     * Sets longitude of center point of projection (degrees).
-     *
-     * @param lon0 longitude of center point of projection.
-     */
-    public void setLon0(final double lon0) {
-        this.lon0 = lon0;
     }
 
     /**
@@ -149,30 +133,12 @@ public class GnomonicData {
     }
 
     /**
-     * Sets latitude of point (degrees).
-     *
-     * @param lat latitude of point.
-     */
-    public void setLat(final double lat) {
-        this.lat = lat;
-    }
-
-    /**
      * Gets longitude of point (degrees).
      *
      * @return longitude of point.
      */
     public double getLon() {
         return lon;
-    }
-
-    /**
-     * Sets longitude of point (degrees).
-     *
-     * @param lon longitude of point.
-     */
-    public void setLon(final double lon) {
-        this.lon = lon;
     }
 
     /**
@@ -185,30 +151,12 @@ public class GnomonicData {
     }
 
     /**
-     * Sets easting of point (meters).
-     *
-     * @param x easting of point.
-     */
-    public void setX(final double x) {
-        this.x = x;
-    }
-
-    /**
      * Gets northing of point (meters).
      *
      * @return northing of point.
      */
     public double getY() {
         return y;
-    }
-
-    /**
-     * Sets northing of point (meters).
-     *
-     * @param y northing of point.
-     */
-    public void setY(final double y) {
-        this.y = y;
     }
 
     /**
@@ -221,15 +169,6 @@ public class GnomonicData {
     }
 
     /**
-     * Sets azimuth of geodesic at point (degrees).
-     *
-     * @param azi azimuth of geodesic at point.
-     */
-    public void setAzi(final double azi) {
-        this.azi = azi;
-    }
-
-    /**
      * Gets reciprocal of azimuthal scale at point.
      *
      * @return reciprocal of azimuthal scale at point.
@@ -239,11 +178,74 @@ public class GnomonicData {
     }
 
     /**
+     * Sets latitude of center point of projection (degrees).
+     *
+     * @param lat0 latitude of center point of projection.
+     */
+    void setLat0(final double lat0) {
+        this.lat0 = lat0;
+    }
+
+    /**
+     * Sets longitude of center point of projection (degrees).
+     *
+     * @param lon0 longitude of center point of projection.
+     */
+    void setLon0(final double lon0) {
+        this.lon0 = lon0;
+    }
+
+    /**
+     * Sets latitude of point (degrees).
+     *
+     * @param lat latitude of point.
+     */
+    void setLat(final double lat) {
+        this.lat = lat;
+    }
+
+    /**
+     * Sets longitude of point (degrees).
+     *
+     * @param lon longitude of point.
+     */
+    void setLon(final double lon) {
+        this.lon = lon;
+    }
+
+    /**
+     * Sets easting of point (meters).
+     *
+     * @param x easting of point.
+     */
+    void setX(final double x) {
+        this.x = x;
+    }
+
+    /**
+     * Sets northing of point (meters).
+     *
+     * @param y northing of point.
+     */
+    void setY(final double y) {
+        this.y = y;
+    }
+
+    /**
+     * Sets azimuth of geodesic at point (degrees).
+     *
+     * @param azi azimuth of geodesic at point.
+     */
+    void setAzi(final double azi) {
+        this.azi = azi;
+    }
+
+    /**
      * Sets reciprocal of azimuthal scale at point.
      *
      * @param rk reciprocal of azimuthal scale at point.
      */
-    public void setRk(final double rk) {
+    void setRk(final double rk) {
         this.rk = rk;
     }
 }

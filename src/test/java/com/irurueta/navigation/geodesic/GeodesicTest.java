@@ -17,13 +17,27 @@ package com.irurueta.navigation.geodesic;
 
 import org.junit.jupiter.api.Test;
 
+import java.util.Collections;
+import java.util.EnumSet;
+import java.util.Set;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 class GeodesicTest {
     private static final double ABSOLUTE_ERROR = 1e-9;
 
-    private static final PolygonArea POLYGON = new PolygonArea(Geodesic.WGS84, false);
-    private static final PolygonArea POLYLINE = new PolygonArea(Geodesic.WGS84, true);
+    private static final Set<GeodesicOutput> STANDARD = Collections.unmodifiableSet(EnumSet.of(
+            GeodesicOutput.LATITUDE, GeodesicOutput.LONGITUDE, GeodesicOutput.AZIMUTH, GeodesicOutput.DISTANCE));
+
+    private static final Set<GeodesicOutput> ALL = Collections.unmodifiableSet(
+            EnumSet.complementOf(EnumSet.of(GeodesicOutput.LONG_UNROLL)));
+
+    private static final Set<GeodesicOutput> STANDARD_UNROLLED = Collections.unmodifiableSet(EnumSet.of(
+            GeodesicOutput.LATITUDE, GeodesicOutput.LONGITUDE, GeodesicOutput.AZIMUTH, GeodesicOutput.DISTANCE,
+            GeodesicOutput.LONG_UNROLL));
+
+    private static final PolygonArea POLYGON = PolygonArea.builder().build();
+    private static final PolygonArea POLYLINE = PolygonArea.builder().polyline(true).build();
 
     private static final double[][] TESTCASES = {
             {35.60777, -139.44815, 111.098748429560326,
@@ -108,8 +122,7 @@ class GeodesicTest {
                     -0.51527225545373252, -0.51556587964721788, 104679964020340.318}};
 
     @Test
-    void constructor_whenEllipsoidParametersAreValidOrInvalid_setsThemOrThrowsGeodesicException()
-            throws GeodesicException {
+    void constructor_whenEllipsoidParametersAreValidOrInvalid_setsThemOrThrowsIllegalArgumentException() {
         final var g = new Geodesic(1.0, 0.0);
 
         //check
@@ -117,8 +130,8 @@ class GeodesicTest {
         assertEquals(0.0, g.getFlattening(), 0.0);
         assertEquals(4 * Math.PI * 1.0, g.getEllipsoidArea(), 0.0);
 
-        assertThrows(GeodesicException.class, () -> new Geodesic(-1.0, 0.0));
-        assertThrows(GeodesicException.class, () -> new Geodesic(1.0, 1.2));
+        assertThrows(IllegalArgumentException.class, () -> new Geodesic(-1.0, 0.0));
+        assertThrows(IllegalArgumentException.class, () -> new Geodesic(1.0, 1.2));
     }
 
     @Test
@@ -137,11 +150,10 @@ class GeodesicTest {
             final var M12 = TESTCASE[9];
             final var M21 = TESTCASE[10];
             final var S12 = TESTCASE[11];
-            assertNotNull(Geodesic.WGS84);
             final var dir1 = Geodesic.WGS84.direct(lat1, lon1, azi1, s12,
-                    GeodesicMask.ALL | GeodesicMask.LONG_UNROLL);
+                    EnumSet.allOf(GeodesicOutput.class));
             final var dir2 = Geodesic.WGS84.direct(lat1, lon1, azi1, s12);
-            final var dir3 = Geodesic.WGS84.direct(lat1, lon1, azi1, false, s12,
+            final var dir3 = Geodesic.WGS84.genDirect(lat1, lon1, azi1, false, s12,
                     GeodesicMask.ALL | GeodesicMask.LONG_UNROLL);
 
             assertEquals(lat2, dir1.getLat2(), 1e-13);
@@ -193,11 +205,10 @@ class GeodesicTest {
             final var M12 = TESTCASE[9];
             final var M21 = TESTCASE[10];
             final var S12 = TESTCASE[11];
-            assertNotNull(Geodesic.WGS84);
             final var dir1 = Geodesic.WGS84.arcDirect(lat1, lon1, azi1, a12,
-                    GeodesicMask.ALL | GeodesicMask.LONG_UNROLL);
+                    EnumSet.allOf(GeodesicOutput.class));
             final var dir2 = Geodesic.WGS84.arcDirect(lat1, lon1, azi1, a12);
-            final var dir3 = Geodesic.WGS84.direct(lat1, lon1, azi1, true, a12,
+            final var dir3 = Geodesic.WGS84.genDirect(lat1, lon1, azi1, true, a12,
                     GeodesicMask.ALL | GeodesicMask.LONG_UNROLL);
 
             assertEquals(lat2, dir1.getLat2(), 1e-13);
@@ -245,11 +256,10 @@ class GeodesicTest {
         final var lat2 = 41.382524;
         final var lon2 = 2.176861;
 
-        assertNotNull(Geodesic.WGS84);
         final var data1 = Geodesic.WGS84.inverse(lat1, lon1, lat2, lon2);
 
         final var line1 = Geodesic.WGS84.directLine(lat1, lon1, data1.getAzi1(), data1.getS12());
-        final var line2 = Geodesic.WGS84.directLine(lat1, lon1, data1.getAzi1(), data1.getS12(), GeodesicMask.ALL);
+        final var line2 = Geodesic.WGS84.directLine(lat1, lon1, data1.getAzi1(), data1.getS12(), ALL);
         final var line3 = Geodesic.WGS84.genDirectLine(lat1, lon1, data1.getAzi1(), false, data1.getS12(),
                 GeodesicMask.ALL);
 
@@ -259,8 +269,7 @@ class GeodesicTest {
         assertEquals(data1.getAzi2(), line1.getAzimuth(), 1e-3);
         assertEquals(Geodesic.WGS84.getMajorRadius(), line1.getMajorRadius(), ABSOLUTE_ERROR);
         assertEquals(Geodesic.WGS84.getFlattening(), line1.getFlattening(), ABSOLUTE_ERROR);
-        assertEquals(GeodesicMask.ALL | GeodesicMask.LATITUDE | GeodesicMask.AZIMUTH
-                | GeodesicMask.LONG_UNROLL, line1.getCapabilities());
+        assertEquals(EnumSet.allOf(GeodesicOutput.class), line1.getCapabilities());
 
         final var data2 = line1.position(data1.getS12());
 
@@ -274,8 +283,7 @@ class GeodesicTest {
         assertEquals(data1.getAzi2(), line2.getAzimuth(), 1e-3);
         assertEquals(Geodesic.WGS84.getMajorRadius(), line2.getMajorRadius(), ABSOLUTE_ERROR);
         assertEquals(Geodesic.WGS84.getFlattening(), line2.getFlattening(), ABSOLUTE_ERROR);
-        assertEquals(GeodesicMask.ALL | GeodesicMask.LATITUDE | GeodesicMask.AZIMUTH
-                | GeodesicMask.LONG_UNROLL, line2.getCapabilities());
+        assertEquals(EnumSet.allOf(GeodesicOutput.class), line2.getCapabilities());
 
         final var data2b = line2.position(data1.getS12());
 
@@ -289,8 +297,7 @@ class GeodesicTest {
         assertEquals(data1.getAzi2(), line3.getAzimuth(), 1e-3);
         assertEquals(Geodesic.WGS84.getMajorRadius(), line3.getMajorRadius(), ABSOLUTE_ERROR);
         assertEquals(Geodesic.WGS84.getFlattening(), line3.getFlattening(), ABSOLUTE_ERROR);
-        assertEquals(GeodesicMask.ALL | GeodesicMask.LATITUDE | GeodesicMask.AZIMUTH
-                | GeodesicMask.LONG_UNROLL, line3.getCapabilities());
+        assertEquals(EnumSet.allOf(GeodesicOutput.class), line3.getCapabilities());
 
         final var data2c = line3.position(data1.getS12());
 
@@ -312,11 +319,10 @@ class GeodesicTest {
         final var lat2 = 41.382524;
         final var lon2 = 2.176861;
 
-        assertNotNull(Geodesic.WGS84);
         final var data1 = Geodesic.WGS84.inverse(lat1, lon1, lat2, lon2);
 
         final var line1 = Geodesic.WGS84.arcDirectLine(lat1, lon1, data1.getAzi1(), data1.getA12());
-        final var line2 = Geodesic.WGS84.arcDirectLine(lat1, lon1, data1.getAzi1(), data1.getA12(), GeodesicMask.ALL);
+        final var line2 = Geodesic.WGS84.arcDirectLine(lat1, lon1, data1.getAzi1(), data1.getA12(), ALL);
         final var line3 = Geodesic.WGS84.genDirectLine(lat1, lon1, data1.getAzi1(), true, data1.getA12(),
                 GeodesicMask.ALL);
 
@@ -326,8 +332,7 @@ class GeodesicTest {
         assertEquals(data1.getAzi2(), line1.getAzimuth(), 1e-3);
         assertEquals(Geodesic.WGS84.getMajorRadius(), line1.getMajorRadius(), ABSOLUTE_ERROR);
         assertEquals(Geodesic.WGS84.getFlattening(), line1.getFlattening(), ABSOLUTE_ERROR);
-        assertEquals(GeodesicMask.ALL | GeodesicMask.LATITUDE | GeodesicMask.AZIMUTH
-                | GeodesicMask.LONG_UNROLL, line1.getCapabilities());
+        assertEquals(EnumSet.allOf(GeodesicOutput.class), line1.getCapabilities());
 
         final var data2 = line1.arcPosition(data1.getA12());
 
@@ -341,8 +346,7 @@ class GeodesicTest {
         assertEquals(data1.getAzi2(), line2.getAzimuth(), 1e-3);
         assertEquals(Geodesic.WGS84.getMajorRadius(), line2.getMajorRadius(), ABSOLUTE_ERROR);
         assertEquals(Geodesic.WGS84.getFlattening(), line2.getFlattening(), ABSOLUTE_ERROR);
-        assertEquals(GeodesicMask.ALL | GeodesicMask.LATITUDE | GeodesicMask.AZIMUTH
-                | GeodesicMask.LONG_UNROLL, line2.getCapabilities());
+        assertEquals(EnumSet.allOf(GeodesicOutput.class), line2.getCapabilities());
 
         final var data2b = line2.arcPosition(data1.getA12());
 
@@ -356,8 +360,7 @@ class GeodesicTest {
         assertEquals(data1.getAzi2(), line3.getAzimuth(), 1e-3);
         assertEquals(Geodesic.WGS84.getMajorRadius(), line3.getMajorRadius(), ABSOLUTE_ERROR);
         assertEquals(Geodesic.WGS84.getFlattening(), line3.getFlattening(), ABSOLUTE_ERROR);
-        assertEquals(GeodesicMask.ALL | GeodesicMask.LATITUDE | GeodesicMask.AZIMUTH
-                | GeodesicMask.LONG_UNROLL, line3.getCapabilities());
+        assertEquals(EnumSet.allOf(GeodesicOutput.class), line3.getCapabilities());
 
         final var data2c = line3.arcPosition(data1.getA12());
 
@@ -383,9 +386,8 @@ class GeodesicTest {
             final var M12 = TESTCASE[9];
             final var M21 = TESTCASE[10];
             final var S12 = TESTCASE[11];
-            assertNotNull(Geodesic.WGS84);
             final var inv1 = Geodesic.WGS84.inverse(lat1, lon1, lat2, lon2,
-                    GeodesicMask.ALL | GeodesicMask.LONG_UNROLL);
+                    EnumSet.allOf(GeodesicOutput.class));
             final var inv2 = Geodesic.WGS84.inverse(lat1, lon1, lat2, lon2);
 
             assertEquals(lon2, inv1.getLon2(), 1e-13);
@@ -426,11 +428,10 @@ class GeodesicTest {
         final var lat2 = 41.382524;
         final var lon2 = 2.176861;
 
-        assertNotNull(Geodesic.WGS84);
         final var data1 = Geodesic.WGS84.inverse(lat1, lon1, lat2, lon2);
 
         final var line1 = Geodesic.WGS84.inverseLine(lat1, lon1, lat2, lon2);
-        final var line2 = Geodesic.WGS84.inverseLine(lat1, lon1, lat2, lon2, GeodesicMask.ALL);
+        final var line2 = Geodesic.WGS84.inverseLine(lat1, lon1, lat2, lon2, ALL);
 
         //check
         assertEquals(lat1, line1.getLatitude(), 0.0);
@@ -438,8 +439,7 @@ class GeodesicTest {
         assertEquals(data1.getAzi2(), line1.getAzimuth(), 1e-3);
         assertEquals(Geodesic.WGS84.getMajorRadius(), line1.getMajorRadius(), ABSOLUTE_ERROR);
         assertEquals(Geodesic.WGS84.getFlattening(), line1.getFlattening(), ABSOLUTE_ERROR);
-        assertEquals(GeodesicMask.ALL | GeodesicMask.LATITUDE | GeodesicMask.AZIMUTH
-                | GeodesicMask.LONG_UNROLL, line1.getCapabilities());
+        assertEquals(EnumSet.allOf(GeodesicOutput.class), line1.getCapabilities());
 
         final var data2 = line1.position(data1.getS12());
 
@@ -453,8 +453,7 @@ class GeodesicTest {
         assertEquals(data1.getAzi2(), line2.getAzimuth(), 1e-3);
         assertEquals(Geodesic.WGS84.getMajorRadius(), line2.getMajorRadius(), ABSOLUTE_ERROR);
         assertEquals(Geodesic.WGS84.getFlattening(), line2.getFlattening(), ABSOLUTE_ERROR);
-        assertEquals(GeodesicMask.ALL | GeodesicMask.LATITUDE | GeodesicMask.AZIMUTH
-                | GeodesicMask.LONG_UNROLL, line2.getCapabilities());
+        assertEquals(EnumSet.allOf(GeodesicOutput.class), line2.getCapabilities());
 
         final var data2b = line2.position(data1.getS12());
 
@@ -476,11 +475,10 @@ class GeodesicTest {
         final var lat2 = 41.382524;
         final var lon2 = 2.176861;
 
-        assertNotNull(Geodesic.WGS84);
         final var data1 = Geodesic.WGS84.inverse(lat1, lon1, lat2, lon2);
 
         final var line1 = Geodesic.WGS84.line(lat1, lon1, data1.getAzi1());
-        final var line2 = Geodesic.WGS84.line(lat1, lon1, data1.getAzi1(), GeodesicMask.ALL);
+        final var line2 = Geodesic.WGS84.line(lat1, lon1, data1.getAzi1(), ALL);
 
         //check
         assertEquals(lat1, line1.getLatitude(), 0.0);
@@ -488,8 +486,7 @@ class GeodesicTest {
         assertEquals(data1.getAzi2(), line1.getAzimuth(), 1e-3);
         assertEquals(Geodesic.WGS84.getMajorRadius(), line1.getMajorRadius(), ABSOLUTE_ERROR);
         assertEquals(Geodesic.WGS84.getFlattening(), line1.getFlattening(), ABSOLUTE_ERROR);
-        assertEquals(GeodesicMask.ALL | GeodesicMask.LATITUDE | GeodesicMask.AZIMUTH |
-                GeodesicMask.LONG_UNROLL, line1.getCapabilities());
+        assertEquals(EnumSet.allOf(GeodesicOutput.class), line1.getCapabilities());
 
         final var data2 = line1.arcPosition(data1.getA12());
 
@@ -503,8 +500,7 @@ class GeodesicTest {
         assertEquals(data1.getAzi2(), line2.getAzimuth(), 1e-3);
         assertEquals(Geodesic.WGS84.getMajorRadius(), line2.getMajorRadius(), ABSOLUTE_ERROR);
         assertEquals(Geodesic.WGS84.getFlattening(), line2.getFlattening(), ABSOLUTE_ERROR);
-        assertEquals(GeodesicMask.ALL | GeodesicMask.LATITUDE | GeodesicMask.AZIMUTH |
-                GeodesicMask.LONG_UNROLL, line2.getCapabilities());
+        assertEquals(EnumSet.allOf(GeodesicOutput.class), line2.getCapabilities());
 
         final var data2b = line2.arcPosition(data1.getA12());
 
@@ -516,7 +512,6 @@ class GeodesicTest {
 
     @Test
     void inverse_whenPointsAreNewYorkAndParis_returnsExpectedAzimuthsAndDistance() {
-        assertNotNull(Geodesic.WGS84);
         final var inv = Geodesic.WGS84.inverse(40.6, -73.8, 49.01666667, 2.55);
         assertEquals(53.47022, inv.getAzi1(), 0.5e-5);
         assertEquals(111.59367, inv.getAzi2(), 0.5e-5);
@@ -525,7 +520,6 @@ class GeodesicTest {
 
     @Test
     void direct_whenStartingInNewYork_returnsExpectedEndPointAndAzimuth() {
-        assertNotNull(Geodesic.WGS84);
         final var dir = Geodesic.WGS84.direct(40.63972222, -73.77888889, 53.5, 5850e3);
         assertEquals(49.01467, dir.getLat2(), 0.5e-5);
         assertEquals(2.56106, dir.getLon2(), 0.5e-5);
@@ -533,7 +527,7 @@ class GeodesicTest {
     }
 
     @Test
-    void inverse_whenPointsAreAntipodalOnProlateEllipsoid_returnsExpectedSolution() throws GeodesicException {
+    void inverse_whenPointsAreAntipodalOnProlateEllipsoid_returnsExpectedSolution() {
         // Check fix for antipodal prolate bug found 2010-09-04
         final var geod = new Geodesic(6.4e6, -1 / 150.0);
         var inv = geod.inverse(0.07476, 0, -0.07476, 180);
@@ -549,7 +543,6 @@ class GeodesicTest {
     @Test
     void inverse_whenLineIsVeryShort_returnsExpectedDistance() {
         // Check fix for short line bug found 2010-05-21
-        assertNotNull(Geodesic.WGS84);
         final var inv = Geodesic.WGS84.inverse(36.493349428792, 0, 36.49334942879201, .0000008);
         assertEquals(0.072, inv.getS12(), 0.5e-3);
     }
@@ -557,7 +550,6 @@ class GeodesicTest {
     @Test
     void direct_whenEndPointIsPole_returnsConsistentLongitudeAndAzimuth() {
         // Check fix for point2=pole bug found 2010-05-03
-        assertNotNull(Geodesic.WGS84);
         final var dir = Geodesic.WGS84.direct(0.01777745589997, 30, 0, 10e6);
         assertEquals(90, dir.getLat2(), 0.5e-5);
         if (dir.getLon2() < 0) {
@@ -573,7 +565,6 @@ class GeodesicTest {
     void inverse_whenNearlyAntipodalPointsAreNearPoles_returnsExpectedDistance() {
         // Check fix for volatile sbet12a bug found 2011-06-25 (gcc 4.4.4
         // x86 -O3).  Found again on 2012-03-27 with tdm-mingw32 (g++ 4.6.1).
-        assertNotNull(Geodesic.WGS84);
         var inv = Geodesic.WGS84.inverse(88.202499451857, 0,
                 -88.202499451857, 179.981022032992859592);
         assertEquals(20003898.214, inv.getS12(), 0.5e-3);
@@ -588,7 +579,6 @@ class GeodesicTest {
     @Test
     void inverse_whenNearlyAntipodalPointsAreAtLatitude56_returnsExpectedDistance() {
         // Check fix for volatile x bug found 2011-06-25 (gcc 4.4.4 x86 -O3)
-        assertNotNull(Geodesic.WGS84);
         final var inv = Geodesic.WGS84.inverse(56.320923501171, 0,
                 -56.320923501171, 179.664747671772880215);
         assertEquals(19993558.287, inv.getS12(), 0.5e-3);
@@ -598,7 +588,6 @@ class GeodesicTest {
     void inverse_whenNearlyAntipodalPointsAreAtLatitude52_returnsExpectedDistance() {
         // Check fix for adjust tol1_ bug found 2011-06-25 (Visual Studio
         // 10 rel + debug)
-        assertNotNull(Geodesic.WGS84);
         final var inv = Geodesic.WGS84.inverse(52.784459512564, 0,
                 -52.784459512563990912, 179.634407464943777557);
         assertEquals(19991596.095, inv.getS12(), 0.5e-3);
@@ -608,14 +597,13 @@ class GeodesicTest {
     void inverse_whenNearlyAntipodalPointsAreAtLatitude48_returnsExpectedDistance() {
         // Check fix for bet2 = -bet1 bug found 2011-06-25 (Visual Studio
         // 10 rel + debug)
-        assertNotNull(Geodesic.WGS84);
         final var inv = Geodesic.WGS84.inverse(48.522876735459, 0,
                 -48.52287673545898293, 179.599720456223079643);
         assertEquals(19989144.774, inv.getS12(), 0.5e-3);
     }
 
     @Test
-    void inverse_whenEllipsoidIsExtremelyProlate_returnsExpectedSolution() throws GeodesicException {
+    void inverse_whenEllipsoidIsExtremelyProlate_returnsExpectedSolution() {
         // Check fix for inverse geodesics on extreme prolate/oblate
         // ellipsoids Reported 2012-08-29 Stefan Guenther
         // <stefan.gunther@embl.de>; fixed 2012-10-07
@@ -629,7 +617,6 @@ class GeodesicTest {
     @Test
     void inverse_whenSecondLongitudeIsNaN_returnsNaN() {
         // Check fix for inverse ignoring lon12 = nan
-        assertNotNull(Geodesic.WGS84);
         final var inv = Geodesic.WGS84.inverse(0, 0, 1, Double.NaN);
         assertTrue(isNaN(inv.getAzi1()));
         assertTrue(isNaN(inv.getAzi2()));
@@ -637,25 +624,24 @@ class GeodesicTest {
     }
 
     @Test
-    void direct_whenAreaIsRequestedOnProlateEllipsoid_returnsExpectedArea() throws GeodesicException {
+    void direct_whenAreaIsRequestedOnProlateEllipsoid_returnsExpectedArea() {
         // Initial implementation of Math::eatanhe was wrong for e^2 < 0.  This
         // checks that this is fixed.
         final var geod = new Geodesic(6.4e6, -1 / 150.0);
-        final var dir = geod.direct(1, 2, 3, 4, GeodesicMask.AREA);
+        final var dir = geod.direct(1, 2, 3, 4, EnumSet.of(GeodesicOutput.AREA));
         assertEquals(23700, dir.getAreaS12(), 0.5);
     }
 
     @Test
     void direct_whenLongUnrollIsRequested_returnsUnrolledLongitude() {
         // Check fix for LONG_UNROLL bug found on 2015-05-07
-        assertNotNull(Geodesic.WGS84);
         var dir = Geodesic.WGS84.direct(40, -75, -10, 2e7,
-                GeodesicMask.STANDARD | GeodesicMask.LONG_UNROLL);
+                STANDARD_UNROLLED);
         assertEquals(-39, dir.getLat2(), 1);
         assertEquals(-254, dir.getLon2(), 1);
         assertEquals(-170, dir.getAzi2(), 1);
         final var line = Geodesic.WGS84.line(40, -75, -10);
-        dir = line.position(2e7, GeodesicMask.STANDARD | GeodesicMask.LONG_UNROLL);
+        dir = line.position(2e7, STANDARD_UNROLLED);
         assertEquals(-39, dir.getLat2(), 1);
         assertEquals(-254, dir.getLon2(), 1);
         assertEquals(-170, dir.getAzi2(), 1);
@@ -670,15 +656,15 @@ class GeodesicTest {
     }
 
     @Test
-    void inverse_whenAreaIsRequestedOnSphere_returnsExpectedArea() throws GeodesicException {
+    void inverse_whenAreaIsRequestedOnSphere_returnsExpectedArea() {
         // Check 0/0 problem with area calculation on sphere 2015-09-08
         final var geod = new Geodesic(6.4e6, 0);
-        final var inv = geod.inverse(1, 2, 3, 4, GeodesicMask.AREA);
+        final var inv = geod.inverse(1, 2, 3, 4, EnumSet.of(GeodesicOutput.AREA));
         assertEquals(49911046115.0, inv.getAreaS12(), 0.5);
     }
 
     @Test
-    void direct_whenFlatteningIsLarge_returnsExpectedArcLength() throws GeodesicException {
+    void direct_whenFlatteningIsLarge_returnsExpectedArcLength() {
         // Check for bad placement of assignment of r.a12 with |f| > 0.01 (bug in
         // Java implementation fixed on 2015-05-19).
         final var geod = new Geodesic(6.4e6, 0.1);
@@ -689,24 +675,22 @@ class GeodesicTest {
     @Test
     void inverse_whenLongitudesExceedHalfTurn_unrollsThemOnlyIfRequested() {
         // Check longitude unrolling with inverse calculation 2015-09-16
-        assertNotNull(Geodesic.WGS84);
         var dir = Geodesic.WGS84.inverse(0, 539, 0, 181);
         assertEquals(179, dir.getLon1(), 1e-10);
         assertEquals(-179, dir.getLon2(), 1e-10);
         assertEquals(222639, dir.getS12(), 0.5);
         dir = Geodesic.WGS84.inverse(0, 539, 0, 181,
-                GeodesicMask.STANDARD | GeodesicMask.LONG_UNROLL);
+                STANDARD_UNROLLED);
         assertEquals(539, dir.getLon1(), 1e-10);
         assertEquals(541, dir.getLon2(), 1e-10);
         assertEquals(222639, dir.getS12(), 0.5);
     }
 
     @Test
-    void inverse_whenNearlyAntipodalPointsAreOnOrNearEquator_returnsExpectedSolution() throws GeodesicException {
+    void inverse_whenNearlyAntipodalPointsAreOnOrNearEquator_returnsExpectedSolution() {
         // Check max(-0.0,+0.0) issues 2015-08-22 (triggered by bugs in Octave --
         // sind(-0.0) = +0.0 -- and in some version of Visual Studio --
         // fmod(-0.0, 360.0) = +0.0.
-        assertNotNull(Geodesic.WGS84);
         var inv = Geodesic.WGS84.inverse(0, 0, 0, 179);
         assertEquals(90.00000, inv.getAzi1(), 0.5e-5);
         assertEquals(90.00000, inv.getAzi2(), 0.5e-5);
@@ -759,7 +743,6 @@ class GeodesicTest {
     void inverse_whenFirstLatitudeIsNaN_returnsNaN() {
         // Check fix for nan + point on the equator or pole not returning all nans in
         // Geodesic::Inverse, found 2015-09-23.
-        assertNotNull(Geodesic.WGS84);
         var inv = Geodesic.WGS84.inverse(Double.NaN, 0, 0, 90);
         assertTrue(isNaN(inv.getAzi1()));
         assertTrue(isNaN(inv.getAzi2()));
@@ -773,7 +756,6 @@ class GeodesicTest {
     @Test
     void inverse_whenLongitudesAreAlmostHalfTurnApart_returnsExpectedSolution() {
         // Check for points close with longitudes close to 180 deg apart.
-        assertNotNull(Geodesic.WGS84);
         final var inv = Geodesic.WGS84.inverse(5, 0.00000000000001, 10, 180);
         assertEquals(0.000000000000035, inv.getAzi1(), 1.5e-14);
         assertEquals(179.99999999999996, inv.getAzi2(), 1.5e-14);
@@ -783,14 +765,13 @@ class GeodesicTest {
     @Test
     void direct_whenAzimuthIsTinyAndNegative_headsWestwards() {
         // Make sure small negative azimuths are west-going
-        assertNotNull(Geodesic.WGS84);
         var dir = Geodesic.WGS84.direct(45, 0, -0.000000000000000003, 1e7,
-                GeodesicMask.STANDARD | GeodesicMask.LONG_UNROLL);
+                STANDARD_UNROLLED);
         assertEquals(45.30632, dir.getLat2(), 0.5e-5);
         assertEquals(-180, dir.getLon2(), 0.5e-5);
         assertEquals(180, Math.abs(dir.getAzi2()), 0.5e-5);
         final var line = Geodesic.WGS84.inverseLine(45, 0, 80, -0.000000000000000003);
-        dir = line.position(1e7, GeodesicMask.STANDARD | GeodesicMask.LONG_UNROLL);
+        dir = line.position(1e7, STANDARD_UNROLLED);
         assertEquals(45.30632, dir.getLat2(), 0.5e-5);
         assertEquals(-180, dir.getLon2(), 0.5e-5);
         assertEquals(180, Math.abs(dir.getAzi2()), 0.5e-5);
@@ -801,9 +782,8 @@ class GeodesicTest {
         // Check for bug in east-going check in GeodesicLine (needed to check for
         // sign of 0) and sign error in area calculation due to a bogus override
         // of the code for alp12.  Found/fixed on 2015-12-19.
-        assertNotNull(Geodesic.WGS84);
         final var line = Geodesic.WGS84.inverseLine(30, -0.000000000000000001, -31, 180);
-        var dir = line.position(1e7, GeodesicMask.ALL | GeodesicMask.LONG_UNROLL);
+        var dir = line.position(1e7, EnumSet.allOf(GeodesicOutput.class));
         assertEquals(30.00000, dir.getLat1(), 0.5e-5);
         assertEquals(-0.00000, dir.getLon1(), 0.5e-5);
         assertEquals(180.00000, Math.abs(dir.getAzi1()), 0.5e-5);
@@ -816,7 +796,7 @@ class GeodesicTest {
         assertEquals(-0.0012834, dir.getScaleM12(), 0.5e7);
         assertEquals(0.0013749, dir.getScaleM21(), 0.5e-7);
         assertEquals(0, dir.getAreaS12(), 0.5);
-        dir = line.position(2e7, GeodesicMask.ALL | GeodesicMask.LONG_UNROLL);
+        dir = line.position(2e7, EnumSet.allOf(GeodesicOutput.class));
         assertEquals(30.00000, dir.getLat1(), 0.5e-5);
         assertEquals(-0.00000, dir.getLon1(), 0.5e-5);
         assertEquals(180.00000, Math.abs(dir.getAzi1()), 0.5e-5);
@@ -835,13 +815,12 @@ class GeodesicTest {
     void inverseLine_whenLineHeadsSlightlyWestOfSouth_setsDistanceUsedByPosition() {
         // Check for InverseLine if line is slightly west of S and that s13 is
         // correctly set.
-        assertNotNull(Geodesic.WGS84);
         final var line = Geodesic.WGS84.inverseLine(-5, -0.000000000000002, -10, 180);
-        var dir = line.position(2e7, GeodesicMask.STANDARD | GeodesicMask.LONG_UNROLL);
+        var dir = line.position(2e7, STANDARD_UNROLLED);
         assertEquals(4.96445, dir.getLat2(), 0.5e-5);
         assertEquals(-180.00000, dir.getLon2(), 0.5e-5);
         assertEquals(-0.00000, dir.getAzi2(), 0.5e-5);
-        dir = line.position(0.5 * line.getDistance(), GeodesicMask.STANDARD | GeodesicMask.LONG_UNROLL);
+        dir = line.position(0.5 * line.getDistance(), STANDARD_UNROLLED);
         assertEquals(-87.52461, dir.getLat2(), 0.5e-5);
         assertEquals(-0.00000, dir.getLon2(), 0.5e-5);
         assertEquals(-180.00000, dir.getAzi2(), 0.5e-5);
@@ -850,10 +829,9 @@ class GeodesicTest {
     @Test
     void directLine_whenDistanceIsGiven_setsDistanceUsedByPosition() {
         // Check that DirectLine sets s13.
-        assertNotNull(Geodesic.WGS84);
         final var line = Geodesic.WGS84.directLine(1, 2, 45, 1e7);
         final var dir = line.position(0.5 * line.getDistance(),
-                GeodesicMask.STANDARD | GeodesicMask.LONG_UNROLL);
+                STANDARD_UNROLLED);
         assertEquals(30.92625, dir.getLat2(), 0.5e-5);
         assertEquals(37.54640, dir.getLon2(), 0.5e-5);
         assertEquals(55.43104, dir.getAzi2(), 0.5e-5);
@@ -864,7 +842,6 @@ class GeodesicTest {
         // Check for backwards from the pole bug reported by Anon on 2016-02-13.
         // This only affected the Java implementation.  It was introduced in Java
         // version 1.44 and fixed in 1.46-SNAPSHOT on 2016-01-17.
-        assertNotNull(Geodesic.WGS84);
         final var dir = Geodesic.WGS84.direct(90, 10, 180, -1e6);
         assertEquals(81.04623, dir.getLat2(), 0.5e-5);
         assertEquals(-170, dir.getLon2(), 0.5e-5);
@@ -875,9 +852,8 @@ class GeodesicTest {
     void inverse_whenPointsAreVeryClose_returnsAccurateAreaAndLengths() {
         // Check fix for inaccurate areas, bug introduced in v1.46, fixed
         // 2015-10-16.
-        assertNotNull(Geodesic.WGS84);
         final var inv = Geodesic.WGS84.inverse(54.1589, 15.3872, 54.1591, 15.3877,
-                GeodesicMask.ALL);
+                ALL);
         assertEquals(55.723110355, inv.getAzi1(), 5e-9);
         assertEquals(55.723515675, inv.getAzi2(), 5e-9);
         assertEquals(39.527686385, inv.getS12(), 5e-9);
@@ -892,7 +868,6 @@ class GeodesicTest {
     void inverse_whenPointsAreWellingtonAndSalamanca_returnsExpectedAzimuthsAndDistance() {
         // The distance from Wellington and Salamanca (a classic failure of
         // Vincenty)
-        assertNotNull(Geodesic.WGS84);
         final var inv = Geodesic.WGS84.inverse(-(41 + 19 / 60.0), 174 + 49 / 60.0,
                 40 + 58 / 60.0, -(5 + 30 / 60.0));
         assertEquals(160.39137649664, inv.getAzi1(), 0.5e-11);
@@ -903,7 +878,6 @@ class GeodesicTest {
     @Test
     void inverse_whenNgsCalculatorFailsToConverge_returnsExpectedSolution() {
         // An example where the NGS calculator fails to converge
-        assertNotNull(Geodesic.WGS84);
         final var inv = Geodesic.WGS84.inverse(27.2, 0.0, -27.1, 179.5);
         assertEquals(45.82468716758, inv.getAzi1(), 0.5e-11);
         assertEquals(134.22776532670, inv.getAzi2(), 0.5e-11);
@@ -995,7 +969,7 @@ class GeodesicTest {
         for (final var point : points) {
             POLYGON.addPoint(point[0], point[1]);
         }
-        return POLYGON.compute(false, true);
+        return POLYGON.compute();
     }
 
     private static PolygonResult polyLength(final double[][] points) {
@@ -1003,6 +977,6 @@ class GeodesicTest {
         for (final var point : points) {
             POLYLINE.addPoint(point[0], point[1]);
         }
-        return POLYLINE.compute(false, true);
+        return POLYLINE.compute();
     }
 }

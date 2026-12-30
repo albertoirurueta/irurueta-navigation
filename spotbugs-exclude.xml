@@ -23,4 +23,13 @@
 	<Match>
 		<Bug pattern="EI_EXPOSE_REP2"/>
 	</Match>
+
+	<!--
+	Geodesic.WGS84 is intentionally declared before the other static fields, so it is created while TOL2 and TINY are
+	still 0.0. Declaring it after them would change the results computed with WGS84.
+	-->
+	<Match>
+		<Class name="com.irurueta.navigation.geodesic.Geodesic"/>
+		<Bug pattern="SI_INSTANCE_BEFORE_FINALS_ASSIGNED"/>
+	</Match>
 </FindBugsFilter>
