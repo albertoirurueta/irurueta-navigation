@@ -64,6 +64,8 @@ class GNSSKalmanEpochEstimatorTest {
 
     private static final double ABSOLUTE_ERROR = 1e-6;
 
+    private static final double RELATIVE_ERROR = 1e-5;
+
     private static final int TIMES = 100;
 
     @Test
@@ -183,25 +185,7 @@ class GNSSKalmanEpochEstimatorTest {
 
             assertNotNull(updatedEstimation1);
 
-            if (Math.abs(updatedEstimation1.getX() - updatedEstimation3.getX()) > ABSOLUTE_ERROR) {
-                continue;
-            }
-            if (Math.abs(updatedEstimation1.getY() - updatedEstimation3.getY()) > ABSOLUTE_ERROR) {
-                continue;
-            }
-            if (Math.abs(updatedEstimation1.getZ() - updatedEstimation3.getZ()) > ABSOLUTE_ERROR) {
-                continue;
-            }
-            assertEquals(updatedEstimation1.getX(), updatedEstimation3.getX(), ABSOLUTE_ERROR);
-            assertEquals(updatedEstimation1.getY(), updatedEstimation3.getY(), ABSOLUTE_ERROR);
-            assertEquals(updatedEstimation1.getZ(), updatedEstimation3.getZ(), ABSOLUTE_ERROR);
-
-            assertEquals(updatedEstimation1.getVx(), updatedEstimation3.getVx(), ABSOLUTE_ERROR);
-            assertEquals(updatedEstimation1.getVy(), updatedEstimation3.getVy(), ABSOLUTE_ERROR);
-            assertEquals(updatedEstimation1.getVz(), updatedEstimation3.getVz(), ABSOLUTE_ERROR);
-
-            assertEquals(updatedEstimation1.getClockOffset(), updatedEstimation3.getClockOffset(), ABSOLUTE_ERROR);
-            assertEquals(updatedEstimation1.getClockDrift(), updatedEstimation3.getClockDrift(), ABSOLUTE_ERROR);
+            assertEstimation(updatedEstimation3, updatedEstimation1, previousEstimation);
 
             assertTrue(updatedCovariance1.equals(updatedCovariance3, ABSOLUTE_ERROR));
 
@@ -333,16 +317,7 @@ class GNSSKalmanEpochEstimatorTest {
 
             assertNotNull(updatedEstimation);
 
-            assertEquals(updatedEstimation.getX(), updatedEstimation2.getX(), ABSOLUTE_ERROR);
-            assertEquals(updatedEstimation.getY(), updatedEstimation2.getY(), ABSOLUTE_ERROR);
-            assertEquals(updatedEstimation.getZ(), updatedEstimation2.getZ(), ABSOLUTE_ERROR);
-
-            assertEquals(updatedEstimation.getVx(), updatedEstimation2.getVx(), ABSOLUTE_ERROR);
-            assertEquals(updatedEstimation.getVy(), updatedEstimation2.getVy(), ABSOLUTE_ERROR);
-            assertEquals(updatedEstimation.getVz(), updatedEstimation2.getVz(), ABSOLUTE_ERROR);
-
-            assertEquals(updatedEstimation.getClockOffset(), updatedEstimation2.getClockOffset(), ABSOLUTE_ERROR);
-            assertEquals(updatedEstimation.getClockDrift(), updatedEstimation2.getClockDrift(), ABSOLUTE_ERROR);
+            assertEstimation(updatedEstimation2, updatedEstimation, previousEstimation);
 
             assertTrue(updatedCovariance.equals(updatedCovariance2, ABSOLUTE_ERROR));
 
@@ -350,6 +325,48 @@ class GNSSKalmanEpochEstimatorTest {
             assertEquals(updatedState1, updatedState3);
             assertEquals(updatedState1, updatedState4);
         }
+    }
+
+    /**
+     * Checks that an estimation matches the reference one.
+     * The estimator and the reference implementation apply the same equations with a different order of
+     * floating-point operations, so their results differ by round-off error, which is amplified by the Kalman gain
+     * computation. When satellite geometry is close to degenerate (which happens with few random satellites), the
+     * filter applies corrections of hundreds or thousands of meters and the round-off error grows proportionally
+     * to them. For that reason the tolerance has an absolute term plus a term relative to the size of the
+     * correction applied to the previous estimation, instead of being a fixed absolute value.
+     *
+     * @param expected estimation obtained with the reference implementation.
+     * @param actual   estimation obtained with the estimator being tested.
+     * @param previous estimation before the update.
+     */
+    private static void assertEstimation(final GNSSEstimation expected, final GNSSEstimation actual,
+                                         final GNSSEstimation previous) {
+        // position and clock offset are expressed in meters and are corrected together
+        final var positionCorrection = Utils.normF(new double[]{
+                expected.getX() - previous.getX(),
+                expected.getY() - previous.getY(),
+                expected.getZ() - previous.getZ(),
+                expected.getClockOffset() - previous.getClockOffset()});
+        final var positionError = ABSOLUTE_ERROR + RELATIVE_ERROR * positionCorrection;
+
+        assertEquals(expected.getX(), actual.getX(), positionError);
+        assertEquals(expected.getY(), actual.getY(), positionError);
+        assertEquals(expected.getZ(), actual.getZ(), positionError);
+        assertEquals(expected.getClockOffset(), actual.getClockOffset(), positionError);
+
+        // velocity and clock drift are expressed in meters per second and are corrected together
+        final var velocityCorrection = Utils.normF(new double[]{
+                expected.getVx() - previous.getVx(),
+                expected.getVy() - previous.getVy(),
+                expected.getVz() - previous.getVz(),
+                expected.getClockDrift() - previous.getClockDrift()});
+        final var velocityError = ABSOLUTE_ERROR + RELATIVE_ERROR * velocityCorrection;
+
+        assertEquals(expected.getVx(), actual.getVx(), velocityError);
+        assertEquals(expected.getVy(), actual.getVy(), velocityError);
+        assertEquals(expected.getVz(), actual.getVz(), velocityError);
+        assertEquals(expected.getClockDrift(), actual.getClockDrift(), velocityError);
     }
 
     private void estimate(final List<GNSSMeasurement> measurements,
