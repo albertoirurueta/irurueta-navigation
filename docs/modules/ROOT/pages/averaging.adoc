@@ -13,7 +13,18 @@ strategies, selected with the `PositionAveragingMethod` enum: `ECEF`, `N_VECTOR`
 
 == The problem
 
-Averaging latitude, longitude and height as plain numbers gives wrong results:
+The simplest average treats latitude stem:[L], longitude stem:[\lambda] and height stem:[h] as plain numbers:
+
+[stem]
+++++
+\bar{L} = \frac{1}{N} \sum_i L_i, \qquad
+\bar{\lambda} = \frac{1}{N} \sum_i \lambda_i, \qquad
+\bar{h} = \frac{1}{N} \sum_i h_i
+++++
+
+It is not offered by this library, because it gives wrong results:
+
+image::averaging/naive-averaging.svg["The arithmetic mean of longitudes 179 and -179 degrees is 0 instead of 180, and the arithmetic mean of two positions on opposite sides of a pole stays at their latitude instead of reaching the pole",width=700]
 
 * Longitude wraps at ±180º: the arithmetic mean of 179º and -179º is 0º instead of 180º. A circular mean
   (xref:reference.adoc#bib-mardia2000[Mardia & Jupp, 2000]) fixes only this case.
@@ -32,9 +43,27 @@ height always lies between the smallest and the largest input height.
 Positions are stem:[p_i = (L_i, \lambda_i, h_i)] (latitude, longitude, height), with weights stem:[w_i \ge 0] (all 1
 when not given) whose sum is stem:[W = \sum w_i].
 
+The three strategies differ in the space where the mean is taken: straight through the Earth (`ECEF`), on the
+directions of the normals (`N_VECTOR`), or along the surface (`GEODESIC`). The table in <<height-bias>> shows how far
+apart their results are.
+
+=== A single position
+
+When only one position has a non-zero weight there is nothing to average, whatever the method is. The mean is an exact
+copy of that position, no iteration is run, and every covariance is the zero matrix:
+
+[stem]
+++++
+\bar{p} = p_1, \qquad \Sigma_n = \mathbf{0}
+++++
+
+Positions with zero weight never affect a result, so several positions where all but one have zero weight are this
+same case.
+
 === Euclidean mean (`ECEF`)
 
-With stem:[\mathbf{r}_i] the ECEF coordinates of stem:[p_i]:
+Each position is converted to Cartesian ECEF coordinates (see xref:frames.adoc[]), where averaging is the ordinary
+centroid. With stem:[\mathbf{r}_i] the ECEF coordinates of stem:[p_i]:
 
 [stem]
 ++++
@@ -52,7 +81,13 @@ normalization of <<covariance>>:
 \Sigma_n = C \, \Sigma_e \, C^T
 ++++
 
-It is a closed form.
+It is a closed form, and Cartesian coordinates have no singularity at the poles or at the ±180º meridian. Its drawback
+is that the straight line between two points of a curved surface passes below the surface, so the centroid sinks:
+
+image::averaging/ecef-mean.svg["Cross-section of the Earth where the centroid of two positions on the surface lies on the chord joining them, below the surface",width=520]
+
+The amount is derived in <<height-bias>>. For positions that are measurements of one same point it is negligible, and
+the centroid is then the natural estimate, because it lies inside the cloud of measurements.
 
 === n-vector mean (`N_VECTOR`)
 
@@ -65,6 +100,11 @@ The n-vector of a position is the unit normal to the ellipsoid there, which does
 
 The mean follows xref:reference.adoc#bib-gade2010[Gade, 2010], section 5.3.6, equation (17), where it is stated for a
 spherical Earth. On the ellipsoid it averages the normals:
+
+image::averaging/n-vector-mean.svg["Three positions on the surface with their unit normals, and the normalized sum of the normals pointing to the mean position on the surface",width=520]
+
+The n-vectors are averaged as ordinary vectors, and the result is scaled back to unit length, so it is again the normal
+at a point of the surface:
 
 [stem]
 ++++
@@ -80,7 +120,11 @@ spherical Earth. On the ellipsoid it averages the normals:
 ++++
 
 The mean resultant length stem:[\bar{R}] (xref:reference.adoc#bib-mardia2000[Mardia & Jupp, 2000]) lies between 0 and
-1: it is close to 1 for clustered positions and close to 0 when the mean is ill-defined.
+1: it is close to 1 for clustered positions and close to 0 when the mean is ill-defined. When the n-vectors cancel each
+other (stem:[\bar{R} = 0], as with two antipodal positions) the sum has no direction and the mean does not exist.
+
+It is a closed form too. It is a "center of gravity" of the directions, which is close to, but not the same as, the
+point that minimizes distances measured along the surface.
 
 === Geodesic mean (`GEODESIC`)
 
@@ -109,6 +153,20 @@ stem:[\mathbf{v}_i = (s_i \cos \alpha_i, \; s_i \sin \alpha_i)^T].
 . Stop if stem:[\lVert \bar{\mathbf{v}} \rVert] is below the tolerance (1e-6 m by default). Otherwise move the estimate
 with the direct geodesic problem that distance, along azimuth stem:[\operatorname{atan2}(\bar{v}_E, \bar{v}_N)], and go
 back to step 2.
+
+image::averaging/geodesic-mean.svg["Tangent plane at the current estimate, with one vector towards each position and their mean pointing to the next estimate",width=520]
+
+The iteration works because the gradient of the cost above, halved and divided by stem:[W], is minus the mean tangent
+vector:
+
+[stem]
+++++
+\nabla \left( \frac{1}{2 W} \sum_i w_i \, d(p, p_i)^2 \right) = -\bar{\mathbf{v}}
+++++
+
+so the cost is stationary exactly where stem:[\bar{\mathbf{v}} = \mathbf{0}], and each step moves the estimate
+downhill by that vector. On a plane the tangent vectors are the plain differences stem:[p_i - p], and a single step
+lands on the arithmetic mean; on the ellipsoid a few steps are needed (1 to 3 for clustered positions).
 
 The height is the weighted mean stem:[\bar{h}], as in `N_VECTOR`.
 
@@ -168,6 +226,20 @@ stem:[\sigma_E] are the north and east standard deviations of the positions and 
 ++++
 \Delta h \approx -\frac{\sigma_N^2 + \sigma_E^2}{2 R}
 ++++
+
+It follows from the geometry of the figure in <<_euclidean_mean_ecef>>. On a sphere of radius stem:[R], a position at
+distance stem:[d_i] along the surface from the mean is at an angle stem:[\theta_i = d_i / R] from it, as seen from the
+center. Its component along the vertical of the mean is stem:[R \cos \theta_i], so it lies below the tangent plane at
+the mean by
+
+[stem]
+++++
+R (1 - \cos \theta_i) \approx \frac{R \, \theta_i^2}{2} = \frac{d_i^2}{2 R}
+++++
+
+The centroid is below the surface by the mean of these drops, and the mean of stem:[d_i^2] is
+stem:[\sigma_N^2 + \sigma_E^2]. For example, a spread of 10 km in each direction gives
+stem:[2 \cdot (10^4)^2 / (2 \cdot 6.371 \cdot 10^6) \approx 15.7] m.
 
 The values below were measured with a prototype of the three strategies, for 2000 Gaussian positions around 41.4ºN
 2.2ºE (WGS84, tolerance 1e-6 m). A is `ECEF`, B is `N_VECTOR` and C is `GEODESIC`.
