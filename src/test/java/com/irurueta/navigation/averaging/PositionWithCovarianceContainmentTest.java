@@ -97,6 +97,21 @@ class PositionWithCovarianceContainmentTest {
     private static final int POSITIONS = 36;
 
     /**
+     * Number of rows and columns of a covariance.
+     */
+    private static final int DIMENSIONS = 3;
+
+    /**
+     * Number of positions tested against their own ECEF coordinates.
+     */
+    private static final int NEARBY_POSITIONS = 20000;
+
+    /**
+     * A confidence whose region is small.
+     */
+    private static final double SMALL_CONFIDENCE = 0.01;
+
+    /**
      * Relative tolerance of squared distances.
      */
     private static final double TOLERANCE = 1e-6;
@@ -317,10 +332,11 @@ class PositionWithCovarianceContainmentTest {
         final var value = value(LATITUDE, LONGITUDE, FULL_RANK, false);
         final var nedPositions = new NEDPosition[]{null, new NEDPosition(Double.NaN, 0.0, 0.0),
                 new NEDPosition(0.0, Double.POSITIVE_INFINITY, 0.0), new NEDPosition(0.0, 0.0, Double.NaN),
-                new NEDPosition(2.0, 0.0, 0.0), new NEDPosition(0.0, 0.0, -6378137.0)};
+                new NEDPosition(2.0, 0.0, 0.0), new NEDPosition(0.0, 0.0, -6378137.0),
+                new NEDPosition(0.0, 0.0, 1e200)};
         final var ecefPositions = new ECEFPosition[]{null, new ECEFPosition(Double.NaN, 0.0, 0.0),
                 new ECEFPosition(0.0, Double.POSITIVE_INFINITY, 0.0), new ECEFPosition(0.0, 0.0, Double.NaN),
-                new ECEFPosition(1000.0, 0.0, 0.0)};
+                new ECEFPosition(1000.0, 0.0, 0.0), new ECEFPosition(1e200, 0.0, 0.0)};
 
         for (final var position : nedPositions) {
             assertThrows(IllegalArgumentException.class, () -> value.contains(position, CONFIDENCE));
@@ -360,6 +376,51 @@ class PositionWithCovarianceContainmentTest {
         assertThrows(IllegalArgumentException.class, () -> value.contains(cartesian, confidence));
         assertThrows(IllegalArgumentException.class, () -> value.containsHorizontally(ned, confidence));
         assertThrows(IllegalArgumentException.class, () -> value.containsHorizontally(cartesian, confidence));
+    }
+
+    /**
+     * The position of a value, converted to ECEF coordinates, differs from it by rounding errors only. It must be
+     * inside every region, with a finite squared distance and confidence level, whatever the rounding is.
+     *
+     * @param ecefAxes true for a value having ECEF axes, false for NED axes.
+     * @throws AlgebraException if a matrix cannot be built.
+     */
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void contains_whenOwnPositionIsGivenAsEcef_returnsTrue(final boolean ecefAxes) throws AlgebraException {
+        final var random = new Random(SEED);
+        final var covariance = Matrix.identity(DIMENSIONS, DIMENSIONS);
+        for (var i = 0; i < NEARBY_POSITIONS; i++) {
+            final var position = new NEDPosition((random.nextDouble() - 0.5) * 3.0, (random.nextDouble() - 0.5) * 6.0,
+                    random.nextDouble() * 1000.0);
+            final var ned = new PositionWithCovariance(position, covariance);
+            final var value = ecefAxes ? ned.toEcef() : ned;
+            final var cartesian = toEcef(position);
+
+            assertEquals(0.0, value.getSquaredMahalanobisDistance(cartesian), TOLERANCE);
+            assertEquals(0.0, value.getHorizontalSquaredMahalanobisDistance(cartesian), TOLERANCE);
+            assertEquals(0.0, value.getConfidenceLevel(cartesian), TOLERANCE);
+            assertTrue(value.contains(cartesian, SMALL_CONFIDENCE));
+            assertTrue(value.containsHorizontally(cartesian, SMALL_CONFIDENCE));
+        }
+    }
+
+    /**
+     * Two positions a few ulps apart, for which the inverse geodesic problem used to return NaN with the WGS84
+     * instance, are inside the region of each other.
+     *
+     * @throws AlgebraException if a matrix cannot be built.
+     */
+    @Test
+    void contains_whenPositionsAreAlmostCoincident_returnsTrue() throws AlgebraException {
+        final var first = new NEDPosition(0.8786074963029752, 2.756151012386872, 100.0);
+        final var second = new NEDPosition(0.8786074963029753, 2.7561510123868707, 100.0);
+        final var value = new PositionWithCovariance(first, Matrix.identity(DIMENSIONS, DIMENSIONS));
+
+        assertEquals(0.0, value.getSquaredMahalanobisDistance(second), TOLERANCE);
+        assertEquals(0.0, value.getConfidenceLevel(second), TOLERANCE);
+        assertTrue(value.contains(second, SMALL_CONFIDENCE));
+        assertTrue(value.containsHorizontally(second, SMALL_CONFIDENCE));
     }
 
     /**

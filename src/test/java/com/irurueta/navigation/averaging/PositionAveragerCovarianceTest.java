@@ -514,6 +514,33 @@ class PositionAveragerCovarianceTest {
     }
 
     /**
+     * Two positions a few ulps apart, with very different weights, give finite results. The inverse geodesic problem
+     * used to return NaN for them.
+     *
+     * @param method averaging method.
+     * @throws Exception if the estimation fails.
+     */
+    @ParameterizedTest
+    @EnumSource(PositionAveragingMethod.class)
+    void getCovariance_whenPositionsAreAlmostCoincident_returnsFiniteValues(final PositionAveragingMethod method)
+            throws Exception {
+        final var averager = PositionAverager.builder()
+                .positions(List.of(new NEDPosition(0.8786074963029753, 2.7561510123868707, 100.0),
+                        new NEDPosition(0.8786074808934564, 2.756151134942173, 100.0)))
+                .weights(new double[]{1e5, 1e-3})
+                .method(method)
+                .build();
+        averager.estimate();
+
+        for (final var element : averager.getCovariance().getBuffer()) {
+            assertTrue(Double.isFinite(element));
+        }
+        assertTrue(Double.isFinite(averager.getMaxDistance()));
+        assertNotNull(averager.getPositionWithCovariance());
+        assertNotNull(averager.getPositionWithAverageCovariance());
+    }
+
+    /**
      * Checks the curvilinear covariance against the provided diagonal scale.
      *
      * @param averager estimated averager.

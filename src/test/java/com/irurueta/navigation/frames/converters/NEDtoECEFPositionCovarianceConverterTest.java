@@ -225,7 +225,7 @@ class NEDtoECEFPositionCovarianceConverterTest {
      * @throws WrongSizeException never.
      */
     @ParameterizedTest
-    @CsvSource({"-6377137.0", "NaN"})
+    @CsvSource({"-6377137.0", "NaN", "Infinity", "1e160", "1e200"})
     void convertNEDtoECEF_whenPositionIsInvalid_throwsIllegalArgumentException(final double height)
             throws WrongSizeException {
         final var position = new NEDPosition(0.0, 0.0, height);

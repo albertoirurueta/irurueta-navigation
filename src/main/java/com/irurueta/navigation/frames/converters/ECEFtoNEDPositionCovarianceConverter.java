@@ -47,7 +47,7 @@ public class ECEFtoNEDPositionCovarianceConverter {
      * @param destinationCovariance instance where the covariance in NED axes (m&sup2;) will be stored. It is resized
      *                              if needed and can be the source covariance.
      * @throws IllegalArgumentException if the covariance is not 3x3, or the position is within 43 km of the center of
-     *                                  the Earth or has NaN coordinates.
+     *                                  the Earth, or its distance to it is not finite.
      */
     public void convert(final ECEFPosition source, final Matrix sourceCovariance, final NEDPosition destination,
                         final Matrix destinationCovariance) {
@@ -65,7 +65,7 @@ public class ECEFtoNEDPositionCovarianceConverter {
      *                              if needed and can be the source covariance.
      * @throws IllegalArgumentException if the covariance is not 3x3, or the position is within
      *                                  {@link ECEFtoNEDPositionConverter#MIN_DISTANCE_TO_EARTH_CENTER} of the center
-     *                                  of the Earth or has NaN coordinates.
+     *                                  of the Earth, or its distance to it is not finite.
      */
     public static void convertECEFtoNED(final ECEFPosition source, final Matrix sourceCovariance,
                                         final NEDPosition destination, final Matrix destinationCovariance) {

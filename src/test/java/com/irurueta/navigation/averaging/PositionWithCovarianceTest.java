@@ -231,7 +231,7 @@ class PositionWithCovarianceTest {
      */
     @ParameterizedTest
     @CsvSource({"NaN, 0.0, 0.0", "0.0, Infinity, 0.0", "0.0, 0.0, NaN", "1.6, 0.0, 0.0", "-1.6, 0.0, 0.0",
-            "0.0, 0.0, -6370000.0"})
+            "0.0, 0.0, -6370000.0", "0.5, 0.5, 1e160", "0.5, 0.5, 1e200"})
     void constructor_whenInvalidNedPosition_throwsIllegalArgumentException(
             final double latitude, final double longitude, final double height) throws AlgebraException {
         final var position = new NEDPosition(latitude, longitude, height);
@@ -249,7 +249,8 @@ class PositionWithCovarianceTest {
      * @throws AlgebraException if a matrix cannot be built.
      */
     @ParameterizedTest
-    @CsvSource({"NaN, 0.0, 7000000.0", "7000000.0, Infinity, 0.0", "0.0, 7000000.0, NaN", "1000.0, 0.0, 0.0"})
+    @CsvSource({"NaN, 0.0, 7000000.0", "7000000.0, Infinity, 0.0", "0.0, 7000000.0, NaN", "1000.0, 0.0, 0.0",
+            "1e160, 0.0, 0.0", "1e200, 1.0, 1.0"})
     void constructor_whenInvalidEcefPosition_throwsIllegalArgumentException(
             final double x, final double y, final double z) throws AlgebraException {
         final var position = new ECEFPosition(x, y, z);

@@ -50,7 +50,7 @@ public class NEDtoECEFPositionCovarianceConverter {
      * @param destinationCovariance instance where the covariance in ECEF axes (m&sup2;) will be stored. It is resized
      *                              if needed and can be the source covariance.
      * @throws IllegalArgumentException if the covariance is not 3x3, or the position is within 43 km of the center of
-     *                                  the Earth or cannot be converted to cartesian coordinates.
+     *                                  the Earth, or its distance to it is not finite.
      */
     public void convert(final NEDPosition source, final Matrix sourceCovariance, final ECEFPosition destination,
                         final Matrix destinationCovariance) {
@@ -68,7 +68,7 @@ public class NEDtoECEFPositionCovarianceConverter {
      *                              if needed and can be the source covariance.
      * @throws IllegalArgumentException if the covariance is not 3x3, or the position is within
      *                                  {@link ECEFtoNEDPositionConverter#MIN_DISTANCE_TO_EARTH_CENTER} of the center
-     *                                  of the Earth or cannot be converted to cartesian coordinates.
+     *                                  of the Earth, or its distance to it is not finite.
      */
     public static void convertNEDtoECEF(final NEDPosition source, final Matrix sourceCovariance,
                                         final ECEFPosition destination, final Matrix destinationCovariance) {
@@ -112,16 +112,19 @@ public class NEDtoECEFPositionCovarianceConverter {
     }
 
     /**
-     * Checks that a position is far enough from the center of the Earth to have meaningful NED axes.
+     * Checks that a position is far enough from the center of the Earth to have meaningful NED axes, and that its
+     * distance to the center is finite. Coordinates above about 1e154 m are finite, but their distance overflows and
+     * they cannot be converted.
      *
      * @param position position to be checked.
-     * @throws IllegalArgumentException if the distance to the center of the Earth is NaN or smaller than
+     * @throws IllegalArgumentException if the distance to the center of the Earth is not finite or is smaller than
      *                                  {@link ECEFtoNEDPositionConverter#MIN_DISTANCE_TO_EARTH_CENTER}.
      */
     static void checkDistanceToEarthCenter(final ECEFPosition position) {
         final var norm = position.getNorm();
-        if (Double.isNaN(norm) || norm < ECEFtoNEDPositionConverter.MIN_DISTANCE_TO_EARTH_CENTER) {
-            throw new IllegalArgumentException("position cannot be within 43 km of the center of the Earth");
+        if (!Double.isFinite(norm) || norm < ECEFtoNEDPositionConverter.MIN_DISTANCE_TO_EARTH_CENTER) {
+            throw new IllegalArgumentException(
+                    "distance of the position to the center of the Earth must be finite and at least 43 km");
         }
     }
 

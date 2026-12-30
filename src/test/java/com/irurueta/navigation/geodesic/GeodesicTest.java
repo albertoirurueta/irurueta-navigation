@@ -19,6 +19,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.Collections;
 import java.util.EnumSet;
+import java.util.Random;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -545,6 +546,38 @@ class GeodesicTest {
         // Check fix for short line bug found 2010-05-21
         final var inv = Geodesic.WGS84.inverse(36.493349428792, 0, 36.49334942879201, .0000008);
         assertEquals(0.072, inv.getS12(), 0.5e-3);
+    }
+
+    @Test
+    void inverse_whenPointsAreAlmostCoincident_returnsFiniteDistanceAndAzimuths() {
+        // The WGS84 instance used to return NaN, because it was created before the tolerance of really short lines
+        // was initialized, so that tolerance was zero
+        final var inv = Geodesic.WGS84.inverse(50.34050138671656, 157.91582071047685, 50.34050138671657,
+                157.91582071047677);
+        // the points are about 6 nanometers apart
+        assertEquals(6.08e-9, inv.getS12(), ABSOLUTE_ERROR);
+        assertTrue(Double.isFinite(inv.getAzi1()));
+        assertTrue(Double.isFinite(inv.getAzi2()));
+        assertTrue(Double.isFinite(inv.getA12()));
+    }
+
+    @Test
+    void inverse_whenWgs84InstanceIsUsed_returnsSameDataAsNewInstance() {
+        final var geodesic = new Geodesic(Geodesic.WGS84.getMajorRadius(), Geodesic.WGS84.getFlattening());
+        final var random = new Random(1L);
+        for (var i = 0; i < 1000; i++) {
+            final var lat = (random.nextDouble() - 0.5) * 170.0;
+            final var lon = (random.nextDouble() - 0.5) * 360.0;
+            final var offset = Math.pow(10.0, -15 + random.nextInt(14));
+            final var lat2 = lat + offset * random.nextGaussian();
+            final var lon2 = lon + offset * random.nextGaussian();
+
+            final var expected = geodesic.inverse(lat, lon, lat2, lon2);
+            final var result = Geodesic.WGS84.inverse(lat, lon, lat2, lon2);
+            assertEquals(expected.getS12(), result.getS12(), 0.0);
+            assertEquals(expected.getAzi1(), result.getAzi1(), 0.0);
+            assertEquals(expected.getAzi2(), result.getAzi2(), 0.0);
+        }
     }
 
     @Test

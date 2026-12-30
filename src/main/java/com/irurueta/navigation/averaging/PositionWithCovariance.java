@@ -77,6 +77,11 @@ import java.util.stream.IntStream;
  * fraction of the positions of a singular distribution that are inside a region is larger than its confidence.
  *
  * <p>
+ * Positions, both the one given to this class and the tested ones, must have finite coordinates and a finite distance
+ * to the center of the Earth of at least 43 km. Coordinates above about 1e154 m are rejected, because that distance
+ * overflows.
+ *
+ * <p>
  * Instances are immutable: everything is copied when it is given and when it is returned.
  */
 public final class PositionWithCovariance {
@@ -1104,14 +1109,18 @@ public final class PositionWithCovariance {
     }
 
     /**
-     * Checks that a position is not too close to the center of the Earth.
+     * Checks that a position is not too close to the center of the Earth, and that its distance to the center is
+     * finite. Coordinates above about 1e154 m are finite, but their distance overflows.
      *
      * @param position position having finite coordinates.
-     * @throws IllegalArgumentException if the position is within 43 km of the center of the Earth.
+     * @throws IllegalArgumentException if the position is within 43 km of the center of the Earth, or its distance to
+     *                                  it is not finite.
      */
     private static void checkDistanceToEarthCenter(final ECEFPosition position) {
-        if (position.getNorm() < ECEFtoNEDPositionConverter.MIN_DISTANCE_TO_EARTH_CENTER) {
-            throw new IllegalArgumentException("position cannot be within 43 km of the center of the Earth");
+        final var norm = position.getNorm();
+        if (!Double.isFinite(norm) || norm < ECEFtoNEDPositionConverter.MIN_DISTANCE_TO_EARTH_CENTER) {
+            throw new IllegalArgumentException(
+                    "distance of the position to the center of the Earth must be finite and at least 43 km");
         }
     }
 

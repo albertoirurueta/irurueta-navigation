@@ -196,13 +196,14 @@ class ECEFtoNEDPositionCovarianceConverterTest {
     }
 
     /**
-     * Checks that positions close to the center of the Earth, or not finite, are rejected without writing results.
+     * Checks that positions close to the center of the Earth, not finite, or whose distance to the center overflows,
+     * are rejected without writing results.
      *
      * @param x x coordinate expressed in meters.
      * @throws WrongSizeException never.
      */
     @ParameterizedTest
-    @CsvSource({"0.0", "1000.0", "NaN"})
+    @CsvSource({"0.0", "1000.0", "NaN", "Infinity", "1e160", "1e200"})
     void convertECEFtoNED_whenPositionIsInvalid_throwsIllegalArgumentException(final double x)
             throws WrongSizeException {
         final var position = new ECEFPosition(x, 0.0, 0.0);

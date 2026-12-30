@@ -235,6 +235,10 @@ calculations do not change for valid inputs.
 
 ### Fixed
 
+- `Geodesic.WGS84.inverse(...)` no longer returns NaN distance and azimuths for some points up to about 1e-13 radians
+  apart. The shared instance was created before its tolerance for really short lines was initialized. Instances
+  created with `new Geodesic(...)` were not affected. `PositionAverager` could return a NaN covariance and maximum
+  distance because of it.
 - `clone()` of `CoordinateTransformation`, `ECIFrame`, `ECEFFrame`, `NEDFrame` and `GNSSKalmanState` now deep-copies
   nested data, which was previously shared with the original instance.
 - `equals(Object)` no longer throws `NullPointerException` when called on a deserialized `ECIFrame` or `ECEFFrame`.
