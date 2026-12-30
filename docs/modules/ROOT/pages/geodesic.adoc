@@ -14,6 +14,114 @@ based on xref:reference.adoc#bib-groves2013[Groves, 2013] — its algorithms fol
 xref:reference.adoc#bib-karney2013[Karney, 2013] and xref:reference.adoc#bib-karney2011[Karney, 2011]. See
 xref:reference.adoc#bibliography[the bibliography] for full citations.
 
+== Getting a distance
+
+`Geodesic.WGS84.distance(...)` returns the length of the shortest path between two points. With `double` values,
+coordinates are in *radians* and the result is in meters:
+
+[source,java]
+----
+var meters = Geodesic.WGS84.distance(
+        Math.toRadians(41.3851), Math.toRadians(2.1734),  // Barcelona: latitude, longitude
+        Math.toRadians(48.8566), Math.toRadians(2.3522)); // Paris: latitude, longitude
+----
+
+With `Angle` values from `irurueta-units`, in whatever unit they hold, the result is a `Distance` in meters:
+
+[source,java]
+----
+var distance = Geodesic.WGS84.distance(
+        new Angle(41.3851, AngleUnit.DEGREES), new Angle(2.1734, AngleUnit.DEGREES),
+        new Angle(48.8566, AngleUnit.DEGREES), new Angle(2.3522, AngleUnit.DEGREES));
+----
+
+With the `NEDPosition` values of xref:frames.adoc[], no conversion is needed. Their height is ignored, because
+geodesics are computed on the surface of the ellipsoid:
+
+[source,java]
+----
+var barcelona = new NEDPosition(Math.toRadians(41.3851), Math.toRadians(2.1734), 0.0);
+var paris = new NEDPosition(Math.toRadians(48.8566), Math.toRadians(2.3522), 0.0);
+
+var distance = Geodesic.WGS84.distance(barcelona, paris);
+
+// in loops, reuse an instance to store the result
+var result = new Distance(0.0, DistanceUnit.METER);
+Geodesic.WGS84.distance(barcelona, paris, result);
+----
+
+== Azimuths and destination
+
+`initialAzimuth` and `finalAzimuth` give the azimuth (heading, clockwise from north) of the geodesic at the first and
+at the second point. They accept the same kinds of values as `distance`: `double` values give radians, while `Angle`
+and `NEDPosition` values give an `Angle` in radians.
+
+[source,java]
+----
+var departure = Geodesic.WGS84.initialAzimuth(barcelona, paris);
+var arrival = Geodesic.WGS84.finalAzimuth(barcelona, paris);
+----
+
+`destination` gives the point reached by travelling a distance from a start point with a given initial azimuth, and
+`inverse(NEDPosition, NEDPosition)` gives distance and both azimuths from a single solution. Both return a
+`GeodesicData` (see <<results>>):
+
+[source,java]
+----
+// from Barcelona, heading NE, for 500 km
+var destination = Geodesic.WGS84.destination(
+        barcelona, new Angle(45.0, AngleUnit.DEGREES), new Distance(500.0, DistanceUnit.KILOMETER));
+var end = destination.getEndPosition(new NEDPosition());
+
+var inverse = Geodesic.WGS84.inverse(barcelona, paris);
+var bearing = inverse.getInitialAzimuth(); // radians
+----
+
+== Paths and polygons
+
+`pathLength`, `perimeter` and `area` take all the points at once, either as arrays of latitudes and longitudes in
+radians or as a list of `NEDPosition`:
+
+[source,java]
+----
+var points = List.of(
+        new NEDPosition(Math.toRadians(41.3851), Math.toRadians(2.1734), 0.0),
+        new NEDPosition(Math.toRadians(41.3947), Math.toRadians(2.1900), 0.0),
+        new NEDPosition(Math.toRadians(41.4036), Math.toRadians(2.1744), 0.0));
+
+var length = Geodesic.WGS84.pathLength(points);  // meters, open path
+var perimeter = Geodesic.WGS84.perimeter(points); // meters, closed polygon
+var area = Geodesic.WGS84.area(points);           // square meters, positive if counter-clockwise
+----
+
+Use <<polygon-area>> to add points incrementally or to change how areas are reported.
+
+== Units and invalid inputs
+
+The methods of `Geodesic` named after a quantity use radians. The methods that follow GeographicLib use degrees.
+Distances are in meters and areas in square meters in both groups.
+
+[cols="1,3",options="header"]
+|===
+|Unit of `double` angles |Where
+
+|*Radians*
+|`Geodesic.distance`, `initialAzimuth`, `finalAzimuth`, `destination`, `pathLength`, `perimeter` and `area`; the
+descriptive getters of `GeodesicData`; `NEDPosition`, also in `Geodesic.inverse(NEDPosition, NEDPosition)`.
+
+|*Degrees*
+|`Geodesic.direct`, `arcDirect`, `inverse(lat1, lon1, lat2, lon2)`, `line`, `directLine`, `arcDirectLine` and
+`inverseLine`; the symbolic getters of `GeodesicData`; `GeodesicLine`, `PolygonArea`, `Gnomonic` and `LocationUtils`.
+|===
+
+The methods of the first row that compute a result from points throw `IllegalArgumentException` for a latitude outside
+stem:[[-\pi/2, \pi/2\]] or a non-finite input. The GeographicLib methods do not reject them: an invalid starting
+latitude produces `NaN`, but an invalid end latitude given to `inverse` can return finite, wrong values, so validate
+coordinates before calling them.
+
+`LocationUtils` offers WGS84 shortcuts with coordinates in degrees. Its `distanceBetweenMeters` and `distanceBetween`
+methods also throw `IllegalArgumentException` for invalid inputs.
+
 == What a geodesic is
 
 A geodesic is the shortest path between two points on a curved surface — the ellipsoid analogue of a straight
@@ -33,39 +141,15 @@ azimuths stem:[azi_1], stem:[azi_2] at each end.
 |===
 
 Both problems are solved to better than 15 nm of accuracy (see Sec. 9 of
-xref:reference.adoc#bib-karney2011[Karney, 2011]) using series expansions in the ellipsoid flattening stem:[f], and
-both are exposed as `Geodesic.direct(...)`/`Geodesic.arcDirect(...)` and `Geodesic.inverse(...)`, returning a
-`GeodesicData` with:
-
-[cols="1,3",options="header"]
-|===
-|Field |Meaning
-
-|`s12`
-|Distance between the two points (m).
-
-|`azi1` / `azi2`
-|Azimuth (bearing, clockwise from north) at the first/second point.
-
-|`a12`
-|Arc length between the points, in degrees, on the auxiliary sphere.
-
-|`m12`
-|Reduced length: how far a geodesic starting parallel to this one, a unit distance away, diverges after
-traveling stem:[s_{12}].
-
-|`M12` / `M21`
-|Geodesic scale: how the separation between nearby geodesics grows/shrinks along the path, seen from each end.
-
-|`S12`
-|Area between the geodesic and the equator, used by `PolygonArea` to compute the area of a geodesic polygon.
-|===
+xref:reference.adoc#bib-karney2011[Karney, 2011]) using series expansions in the ellipsoid flattening stem:[f]. The
+GeographicLib form of both, in degrees, is `Geodesic.direct(...)`/`Geodesic.arcDirect(...)` and
+`Geodesic.inverse(...)`:
 
 [source,java]
 ----
 var geod = Geodesic.WGS84;
 
-// Direct problem: from Barcelona, heading NE, for 500 km
+// Direct problem: from Barcelona, heading NE, for 500 km (degrees and meters)
 var direct = geod.direct(41.3851, 2.1734, 45.0, 500_000.0);
 var lat2 = direct.getLat2();
 var lon2 = direct.getLon2();
@@ -74,10 +158,78 @@ var azi2 = direct.getAzi2();
 // Inverse problem: distance and bearing between Barcelona and Paris
 var inverse = geod.inverse(41.3851, 2.1734, 48.8566, 2.3522);
 var distanceMeters = inverse.getS12();
-var initialBearing = inverse.getAzi1();
+var initialBearing = inverse.getAzi1(); // degrees
 ----
 
-_API reference:_ `Geodesic` (link:{javadoc-base}/Geodesic.html[javadoc], link:{github-base}/Geodesic.java[source])
+[#results]
+=== Results
+
+Every solution is a read-only `GeodesicData`. Each quantity has a getter named after its GeographicLib symbol, with
+angles in degrees, and a descriptive getter, with angles in radians:
+
+[cols="1,3,2,3",options="header"]
+|===
+|Symbol |Meaning |Symbolic getters |Descriptive getters
+
+|`lat1` / `lon1`
+|First point.
+|`getLat1()`, `getLon1()`
+|`getStartLatitude()`, `getStartLongitude()`, `getStartPosition(result)`
+
+|`lat2` / `lon2`
+|Second point.
+|`getLat2()`, `getLon2()`
+|`getEndLatitude()`, `getEndLongitude()`, `getEndPosition(result)`
+
+|`s12`
+|Distance between the two points (m).
+|`getS12()`
+|`getDistanceMeters()`, `getDistance()`, `getDistance(result)`
+
+|`azi1` / `azi2`
+|Azimuth (bearing, clockwise from north) at the first/second point.
+|`getAzi1()`, `getAzi2()`
+|`getInitialAzimuth()`, `getFinalAzimuth()`, `getInitialAzimuthAngle()`, `getFinalAzimuthAngle()`
+
+|`a12`
+|Arc length between the points on the auxiliary sphere.
+|`getA12()`
+|`getArcLength()`, `getArcLengthAngle()`
+
+|`m12`
+|Reduced length (m): if the azimuth at the first point changes by a small angle stem:[d\alpha] (radians), the second
+point moves stem:[m_{12} d\alpha].
+|`getM12()`
+|`getReducedLength()`
+
+|`M12` / `M21`
+|Geodesic scale: how the separation between nearby geodesics grows/shrinks along the path, seen from each end.
+|`getScaleM12()`, `getScaleM21()`
+|`getForwardScale()`, `getBackwardScale()`
+
+|`S12`
+|Area between the geodesic and the equator (m^2^), used by `PolygonArea` to compute the area of a geodesic polygon.
+|`getAreaS12()`
+|`getArea()`
+|===
+
+=== Choosing the outputs
+
+By default the standard results are computed: latitudes, longitudes, azimuths and distance. The overloads of the
+GeographicLib methods taking a `Set<GeodesicOutput>` compute only the requested quantities, including the reduced
+length (`REDUCED_LENGTH`), the geodesic scales (`GEODESIC_SCALE`) and the area (`AREA`), which are not standard.
+`LONG_UNROLL` unrolls `lon2` instead of reducing it to stem:[[-180^\circ, 180^\circ\]]. Quantities that are not
+computed are `NaN`.
+
+[source,java]
+----
+var data = geod.inverse(41.3851, 2.1734, 48.8566, 2.3522,
+        EnumSet.of(GeodesicOutput.DISTANCE, GeodesicOutput.REDUCED_LENGTH));
+----
+
+_API reference:_ `Geodesic` (link:{javadoc-base}/Geodesic.html[javadoc], link:{github-base}/Geodesic.java[source]) +
+`GeodesicData` (link:{javadoc-base}/GeodesicData.html[javadoc], link:{github-base}/GeodesicData.java[source]) +
+`GeodesicOutput` (link:{javadoc-base}/GeodesicOutput.html[javadoc], link:{github-base}/GeodesicOutput.java[source])
 
 == Stepping along a geodesic: `GeodesicLine`
 
@@ -95,9 +247,22 @@ for (var s = 0.0; s <= 500_000.0; s += 50_000.0) {
 }
 ----
 
+A line can be restricted to some capabilities with a `Set<GeodesicOutput>`. It always includes `LATITUDE`, `AZIMUTH`
+and `LONG_UNROLL`, and always accepts a distance. Asking `position` or `arcPosition` for an output outside its
+capabilities throws `IllegalArgumentException`:
+
+[source,java]
+----
+var restricted = geod.line(41.3851, 2.1734, 45.0, EnumSet.of(GeodesicOutput.LONGITUDE));
+var point = restricted.position(50_000.0, EnumSet.of(GeodesicOutput.LONGITUDE));
+----
+
+`setDistance` or `setArc` set the end of the line, which `getDistance` and `getArc` return.
+
 _API reference:_ `Geodesic` (link:{javadoc-base}/Geodesic.html[javadoc], link:{github-base}/Geodesic.java[source]) +
 `GeodesicLine` (link:{javadoc-base}/GeodesicLine.html[javadoc], link:{github-base}/GeodesicLine.java[source])
 
+[#polygon-area]
 == Polygon perimeter and area: `PolygonArea`
 
 `PolygonArea` accumulates a sequence of vertices (`addPoint`) or edges (`addEdge`, given azimuth + distance) and
@@ -107,17 +272,47 @@ xref:reference.adoc#bib-karney2013[Karney, 2013]. Internally it sums each edge's
 xref:reference.adoc#bib-shewchuk1997[Shewchuk, 1997], which keeps the area accurate even for polygons with many
 closely-spaced vertices.
 
+Instances are created with a builder. Vertices are given in degrees:
+
 [source,java]
 ----
-var polygon = new PolygonArea(Geodesic.WGS84, false);
+var polygon = PolygonArea.builder()
+        .geodesic(Geodesic.WGS84)
+        .polyline(false)
+        .build();
 polygon.addPoint(41.3851, 2.1734);
-polygon.addPoint(41.4036, 2.1744);
 polygon.addPoint(41.3947, 2.1900);
+polygon.addPoint(41.4036, 2.1744);
 
 PolygonResult result = polygon.compute();
 var perimeterMeters = result.getPerimeter();
 var areaSquareMeters = result.getArea();
 ----
+
+[cols="1,3,1",options="header"]
+|===
+|Option |Meaning |Default
+
+|`geodesic`
+|Ellipsoid used in the calculations.
+|`Geodesic.WGS84`
+
+|`polyline`
+|Do not close the path and do not compute its area.
+|`false`
+
+|`clockwisePositive`
+|Whether clockwise, instead of counter-clockwise, traversal gives a positive area.
+|`false`
+
+|`signedArea`
+|Whether a polygon traversed in the other direction has a negative area, instead of the area of the rest of the
+ellipsoid.
+|`true`
+|===
+
+Each option also has a setter. `geodesic` and `polyline` cannot change once points have been added (call `clear()`
+first).
 
 _API reference:_ `PolygonArea` (link:{javadoc-base}/PolygonArea.html[javadoc], link:{github-base}/PolygonArea.java[source]) +
 `PolygonResult` (link:{javadoc-base}/PolygonResult.html[javadoc], link:{github-base}/PolygonResult.java[source]) +

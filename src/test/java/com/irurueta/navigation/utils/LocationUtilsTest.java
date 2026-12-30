@@ -116,7 +116,6 @@ class LocationUtilsTest {
         final var lat2 = 41.382524;
         final var lon2 = 2.176861;
 
-        assertNotNull(Geodesic.WGS84);
         final var data = Geodesic.WGS84.inverse(lat1, lon1, lat2, lon2);
 
         final var bd1 = new LocationUtils.BearingDistance();
@@ -154,7 +153,6 @@ class LocationUtilsTest {
         final var lat2 = 41.382524;
         final var lon2 = 2.176861;
 
-        assertNotNull(Geodesic.WGS84);
         final var data = Geodesic.WGS84.inverse(lat1, lon1, lat2, lon2);
 
         final var result1 = new double[1];
@@ -192,7 +190,6 @@ class LocationUtilsTest {
         final var lat2 = 41.382524;
         final var lon2 = 2.176861;
 
-        assertNotNull(Geodesic.WGS84);
         final var data = Geodesic.WGS84.inverse(lat1, lon1, lat2, lon2);
 
         assertEquals(data.getS12(), LocationUtils.distanceBetweenMeters(lat1, lon1, lat2, lon2), 0.0);
@@ -205,6 +202,55 @@ class LocationUtilsTest {
         assertSame(d2, LocationUtils.distanceBetween(lat1, lon1, lat2, lon2, d2));
         assertEquals(data.getS12(), d2.getValue());
         assertEquals(DistanceUnit.METER, d2.getUnit());
+    }
+
+    @Test
+    void distanceBetween_whenLatitudeIsInvalidOrInputIsNotFinite_throwsIllegalArgumentException() {
+        final var invalidInputs = new double[][]{
+                {90.1, 0.0, 0.0, 0.0},
+                {-90.1, 0.0, 0.0, 0.0},
+                {0.0, 0.0, 90.1, 0.0},
+                {0.0, 0.0, -90.1, 0.0},
+                {Double.NaN, 0.0, 0.0, 0.0},
+                {0.0, Double.POSITIVE_INFINITY, 0.0, 0.0},
+                {0.0, 0.0, Double.NEGATIVE_INFINITY, 0.0},
+                {0.0, 0.0, 0.0, Double.NaN}
+        };
+
+        for (final var input : invalidInputs) {
+            final var lat1 = input[0];
+            final var lon1 = input[1];
+            final var lat2 = input[2];
+            final var lon2 = input[3];
+            final var result = new Distance(1.0, DistanceUnit.MILLIMETER);
+
+            assertThrows(IllegalArgumentException.class,
+                    () -> LocationUtils.distanceBetweenMeters(lat1, lon1, lat2, lon2));
+            assertThrows(IllegalArgumentException.class,
+                    () -> LocationUtils.distanceBetween(lat1, lon1, lat2, lon2));
+            assertThrows(IllegalArgumentException.class,
+                    () -> LocationUtils.distanceBetween(lat1, lon1, lat2, lon2, result));
+
+            // result is not modified
+            assertEquals(1.0, result.getValue().doubleValue(), 0.0);
+            assertEquals(DistanceUnit.MILLIMETER, result.getUnit());
+        }
+    }
+
+    @Test
+    void distanceAndBearing_whenStartLatitudeIsInvalid_returnsNaNDistanceAndBearings() {
+        final var results = LocationUtils.distanceAndBearing(90.1, 0.0, 0.0, 0.0);
+
+        assertTrue(Double.isNaN(results.getDistanceMeters()));
+        assertTrue(Double.isNaN(results.getInitialBearing()));
+        assertTrue(Double.isNaN(results.getFinalBearing()));
+
+        final var array = new double[3];
+        LocationUtils.distanceAndBearing(-90.1, 0.0, 0.0, 0.0, array);
+
+        assertTrue(Double.isNaN(array[0]));
+        assertTrue(Double.isNaN(array[1]));
+        assertTrue(Double.isNaN(array[2]));
     }
 
     @Test

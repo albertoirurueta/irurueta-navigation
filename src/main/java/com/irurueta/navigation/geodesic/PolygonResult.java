@@ -17,6 +17,8 @@ package com.irurueta.navigation.geodesic;
 
 /**
  * A container for the results from PolygonArea.
+ * <p>
+ * Results are read-only for callers: values are only set within this package.
  */
 public class PolygonResult {
 
@@ -58,30 +60,12 @@ public class PolygonResult {
     }
 
     /**
-     * Sets the number of vertices in the polygon.
-     *
-     * @param num number of vertices in the polygon.
-     */
-    public void setNum(final int num) {
-        this.num = num;
-    }
-
-    /**
      * Gets the perimeter of the polygon or the length of the polyline (meters).
      *
      * @return the perimeter of the polygon or the length of the polyline.
      */
     public double getPerimeter() {
         return perimeter;
-    }
-
-    /**
-     * Sets the perimeter of the polygon or the length of the polyline (meters).
-     *
-     * @param perimeter the perimeter of the polygon or the length of the polyline.
-     */
-    public void setPerimeter(final double perimeter) {
-        this.perimeter = perimeter;
     }
 
     /**
@@ -94,11 +78,29 @@ public class PolygonResult {
     }
 
     /**
+     * Sets the number of vertices in the polygon.
+     *
+     * @param num number of vertices in the polygon.
+     */
+    void setNum(final int num) {
+        this.num = num;
+    }
+
+    /**
+     * Sets the perimeter of the polygon or the length of the polyline (meters).
+     *
+     * @param perimeter the perimeter of the polygon or the length of the polyline.
+     */
+    void setPerimeter(final double perimeter) {
+        this.perimeter = perimeter;
+    }
+
+    /**
      * Sets the area of the polygon (meters<sup>2</sup>).
      *
      * @param area area of the polygon.
      */
-    public void setArea(final double area) {
+    void setArea(final double area) {
         this.area = area;
     }
 }

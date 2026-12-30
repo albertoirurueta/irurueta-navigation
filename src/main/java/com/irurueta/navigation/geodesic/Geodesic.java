@@ -16,9 +16,35 @@
 package com.irurueta.navigation.geodesic;
 
 import com.irurueta.navigation.Constants;
+import com.irurueta.navigation.frames.NEDPosition;
+import com.irurueta.units.Angle;
+import com.irurueta.units.AngleConverter;
+import com.irurueta.units.AngleUnit;
+import com.irurueta.units.Distance;
+import com.irurueta.units.DistanceConverter;
+import com.irurueta.units.DistanceUnit;
+
+import java.util.List;
+import java.util.Set;
 
 /**
  * Geodesic calculations.
+ * <p>
+ * The most common quantities are obtained with named methods: {@link #distance}, {@link #initialAzimuth},
+ * {@link #finalAzimuth} and {@link #destination}. Their {@code double} parameters and results are expressed in
+ * <b>radians</b> and meters, and they also accept {@link Angle}, {@link Distance} and {@link NEDPosition} values.
+ * Unlike the rest of the methods, they reject latitudes out of range and non-finite inputs with an
+ * {@link IllegalArgumentException}. The height of a {@link NEDPosition} is ignored, because geodesics are computed
+ * on the surface of the ellipsoid.
+ * <p>
+ * The length of a path and the perimeter and area of a polygon are obtained from all their points at once with
+ * {@link #pathLength}, {@link #perimeter} and {@link #area}, whose coordinates are also expressed in radians. Use
+ * {@link PolygonArea} to add points incrementally.
+ * <p>
+ * The methods following GeographicLib, such as {@link #direct}, {@link #arcDirect},
+ * {@link #inverse(double, double, double, double)} or {@link #line}, express angles in <b>degrees</b> and distances
+ * in meters. The exception is {@link #inverse(NEDPosition, NEDPosition)}, whose positions are expressed in radians.
+ * <p>
  * The shortest path between two points on an ellipsoid at (<i>lat1</i>, <i>lon1</i>) and
  * (<i>lat2</i>, <i>lon2</i>) is called the geodesic. Its length is <i>s12</i> and the geodesic
  * from point 1 to point 2 has azimuths <i>azi1</i> and <i>azi2</i> at the two end points. (The
@@ -26,7 +52,7 @@ import com.irurueta.navigation.Constants;
  * the heading that takes you beyond point 2 not back to point 1.).
  * Given <i>lat1</i>, <i>lon1</i>, <i>azi1</i>, and <i>s12</i>, we can determine <i>lat2</i>,
  * <i>lon2</i>, and <i>azi2</i>. This is the <i>direct</i> geodesic problem and its solution is given
- * by th function {@link #direct}. (If <i>s12</i> is sufficiently large that the geodesic wraps
+ * by the function {@link #direct}. (If <i>s12</i> is sufficiently large that the geodesic wraps
  * more than halfway around the earth, there will be another geodesic between the points with
  * a smaller <i>s12</i>.)
  * Given <i>lat1</i>, <i>lon1</i>, <i>lat2</i>, and <i>lon2</i>, we can determine <i>azi1</i>,
@@ -93,15 +119,15 @@ import com.irurueta.navigation.Constants;
  * The results of the geodesic calculations are bundled up into a {@link GeodesicData} object which includes the
  * input parameters and all the computed results, i.e. <i>lat1</i>, <i>lon1</i>, <i>azi1</i>, <i>lat2</i>,
  * <i>lon2</i>, <i>azi2</i>, <i>s12</i>, <i>a12</i>, <i>m12</i>, <i>M12</i>, <i>M21</i>, <i>S12</i>.
- * The functions {@link #direct(double, double, double, double, int)},
- * {@link #arcDirect(double, double, double, double, int)} and {@link #inverse(double, double, double, double, int)}
- * include an optional final argument <i>outmask</i> which allows you to specify which results should be computed and
- * returned. If you omit <i>outmask</i>, then the "standard" geodesic results are computed (latitudes,  longitudes,
- * azimuths, and distance). <i>outmask</i> is bitor'ed combination of {@link GeodesicMask} values. For example, if
+ * The functions {@link #direct(double, double, double, double, Set)},
+ * {@link #arcDirect(double, double, double, double, Set)} and {@link #inverse(double, double, double, double, Set)}
+ * include a final argument <i>outputs</i> which allows you to specify which results should be computed and
+ * returned. If you omit <i>outputs</i>, then the "standard" geodesic results are computed (latitudes,  longitudes,
+ * azimuths, and distance). <i>outputs</i> is a set of {@link GeodesicOutput} values. For example, if
  * you wish just to compute the distance between two points you would call, e.g.,
  * <pre>
  *     {@code
- *     GeodesicData g = Geodesic.WGS84.inverse(lat1, lon1, lat2, lon2, GeodesicMask.DISTANCE);
+ *     GeodesicData g = Geodesic.WGS84.inverse(lat1, lon1, lat2, lon2, EnumSet.of(GeodesicOutput.DISTANCE));
  *     }
  * </pre>
  * Additional functionality is provided by the {@link GeodesicLine} class, which allows a sequence of points along a
@@ -176,7 +202,7 @@ import com.irurueta.navigation.Constants;
  *                     s12 = in.nextDouble();
  *
  *                     GeodesicData g = Geodesic.WGS84.direct(lat1, lon1, azi1, s12);
- *                     System.out.println(g.lat2 + " " + g.lon2 + " " + g.azi2);
+ *                     System.out.println(g.getLat2() + " " + g.getLon2() + " " + g.getAzi2());
  *                 }
  *             } catch (Exception e) { }
  *         }
@@ -188,10 +214,11 @@ import com.irurueta.navigation.Constants;
 public class Geodesic {
 
     /**
-     * A global instantiation of Geodesic with the parameters for the WGS84 ellipsoid.
+     * A global instantiation of Geodesic with the parameters for the WGS84 ellipsoid: equatorial radius expressed in
+     * meters and dimensionless flattening.
      */
-    public static final Geodesic WGS84 = safeInstance(Constants.EARTH_EQUATORIAL_RADIUS_WGS84,
-            Constants.EARTH_FLATTENING_WGS84);
+    public static final Geodesic WGS84 =
+            new Geodesic(Constants.EARTH_EQUATORIAL_RADIUS_WGS84, Constants.EARTH_FLATTENING_WGS84);
 
     /**
      * The order of the expansions used.
@@ -295,6 +322,41 @@ public class Geodesic {
     private static final double XTHRESH = 1000 * TOL2;
 
     /**
+     * Maximum absolute value of a latitude (radians).
+     */
+    private static final double MAX_LATITUDE_RADIANS = Math.PI / 2.0;
+
+    /**
+     * Maximum absolute value of a latitude (degrees).
+     */
+    private static final double MAX_LATITUDE_DEGREES = 90.0;
+
+    /**
+     * Name of a latitude in exception messages.
+     */
+    private static final String LATITUDE_NAME = "Latitude";
+
+    /**
+     * Name of a longitude in exception messages.
+     */
+    private static final String LONGITUDE_NAME = "Longitude";
+
+    /**
+     * Name of an azimuth in exception messages.
+     */
+    private static final String AZIMUTH_NAME = "Azimuth";
+
+    /**
+     * Name of a distance in exception messages.
+     */
+    private static final String DISTANCE_NAME = "Distance";
+
+    /**
+     * Exception message for a latitude out of range.
+     */
+    private static final String LATITUDE_OUT_OF_RANGE_MESSAGE = "Latitude is out of range";
+
+    /**
      * Equatorial radius of the ellipsoid (meters).
      */
     protected final double a;
@@ -355,14 +417,15 @@ public class Geodesic {
     private final double[] c4x;
 
     /**
-     * Constructor for an ellipsoid with.
+     * Constructor for an ellipsoid with the given equatorial radius and flattening.
      *
      * @param a equatorial radius (meters).
-     * @param f flattening of ellipsoid. Setting <i>f</i> = 0 gives a sphere. Negative <i>f</i> gives a prolate
-     *          ellipsoid.
-     * @throws GeodesicException if <i>a</i> or (1 &minus; <i>f</i>) <i>a</i> is not positive.
+     * @param f flattening of ellipsoid (dimensionless). Setting <i>f</i> = 0 gives a sphere. Negative <i>f</i> gives a
+     *          prolate ellipsoid.
+     * @throws IllegalArgumentException if the equatorial radius <i>a</i> or the polar semi-axis
+     *                                  (1 &minus; <i>f</i>) <i>a</i>, both in meters, is not finite and positive.
      */
-    public Geodesic(final double a, final double f) throws GeodesicException {
+    public Geodesic(final double a, final double f) {
         this.a = a;
         this.f = f;
         f1 = 1 - this.f;
@@ -387,10 +450,10 @@ public class Geodesic {
         etol2 = 0.1 * TOL2 / Math.sqrt(Math.max(0.001, Math.abs(this.f)) * Math.min(1.0, 1 - this.f / 2) / 2);
 
         if (!(GeoMath.isFinite(this.a) && this.a > 0)) {
-            throw new GeodesicException("Equatorial radius is not positive");
+            throw new IllegalArgumentException("Equatorial radius is not positive");
         }
         if (!(GeoMath.isFinite(b) && b > 0)) {
-            throw new GeodesicException("Polar semi-axis is not positive");
+            throw new IllegalArgumentException("Polar semi-axis is not positive");
         }
         a3x = new double[NA3X];
         c3x = new double[NC3X];
@@ -399,6 +462,382 @@ public class Geodesic {
         a3coeff();
         c3coeff();
         c4coeff();
+    }
+
+    /**
+     * Computes the length of the shortest geodesic between two points.
+     *
+     * @param lat1 latitude of point 1 (radians), in the range [&minus;&pi;/2, &pi;/2].
+     * @param lon1 longitude of point 1 (radians).
+     * @param lat2 latitude of point 2 (radians), in the range [&minus;&pi;/2, &pi;/2].
+     * @param lon2 longitude of point 2 (radians).
+     * @return distance between both points (meters).
+     * @throws IllegalArgumentException if a latitude is outside [&minus;&pi;/2, &pi;/2] radians or an input is not
+     *                                  finite.
+     */
+    public double distance(final double lat1, final double lon1, final double lat2, final double lon2) {
+        return inverseRadians(lat1, lon1, lat2, lon2, GeodesicMask.DISTANCE).getS12();
+    }
+
+    /**
+     * Computes the length of the shortest geodesic between two points.
+     *
+     * @param lat1 latitude of point 1, in the range [&minus;90&deg;, 90&deg;].
+     * @param lon1 longitude of point 1.
+     * @param lat2 latitude of point 2, in the range [&minus;90&deg;, 90&deg;].
+     * @param lon2 longitude of point 2.
+     * @return a new distance between both points, expressed in meters.
+     * @throws IllegalArgumentException if a latitude is outside [&minus;90&deg;, 90&deg;] or an input is not finite.
+     */
+    public Distance distance(final Angle lat1, final Angle lon1, final Angle lat2, final Angle lon2) {
+        return distance(lat1, lon1, lat2, lon2, new Distance(0.0, DistanceUnit.METER));
+    }
+
+    /**
+     * Computes the length of the shortest geodesic between two points.
+     *
+     * @param lat1   latitude of point 1, in the range [&minus;90&deg;, 90&deg;].
+     * @param lon1   longitude of point 1.
+     * @param lat2   latitude of point 2, in the range [&minus;90&deg;, 90&deg;].
+     * @param lon2   longitude of point 2.
+     * @param result instance where the distance is stored, expressed in meters.
+     * @return the provided result instance.
+     * @throws IllegalArgumentException if a latitude is outside [&minus;90&deg;, 90&deg;] or an input is not finite.
+     */
+    public Distance distance(
+            final Angle lat1, final Angle lon1, final Angle lat2, final Angle lon2, final Distance result) {
+        return toMeters(inverseAngles(lat1, lon1, lat2, lon2, GeodesicMask.DISTANCE).getS12(), result);
+    }
+
+    /**
+     * Computes the length of the shortest geodesic between two positions on the surface of the ellipsoid.
+     * Heights are ignored.
+     *
+     * @param start position of point 1. Its height is ignored.
+     * @param end   position of point 2. Its height is ignored.
+     * @return a new distance between both positions, expressed in meters.
+     * @throws IllegalArgumentException if a latitude is outside [&minus;&pi;/2, &pi;/2] radians, or a latitude or
+     *                                  longitude is not finite.
+     */
+    public Distance distance(final NEDPosition start, final NEDPosition end) {
+        return distance(start, end, new Distance(0.0, DistanceUnit.METER));
+    }
+
+    /**
+     * Computes the length of the shortest geodesic between two positions on the surface of the ellipsoid.
+     * Heights are ignored.
+     *
+     * @param start  position of point 1. Its height is ignored.
+     * @param end    position of point 2. Its height is ignored.
+     * @param result instance where the distance is stored, expressed in meters.
+     * @return the provided result instance.
+     * @throws IllegalArgumentException if a latitude is outside [&minus;&pi;/2, &pi;/2] radians, or a latitude or
+     *                                  longitude is not finite.
+     */
+    public Distance distance(final NEDPosition start, final NEDPosition end, final Distance result) {
+        return toMeters(inversePositions(start, end, GeodesicMask.DISTANCE).getS12(), result);
+    }
+
+    /**
+     * Computes the initial azimuth of the shortest geodesic between two points, this is, its azimuth at point 1,
+     * measured clockwise from north.
+     *
+     * @param lat1 latitude of point 1 (radians), in the range [&minus;&pi;/2, &pi;/2].
+     * @param lon1 longitude of point 1 (radians).
+     * @param lat2 latitude of point 2 (radians), in the range [&minus;&pi;/2, &pi;/2].
+     * @param lon2 longitude of point 2 (radians).
+     * @return initial azimuth (radians), in the range [&minus;&pi;, &pi;].
+     * @throws IllegalArgumentException if a latitude is outside [&minus;&pi;/2, &pi;/2] radians or an input is not
+     *                                  finite.
+     */
+    public double initialAzimuth(final double lat1, final double lon1, final double lat2, final double lon2) {
+        return Math.toRadians(inverseRadians(lat1, lon1, lat2, lon2, GeodesicMask.AZIMUTH).getAzi1());
+    }
+
+    /**
+     * Computes the initial azimuth of the shortest geodesic between two points, this is, its azimuth at point 1,
+     * measured clockwise from north.
+     *
+     * @param lat1 latitude of point 1, in the range [&minus;90&deg;, 90&deg;].
+     * @param lon1 longitude of point 1.
+     * @param lat2 latitude of point 2, in the range [&minus;90&deg;, 90&deg;].
+     * @param lon2 longitude of point 2.
+     * @return a new angle containing the initial azimuth, expressed in radians in the range [&minus;&pi;, &pi;].
+     * @throws IllegalArgumentException if a latitude is outside [&minus;90&deg;, 90&deg;] or an input is not finite.
+     */
+    public Angle initialAzimuth(final Angle lat1, final Angle lon1, final Angle lat2, final Angle lon2) {
+        return initialAzimuth(lat1, lon1, lat2, lon2, new Angle(0.0, AngleUnit.RADIANS));
+    }
+
+    /**
+     * Computes the initial azimuth of the shortest geodesic between two points, this is, its azimuth at point 1,
+     * measured clockwise from north.
+     *
+     * @param lat1   latitude of point 1, in the range [&minus;90&deg;, 90&deg;].
+     * @param lon1   longitude of point 1.
+     * @param lat2   latitude of point 2, in the range [&minus;90&deg;, 90&deg;].
+     * @param lon2   longitude of point 2.
+     * @param result instance where the initial azimuth is stored, expressed in radians.
+     * @return the provided result instance.
+     * @throws IllegalArgumentException if a latitude is outside [&minus;90&deg;, 90&deg;] or an input is not finite.
+     */
+    public Angle initialAzimuth(
+            final Angle lat1, final Angle lon1, final Angle lat2, final Angle lon2, final Angle result) {
+        return toAngle(inverseAngles(lat1, lon1, lat2, lon2, GeodesicMask.AZIMUTH).getAzi1(), result);
+    }
+
+    /**
+     * Computes the initial azimuth of the shortest geodesic between two positions on the surface of the ellipsoid,
+     * this is, its azimuth at point 1, measured clockwise from north.
+     * Heights are ignored.
+     *
+     * @param start position of point 1. Its height is ignored.
+     * @param end   position of point 2. Its height is ignored.
+     * @return a new angle containing the initial azimuth, expressed in radians in the range [&minus;&pi;, &pi;].
+     * @throws IllegalArgumentException if a latitude is outside [&minus;&pi;/2, &pi;/2] radians, or a latitude or
+     *                                  longitude is not finite.
+     */
+    public Angle initialAzimuth(final NEDPosition start, final NEDPosition end) {
+        return initialAzimuth(start, end, new Angle(0.0, AngleUnit.RADIANS));
+    }
+
+    /**
+     * Computes the initial azimuth of the shortest geodesic between two positions on the surface of the ellipsoid,
+     * this is, its azimuth at point 1, measured clockwise from north.
+     * Heights are ignored.
+     *
+     * @param start  position of point 1. Its height is ignored.
+     * @param end    position of point 2. Its height is ignored.
+     * @param result instance where the initial azimuth is stored, expressed in radians.
+     * @return the provided result instance.
+     * @throws IllegalArgumentException if a latitude is outside [&minus;&pi;/2, &pi;/2] radians, or a latitude or
+     *                                  longitude is not finite.
+     */
+    public Angle initialAzimuth(final NEDPosition start, final NEDPosition end, final Angle result) {
+        return toAngle(inversePositions(start, end, GeodesicMask.AZIMUTH).getAzi1(), result);
+    }
+
+    /**
+     * Computes the final azimuth of the shortest geodesic between two points, this is, its azimuth at point 2,
+     * measured clockwise from north in the forward direction.
+     *
+     * @param lat1 latitude of point 1 (radians), in the range [&minus;&pi;/2, &pi;/2].
+     * @param lon1 longitude of point 1 (radians).
+     * @param lat2 latitude of point 2 (radians), in the range [&minus;&pi;/2, &pi;/2].
+     * @param lon2 longitude of point 2 (radians).
+     * @return final azimuth (radians), in the range [&minus;&pi;, &pi;].
+     * @throws IllegalArgumentException if a latitude is outside [&minus;&pi;/2, &pi;/2] radians or an input is not
+     *                                  finite.
+     */
+    public double finalAzimuth(final double lat1, final double lon1, final double lat2, final double lon2) {
+        return Math.toRadians(inverseRadians(lat1, lon1, lat2, lon2, GeodesicMask.AZIMUTH).getAzi2());
+    }
+
+    /**
+     * Computes the final azimuth of the shortest geodesic between two points, this is, its azimuth at point 2,
+     * measured clockwise from north in the forward direction.
+     *
+     * @param lat1 latitude of point 1, in the range [&minus;90&deg;, 90&deg;].
+     * @param lon1 longitude of point 1.
+     * @param lat2 latitude of point 2, in the range [&minus;90&deg;, 90&deg;].
+     * @param lon2 longitude of point 2.
+     * @return a new angle containing the final azimuth, expressed in radians in the range [&minus;&pi;, &pi;].
+     * @throws IllegalArgumentException if a latitude is outside [&minus;90&deg;, 90&deg;] or an input is not finite.
+     */
+    public Angle finalAzimuth(final Angle lat1, final Angle lon1, final Angle lat2, final Angle lon2) {
+        return finalAzimuth(lat1, lon1, lat2, lon2, new Angle(0.0, AngleUnit.RADIANS));
+    }
+
+    /**
+     * Computes the final azimuth of the shortest geodesic between two points, this is, its azimuth at point 2,
+     * measured clockwise from north in the forward direction.
+     *
+     * @param lat1   latitude of point 1, in the range [&minus;90&deg;, 90&deg;].
+     * @param lon1   longitude of point 1.
+     * @param lat2   latitude of point 2, in the range [&minus;90&deg;, 90&deg;].
+     * @param lon2   longitude of point 2.
+     * @param result instance where the final azimuth is stored, expressed in radians.
+     * @return the provided result instance.
+     * @throws IllegalArgumentException if a latitude is outside [&minus;90&deg;, 90&deg;] or an input is not finite.
+     */
+    public Angle finalAzimuth(
+            final Angle lat1, final Angle lon1, final Angle lat2, final Angle lon2, final Angle result) {
+        return toAngle(inverseAngles(lat1, lon1, lat2, lon2, GeodesicMask.AZIMUTH).getAzi2(), result);
+    }
+
+    /**
+     * Computes the final azimuth of the shortest geodesic between two positions on the surface of the ellipsoid,
+     * this is, its azimuth at point 2, measured clockwise from north in the forward direction.
+     * Heights are ignored.
+     *
+     * @param start position of point 1. Its height is ignored.
+     * @param end   position of point 2. Its height is ignored.
+     * @return a new angle containing the final azimuth, expressed in radians in the range [&minus;&pi;, &pi;].
+     * @throws IllegalArgumentException if a latitude is outside [&minus;&pi;/2, &pi;/2] radians, or a latitude or
+     *                                  longitude is not finite.
+     */
+    public Angle finalAzimuth(final NEDPosition start, final NEDPosition end) {
+        return finalAzimuth(start, end, new Angle(0.0, AngleUnit.RADIANS));
+    }
+
+    /**
+     * Computes the final azimuth of the shortest geodesic between two positions on the surface of the ellipsoid,
+     * this is, its azimuth at point 2, measured clockwise from north in the forward direction.
+     * Heights are ignored.
+     *
+     * @param start  position of point 1. Its height is ignored.
+     * @param end    position of point 2. Its height is ignored.
+     * @param result instance where the final azimuth is stored, expressed in radians.
+     * @return the provided result instance.
+     * @throws IllegalArgumentException if a latitude is outside [&minus;&pi;/2, &pi;/2] radians, or a latitude or
+     *                                  longitude is not finite.
+     */
+    public Angle finalAzimuth(final NEDPosition start, final NEDPosition end, final Angle result) {
+        return toAngle(inversePositions(start, end, GeodesicMask.AZIMUTH).getAzi2(), result);
+    }
+
+    /**
+     * Computes the point reached by travelling a distance along the geodesic leaving point 1 with a given azimuth.
+     *
+     * @param lat1     latitude of point 1 (radians), in the range [&minus;&pi;/2, &pi;/2].
+     * @param lon1     longitude of point 1 (radians).
+     * @param azimuth  azimuth at point 1 (radians).
+     * @param distance distance to travel (meters); it can be negative.
+     * @return a {@link GeodesicData} object with the same fields as {@link #direct(double, double, double, double)}.
+     * Its symbolic getters express angles in degrees and distances in meters.
+     * @throws IllegalArgumentException if the latitude is outside [&minus;&pi;/2, &pi;/2] radians or an input is not
+     *                                  finite.
+     */
+    public GeodesicData destination(
+            final double lat1, final double lon1, final double azimuth, final double distance) {
+        return directDegrees(toLatitudeDegrees(lat1), toDegrees(lon1, LONGITUDE_NAME),
+                toDegrees(azimuth, AZIMUTH_NAME), distance);
+    }
+
+    /**
+     * Computes the point reached by travelling a distance along the geodesic leaving point 1 with a given azimuth.
+     *
+     * @param lat1     latitude of point 1, in the range [&minus;90&deg;, 90&deg;].
+     * @param lon1     longitude of point 1.
+     * @param azimuth  azimuth at point 1.
+     * @param distance distance to travel; it can be negative.
+     * @return a {@link GeodesicData} object with the same fields as {@link #direct(double, double, double, double)}.
+     * Its symbolic getters express angles in degrees and distances in meters.
+     * @throws IllegalArgumentException if the latitude is outside [&minus;90&deg;, 90&deg;] or an input is not finite.
+     */
+    public GeodesicData destination(
+            final Angle lat1, final Angle lon1, final Angle azimuth, final Distance distance) {
+        return directDegrees(toLatitudeDegrees(lat1), toDegrees(lon1, LONGITUDE_NAME),
+                toDegrees(azimuth, AZIMUTH_NAME), toMetersValue(distance));
+    }
+
+    /**
+     * Computes the point reached by travelling a distance along the geodesic leaving point 1 with a given azimuth.
+     *
+     * @param start    position of point 1. Its height is ignored.
+     * @param azimuth  azimuth at point 1.
+     * @param distance distance to travel; it can be negative.
+     * @return a {@link GeodesicData} object with the same fields as {@link #direct(double, double, double, double)}.
+     * Its symbolic getters express angles in degrees and distances in meters.
+     * @throws IllegalArgumentException if the latitude is outside [&minus;&pi;/2, &pi;/2] radians or an input is not
+     *                                  finite.
+     */
+    public GeodesicData destination(final NEDPosition start, final Angle azimuth, final Distance distance) {
+        return directDegrees(toLatitudeDegrees(start.getLatitude()), toDegrees(start.getLongitude(), LONGITUDE_NAME),
+                toDegrees(azimuth, AZIMUTH_NAME), toMetersValue(distance));
+    }
+
+    /**
+     * Computes the length of an open path, made of the shortest geodesics joining consecutive points. The last point
+     * is not joined with the first one. Points are on the surface of the ellipsoid, so heights are not taken into
+     * account. Use {@link PolygonArea} to add points incrementally.
+     *
+     * @param latitudes  latitudes of the points (radians), in the range [&minus;&pi;/2, &pi;/2].
+     * @param longitudes longitudes of the points (radians), in the same order as the latitudes.
+     * @return length of the path (meters), which is zero for fewer than two points.
+     * @throws IllegalArgumentException if both arrays have different lengths, a latitude is outside
+     *                                  [&minus;&pi;/2, &pi;/2] radians, or a latitude or longitude is not finite.
+     */
+    public double pathLength(final double[] latitudes, final double[] longitudes) {
+        return computePolygon(latitudes, longitudes, true).getPerimeter();
+    }
+
+    /**
+     * Computes the length of an open path, made of the shortest geodesics joining consecutive points. The last point
+     * is not joined with the first one. Points are on the surface of the ellipsoid, so heights are not taken into
+     * account. Use {@link PolygonArea} to add points incrementally.
+     *
+     * @param positions positions of the points. Their heights are ignored.
+     * @return length of the path (meters), which is zero for fewer than two points.
+     * @throws IllegalArgumentException if a latitude is outside [&minus;&pi;/2, &pi;/2] radians, or a latitude or
+     *                                  longitude is not finite.
+     */
+    public double pathLength(final List<NEDPosition> positions) {
+        return pathLength(latitudesOf(positions), longitudesOf(positions));
+    }
+
+    /**
+     * Computes the perimeter of a closed polygon, made of the shortest geodesics joining consecutive points and the
+     * last point with the first one. The first point does not need to be repeated at the end. Points are on the
+     * surface of the ellipsoid, so heights are not taken into account. Use {@link PolygonArea} to add points
+     * incrementally.
+     *
+     * @param latitudes  latitudes of the points (radians), in the range [&minus;&pi;/2, &pi;/2].
+     * @param longitudes longitudes of the points (radians), in the same order as the latitudes.
+     * @return perimeter of the polygon (meters), which is zero for fewer than two points.
+     * @throws IllegalArgumentException if both arrays have different lengths, a latitude is outside
+     *                                  [&minus;&pi;/2, &pi;/2] radians, or a latitude or longitude is not finite.
+     */
+    public double perimeter(final double[] latitudes, final double[] longitudes) {
+        return computePolygon(latitudes, longitudes, false).getPerimeter();
+    }
+
+    /**
+     * Computes the perimeter of a closed polygon, made of the shortest geodesics joining consecutive points and the
+     * last point with the first one. The first point does not need to be repeated at the end. Points are on the
+     * surface of the ellipsoid, so heights are not taken into account. Use {@link PolygonArea} to add points
+     * incrementally.
+     *
+     * @param positions positions of the points. Their heights are ignored.
+     * @return perimeter of the polygon (meters), which is zero for fewer than two points.
+     * @throws IllegalArgumentException if a latitude is outside [&minus;&pi;/2, &pi;/2] radians, or a latitude or
+     *                                  longitude is not finite.
+     */
+    public double perimeter(final List<NEDPosition> positions) {
+        return perimeter(latitudesOf(positions), longitudesOf(positions));
+    }
+
+    /**
+     * Computes the area of a closed polygon, whose sides are the shortest geodesics joining consecutive points and
+     * the last point with the first one. The first point does not need to be repeated at the end. The area is signed:
+     * it is positive if the polygon is traversed counter-clockwise and negative if it is traversed clockwise. Points
+     * are on the surface of the ellipsoid, so heights are not taken into account. Use {@link PolygonArea} to add
+     * points incrementally.
+     *
+     * @param latitudes  latitudes of the points (radians), in the range [&minus;&pi;/2, &pi;/2].
+     * @param longitudes longitudes of the points (radians), in the same order as the latitudes.
+     * @return signed area of the polygon (square meters), which is zero for fewer than two points.
+     * @throws IllegalArgumentException if both arrays have different lengths, a latitude is outside
+     *                                  [&minus;&pi;/2, &pi;/2] radians, or a latitude or longitude is not finite.
+     */
+    public double area(final double[] latitudes, final double[] longitudes) {
+        return computePolygon(latitudes, longitudes, false).getArea();
+    }
+
+    /**
+     * Computes the area of a closed polygon, whose sides are the shortest geodesics joining consecutive points and
+     * the last point with the first one. The first point does not need to be repeated at the end. The area is signed:
+     * it is positive if the polygon is traversed counter-clockwise and negative if it is traversed clockwise. Points
+     * are on the surface of the ellipsoid, so heights are not taken into account. Use {@link PolygonArea} to add
+     * points incrementally.
+     *
+     * @param positions positions of the points. Their heights are ignored.
+     * @return signed area of the polygon (square meters), which is zero for fewer than two points.
+     * @throws IllegalArgumentException if a latitude is outside [&minus;&pi;/2, &pi;/2] radians, or a latitude or
+     *                                  longitude is not finite.
+     */
+    public double area(final List<NEDPosition> positions) {
+        return area(latitudesOf(positions), longitudesOf(positions));
     }
 
     /**
@@ -417,7 +856,7 @@ public class Geodesic {
      * returned are in the range [&minus;180&deg;, 180&deg;].
      */
     public GeodesicData direct(final double lat1, final double lon1, final double azi1, final double s12) {
-        return direct(lat1, lon1, azi1, false, s12, GeodesicMask.STANDARD);
+        return genDirect(lat1, lon1, azi1, false, s12, GeodesicMask.STANDARD);
     }
 
     /**
@@ -428,69 +867,16 @@ public class Geodesic {
      * @param lon1    longitude of point 1 (degrees).
      * @param azi1    azimuth at point 1 (degrees).
      * @param s12     distance between point 1 and point 2 (meters); it can be negative.
-     * @param outmask a bitor'ed combination of {@link GeodesicMask} values specifying which results should be returned.
-     * @return a {@link GeodesicData} object with the fields specified by <i>outmask</i> computed. <i>lat1</i>,
+     * @param outputs quantities to be computed.
+     * @return a {@link GeodesicData} object with the fields specified by <i>outputs</i> computed. <i>lat1</i>,
      * <i>lon1</i>, <i>azi1</i>, <i>s12</i>, and <i>a12</i> are always included in the returned result. The value of
-     * <i>lon2</i> returned is in the range [&minus;180&deg;, 180&deg;], unless the <i>outmask</i> includes the
-     * {@link GeodesicMask#LONG_UNROLL} flag.
+     * <i>lon2</i> returned is in the range [&minus;180&deg;, 180&deg;], unless <i>outputs</i> includes
+     * {@link GeodesicOutput#LONG_UNROLL}.
      */
     public GeodesicData direct(
-            final double lat1, final double lon1, final double azi1, final double s12, final int outmask) {
-        return direct(lat1, lon1, azi1, false, s12, outmask);
-    }
-
-    /**
-     * The general direct geodesic problem. {@link #direct} and {@link #arcDirect} are defined in terms of this
-     * function.
-     * The {@link GeodesicMask} values possible for <i>outmask</i> are
-     * <ul>
-     *     <li>
-     *         <i>outmask</i> |= {@link GeodesicMask#LATITUDE} for the latitude <i>lat2</i>;
-     *     </li>
-     *     <li>
-     *         <i>outmask</i> |= {@link GeodesicMask#LONGITUDE} for the longitude <i>lon2</i>;
-     *     </li>
-     *     <li>
-     *         <i>outmask</i> |= {@link GeodesicMask#AZIMUTH} for the azimuth <i>azi2</i>;
-     *     </li>
-     *     <li>
-     *         <i>outmask</i> |= {@link GeodesicMask#DISTANCE} for the distance <i>s12</i>;
-     *     </li>
-     *     <li>
-     *         <i>outmask</i> |= {@link GeodesicMask#REDUCED_LENGTH} for the reduced length <i>m12</i>;
-     *     </li>
-     *     <li>
-     *         <i>outmask</i> |= {@link GeodesicMask#GEODESIC_SCALE} for the geodesic scales <i>M12</i> and <i>M21</i>;
-     *     </li>
-     *     <li>
-     *         <i>outmask</i> |= {@link GeodesicMask#AREA} for the area <i>S12</i>;
-     *     </li>
-     *     <li>
-     *         <i>outmask</i> |= {@link GeodesicMask#LONG_UNROLL}, if set then <i>lon1</i> is unchanged and <i>lon2</i>
-     *         &minus; <i>lon1</i> indicates how many times and in what sense the geodesic encircles the ellipsoid.
-     *         Otherwise <i>lon1</i> and <i>lon2</i> are both reduced to the range [&minus;180&deg;, 180&deg;].
-     *     </li>
-     * </ul>
-     * The function value <i>a12</i> is always computed and returned and this equals <i>s12A12</i> is <i>arcmode</i> is
-     * true. If <i>outmask</i> includes {@link GeodesicMask#DISTANCE} and <i>arcmode</i> is false, then <i>s12</i> =
-     * <i>s12A12</i>. It is not necessary to include {@link GeodesicMask#DISTANCE_IN} in <i>outmask</i>; this is
-     * automatically included if <i>arcmode</i> is false.
-     *
-     * @param lat1    latitude of point 1 (degrees).
-     * @param lon1    longitude of point 1 (degrees).
-     * @param azi1    azimuth at point 1 (degrees).
-     * @param arcmode boolean flag determining the meaning of the <i>s12A12</i>.
-     * @param s12A12  <i>arcmode</i> is false, this is the distance between point 1 and point 2 (meters); otherwise it
-     *                is the arc length between point 1 and point 2 (degrees); it can be negative.
-     * @param outmask a bitor'ed combination of {@link GeodesicMask} values specifying which results should be returned.
-     * @return a {@link GeodesicData} object with the fields specified by <i>outmask</i> computed.
-     */
-    public GeodesicData direct(
-            final double lat1, final double lon1, final double azi1, final boolean arcmode, final double s12A12,
-            final int outmask) {
-        // automatically supply DISTANCE_IN if necessary
-        final var mask = arcmode ? outmask : outmask | GeodesicMask.DISTANCE_IN;
-        return new GeodesicLine(this, lat1, lon1, azi1, mask).position(arcmode, s12A12, mask);
+            final double lat1, final double lon1, final double azi1, final double s12,
+            final Set<GeodesicOutput> outputs) {
+        return genDirect(lat1, lon1, azi1, false, s12, GeodesicOutput.toMask(outputs));
     }
 
     /**
@@ -509,7 +895,7 @@ public class Geodesic {
      * returned are in the range [&minus;180&deg;, 180&deg;].
      */
     public GeodesicData arcDirect(final double lat1, final double lon1, final double azi1, final double a12) {
-        return direct(lat1, lon1, azi1, true, a12, GeodesicMask.STANDARD);
+        return genDirect(lat1, lon1, azi1, true, a12, GeodesicMask.STANDARD);
     }
 
     /**
@@ -520,15 +906,16 @@ public class Geodesic {
      * @param lon1    longitude of point 1 (degrees).
      * @param azi1    azimuth at point 1 (degrees).
      * @param a12     arc length between point 1 and point 2 (degrees); it can be negative.
-     * @param outmask a bitor'ed combination of {@link GeodesicMask} values specifying which results should be returned.
-     * @return a {@link GeodesicData} object with the fields specified by <i>outmask</i> computed. <i>lat1</i>,
+     * @param outputs quantities to be computed.
+     * @return a {@link GeodesicData} object with the fields specified by <i>outputs</i> computed. <i>lat1</i>,
      * <i>lon1</i>, <i>azi1</i>, and <i>a12</i> are always included in the returned result. The value of <i>lon2</i>
-     * returned is in the range [&minus;180&deg;, 180&deg;], unless the <i>outmask</i> includes the
-     * {@link GeodesicMask#LONG_UNROLL} flag.
+     * returned is in the range [&minus;180&deg;, 180&deg;], unless <i>outputs</i> includes
+     * {@link GeodesicOutput#LONG_UNROLL}.
      */
     public GeodesicData arcDirect(
-            final double lat1, final double lon1, final double azi1, final double a12, final int outmask) {
-        return direct(lat1, lon1, azi1, true, a12, outmask);
+            final double lat1, final double lon1, final double azi1, final double a12,
+            final Set<GeodesicOutput> outputs) {
+        return genDirect(lat1, lon1, azi1, true, a12, GeodesicOutput.toMask(outputs));
     }
 
     /**
@@ -545,7 +932,7 @@ public class Geodesic {
      */
     public GeodesicLine directLine(
             final double lat1, final double lon1, final double azi1, final double s12) {
-        return directLine(lat1, lon1, azi1, s12, GeodesicMask.ALL);
+        return genDirectLine(lat1, lon1, azi1, false, s12, GeodesicMask.ALL);
     }
 
     /**
@@ -558,14 +945,14 @@ public class Geodesic {
      * @param lon1 longitude of point 1 (degrees).
      * @param azi1 azimuth at point 1 (degrees).
      * @param s12  distance between point 1 and point 2 (meters); it can be negative.
-     * @param caps bitor'ed combination of {@link GeodesicMask} values specifying the capabilities the
-     *             GeodesicLine object should possess, i.e., which quantities can be returned in calls
-     *             to {@link GeodesicLine#position}.
+     * @param caps quantities that the GeodesicLine object should be able to compute, i.e., which quantities can be
+     *             requested in calls to {@link GeodesicLine#position(double, Set)}.
      * @return a {@link GeodesicLine} object.
      */
     public GeodesicLine directLine(
-            final double lat1, final double lon1, final double azi1, final double s12, final int caps) {
-        return genDirectLine(lat1, lon1, azi1, false, s12, caps);
+            final double lat1, final double lon1, final double azi1, final double s12,
+            final Set<GeodesicOutput> caps) {
+        return genDirectLine(lat1, lon1, azi1, false, s12, GeodesicOutput.toMask(caps));
     }
 
     /**
@@ -581,7 +968,7 @@ public class Geodesic {
      * @return a {@link GeodesicLine} object.
      */
     public GeodesicLine arcDirectLine(final double lat1, final double lon1, final double azi1, final double a12) {
-        return arcDirectLine(lat1, lon1, azi1, a12, GeodesicMask.ALL);
+        return genDirectLine(lat1, lon1, azi1, true, a12, GeodesicMask.ALL);
     }
 
     /**
@@ -593,49 +980,15 @@ public class Geodesic {
      * @param lon1 longitude of point 1 (degrees).
      * @param azi1 azimuth at point 1 (degrees).
      * @param a12  arc length between point 1 and point 2 (degrees); it can be negative.
-     * @param caps bitor'ed combination of {@link GeodesicMask} values specifying the capabilities the
-     *             GeodesicLine object should possess, i.e., which quantities can be returned in calls
-     *             to {@link GeodesicLine#position}.
+     * @param caps quantities that the GeodesicLine object should be able to compute, i.e., which quantities can be
+     *             requested in calls to {@link GeodesicLine#position(double, Set)}.
      * @return a {@link GeodesicLine} object.
      */
     public GeodesicLine arcDirectLine(
-            final double lat1, final double lon1, final double azi1, final double a12, final int caps) {
-        return genDirectLine(lat1, lon1, azi1, true, a12, caps);
-    }
-
-    /**
-     * Define a {@link GeodesicLine} in terms of the direct geodesic problem specified in terms of
-     * either distance or arc length with a subset of the capabilities included.
-     * This function sets point 3 of the GeodesicLine to correspond to point 2 of the direct geodesic
-     * problem.
-     *
-     * @param lat1    latitude of point 1 (degrees). <i>lat1</i> should be in the range [&minus;90&deg;, 90&deg;].
-     * @param lon1    longitude of point 1 (degrees).
-     * @param azi1    azimuth at point 1 (degrees).
-     * @param arcmode boolean flag determining the meaning of the <i>s12A12</i>.
-     * @param s12A12  if <i>arcmode</i> is false, this is the distance between point 1 and point 2 (meters); otherwise
-     *                it is the arc length between point 1 and point 2 (degrees); it can be negative.
-     * @param caps    bitor'ed combination of {@link GeodesicMask} values specifying the capabilities the
-     *                GeodesicLine object should possess, i.e., which quantities can be returned in calls
-     *                to {@link GeodesicLine#position}.
-     * @return a {@link GeodesicLine} object.
-     */
-    public GeodesicLine genDirectLine(
-            final double lat1, final double lon1, final double azi1, final boolean arcmode, final double s12A12,
-            final int caps) {
-        final var azimuth = GeoMath.angNormalize(azi1);
-        final double salp1;
-        final double calp1;
-
-        // Guard against underflow in salp0. Also -0 is converted to +0.
-        final var p = GeoMath.sincosd(GeoMath.angRound(azimuth));
-        salp1 = p.getFirst();
-        calp1 = p.getSecond();
-
-        // Automatically supply DISTANCE_IN if necessary
-        final var capabilities = arcmode ? caps : caps | GeodesicMask.DISTANCE_IN;
-
-        return new GeodesicLine(this, lat1, lon1, azimuth, salp1, calp1, capabilities, arcmode, s12A12);
+            final double lat1, final double lon1, final double azi1, final double a12,
+            final Set<GeodesicOutput> caps) {
+        return genDirectLine(lat1, lon1, azi1, true, a12,
+                GeodesicOutput.toMask(caps) | GeodesicMask.DISTANCE_IN);
     }
 
     /**
@@ -656,62 +1009,43 @@ public class Geodesic {
      * <i>azi1</i>, <i>lat2</i>, <i>lon2</i>, <i>azi2</i>, <i>s12</i>, <i>a12</i>.
      */
     public GeodesicData inverse(final double lat1, final double lon1, final double lat2, final double lon2) {
-        return inverse(lat1, lon1, lat2, lon2, GeodesicMask.STANDARD);
+        return genInverse(lat1, lon1, lat2, lon2, GeodesicMask.STANDARD);
     }
 
     /**
      * Solve the inverse geodesic problem with a subset of the geodesic results returned.
-     * The {@link GeodesicMask} values possible for <i>outmask</i> are
-     * <ul>
-     *     <li>
-     *         <i>outmask</i> |= {@link GeodesicMask#DISTANCE} for the distance <i>s12</i>;
-     *     </li>
-     *     <li>
-     *         <i>outmask</i> |= {@link GeodesicMask#AZIMUTH} for the latitude <i>azi2</i>.
-     *     </li>
-     *     <li>
-     *         <i>outmask</i> |= {@link GeodesicMask#REDUCED_LENGTH} for the reduced length
-     *         <i>m12</i>;
-     *     </li>
-     *     <li>
-     *         <i>outmask</i> |= {@link GeodesicMask#GEODESIC_SCALE} for the geodesic scales
-     *         <i>M12</i> and <i>M21</i>;
-     *     </li>
-     *     <li>
-     *         <i>outmask</i> |= {@link GeodesicMask#AREA} for the area <i>S12</i>;
-     *     </li>
-     *     <li>
-     *         <i>outmask</i> |= {@link GeodesicMask#ALL} for all of the above.
-     *     </li>
-     *     <li>
-     *         <i>outmask</i> |= {@link GeodesicMask#LONG_UNROLL}, if set then <i>lon1</i> is
-     *         unchanged and <i>lon2</i> &minus; <i>lon1</i> indicates whether the geodesic is
-     *         east going or west going. Otherwise <i>lon1</i> and <i>lon2</i> are both reduced to
-     *         the range [&minus;180&deg;, 180&deg;].
-     *     </li>
-     * </ul>
      *
      * @param lat1    latitude of point 1 (degrees).
      * @param lon1    longitude of point 1 (degrees).
      * @param lat2    latitude of point 2 (degrees).
      * @param lon2    longitude of point 2 (degrees)
-     * @param outmask a bitor'ed combination of {@link GeodesicMask} values specifying which
-     *                results should be returned.
-     * @return a {@link GeodesicData} object with the fields specified by <i>outmask</i> computed.
+     * @param outputs quantities to be computed.
+     * @return a {@link GeodesicData} object with the fields specified by <i>outputs</i> computed. With
+     * {@link GeodesicOutput#LONG_UNROLL}, <i>lon1</i> is unchanged and <i>lon2</i> &minus; <i>lon1</i> indicates
+     * whether the geodesic is east going or west going.
      * <i>lat1</i>, <i>lon1</i>, <i>lat2</i>, <i>lon2</i>, and <i>a12</i> are always included in the
      * returned result.
      */
     public GeodesicData inverse(
-            final double lat1, final double lon1, final double lat2, final double lon2, final int outmask) {
-        final var mask = outmask & GeodesicMask.OUT_MASK;
-        final var result = inverseInt(lat1, lon1, lat2, lon2, mask);
-        final var r = result.g;
+            final double lat1, final double lon1, final double lat2, final double lon2,
+            final Set<GeodesicOutput> outputs) {
+        return genInverse(lat1, lon1, lat2, lon2, GeodesicOutput.toMask(outputs));
+    }
 
-        if ((mask & GeodesicMask.AZIMUTH) != 0) {
-            r.setAzi1(GeoMath.atan2d(result.salp1, result.calp1));
-            r.setAzi2(GeoMath.atan2d(result.salp2, result.calp2));
-        }
-        return r;
+    /**
+     * Solve the inverse geodesic problem between two positions on the surface of the ellipsoid. Heights are ignored.
+     * Positions express their latitude and longitude in radians, whereas the symbolic getters of the result express
+     * angles in degrees and distances in meters.
+     *
+     * @param start position of point 1. Its height is ignored.
+     * @param end   position of point 2. Its height is ignored.
+     * @return a {@link GeodesicData} object with the same fields as
+     * {@link #inverse(double, double, double, double)}.
+     * @throws IllegalArgumentException if a latitude is outside [&minus;&pi;/2, &pi;/2] radians, or a latitude or
+     *                                  longitude is not finite.
+     */
+    public GeodesicData inverse(final NEDPosition start, final NEDPosition end) {
+        return inversePositions(start, end, GeodesicMask.STANDARD);
     }
 
     /**
@@ -728,7 +1062,7 @@ public class Geodesic {
      * @return a {@link GeodesicLine} object.
      */
     public GeodesicLine inverseLine(final double lat1, final double lon1, final double lat2, final double lon2) {
-        return inverseLine(lat1, lon1, lat2, lon2, GeodesicMask.ALL);
+        return genInverseLine(lat1, lon1, lat2, lon2, GeodesicMask.ALL);
     }
 
     /**
@@ -742,22 +1076,15 @@ public class Geodesic {
      * @param lon1 longitude of point 1 (degrees).
      * @param lat2 latitude of point 2 (degrees).
      * @param lon2 longitude of point 2 (degrees).
-     * @param caps bitor'ed combination of {@link GeodesicMask} values specifying the capabilities
-     *             the GeodesicLine object should possess, i.e., which quantities can be returned
-     *             in calls to {@link GeodesicLine#position}.
+     * @param caps quantities that the GeodesicLine object should be able to compute, i.e., which quantities can be
+     *             requested in calls to {@link GeodesicLine#position(double, Set)}.
      * @return a {@link GeodesicLine} object.
      */
     public GeodesicLine inverseLine(
-            final double lat1, final double lon1, final double lat2, final double lon2, final int caps) {
-        final var result = inverseInt(lat1, lon1, lat2, lon2, 0);
-        final var salp1 = result.salp1;
-        final var calp1 = result.calp1;
-        final var azi1 = GeoMath.atan2d(salp1, calp1);
-        final var a12 = result.g.getA12();
-        // ensure that a12 can be converted to a distance
-        final var capabilities = (caps & GeodesicMask.OUT_MASK & GeodesicMask.DISTANCE_IN) != 0
-                ? caps | GeodesicMask.DISTANCE : caps;
-        return new GeodesicLine(this, lat1, lon1, azi1, salp1, calp1, capabilities, true, a12);
+            final double lat1, final double lon1, final double lat2, final double lon2,
+            final Set<GeodesicOutput> caps) {
+        return genInverseLine(lat1, lon1, lat2, lon2,
+                GeodesicOutput.toMask(caps) | GeodesicMask.DISTANCE_IN);
     }
 
     /**
@@ -772,58 +1099,27 @@ public class Geodesic {
      * @return a {@link GeodesicLine} object. The full set of capabilities is included.
      */
     public GeodesicLine line(final double lat1, final double lon1, final double azi1) {
-        return line(lat1, lon1, azi1, GeodesicMask.ALL);
+        return new GeodesicLine(this, lat1, lon1, azi1, GeodesicMask.ALL);
     }
 
     /**
      * Set up to compute several points on a single geodesic with a subset of the capabilities
      * included.
-     * The {@link GeodesicMask} values are:
-     * <ul>
-     *     <li>
-     *         <i>caps</i> |= {@link GeodesicMask#LATITUDE} for the latitude <i>lat2</i>; this is
-     *         added automatically;
-     *     </li>
-     *     <li>
-     *         <i>caps</i> |= {@link GeodesicMask#LONGITUDE} for the longitude <i>lon2</i>;
-     *     </li>
-     *     <li>
-     *         <i>caps</i> |= {@link GeodesicMask#AZIMUTH} for the azimuth <i>azi2</i>; this is
-     *         added automatically;
-     *     </li>
-     *     <li>
-     *         <i>caps</i> |= {@link GeodesicMask#DISTANCE} for the distance <i>s12</i>;
-     *     </li>
-     *     <li>
-     *         <i>caps</i> |= {@link GeodesicMask#REDUCED_LENGTH} for the reduced length <i>m12</i>;
-     *     </li>
-     *     <li>
-     *         <i>caps</i> |= {@link GeodesicMask#GEODESIC_SCALE} for the geodesic scales <i>M12</i>
-     *         and <i>M21</i>;
-     *     </li>
-     *     <li>
-     *         <i>caps</i> |= {@link GeodesicMask#AREA} for the area <i>S12</i>;
-     *     </li>
-     *     <li>
-     *         <i>caps</i> |= {@link GeodesicMask#DISTANCE_IN} permits the length of the geodesic to
-     *         be given in terms of <i>s12</i>; without this capability the length can only be specified
-     *         in terms of arc length;
-     *     </li>
-     *     <li>
-     *         <i>caps</i> |= {@link GeodesicMask#ALL} for all of the above.
-     *     </li>
-     * </ul>
+     * Lines always have the {@link GeodesicOutput#LATITUDE}, {@link GeodesicOutput#AZIMUTH} and
+     * {@link GeodesicOutput#LONG_UNROLL} capabilities, and their length can be given in terms of either distance or
+     * arc length.
      * If the point is at a pole, the azimuth is defined by keeping <i>lon1</i> fixed, writing
      * <i>lat1</i> = &plusmn; (90 &minus; &epsilon;), and taking the limit &epsilon; &rarr; 0+.
      *
      * @param lat1 latitude of point 1 (degrees).
      * @param lon1 longitude of point 1 (degrees).
      * @param azi1 azimuth at point 1 (degrees).
-     * @param caps bitor'ed combination of {@link GeodesicMask} values specifying which
-     *             quantities can be returned in calls to {@link GeodesicLine#position}.
+     * @param caps quantities that the GeodesicLine object should be able to compute, i.e., which quantities can be
+     *             requested in calls to {@link GeodesicLine#position(double, Set)}.
      * @return a {@link GeodesicLine} object.
      */
-    public GeodesicLine line(final double lat1, final double lon1, final double azi1, final int caps) {
+    public GeodesicLine line(
+            final double lat1, final double lon1, final double azi1, final Set<GeodesicOutput> caps) {
         return new GeodesicLine(this, lat1, lon1, azi1, caps);
     }
 
@@ -838,9 +1134,9 @@ public class Geodesic {
     }
 
     /**
-     * Gets the flattening of the ellipsoid. This is the value used in the constructor.
+     * Gets the flattening of the ellipsoid (dimensionless). This is the value used in the constructor.
      *
-     * @return <i>f</i> the flattening of the ellipsoid.
+     * @return <i>f</i> the flattening of the ellipsoid (dimensionless).
      */
     public double getFlattening() {
         return f;
@@ -1098,6 +1394,173 @@ public class Geodesic {
             o += m + 2;
             d *= eps;
         }
+    }
+
+    /**
+     * The general direct geodesic problem. {@link #direct} and {@link #arcDirect} are defined in terms of this
+     * function.
+     * The {@link GeodesicMask} values possible for <i>outmask</i> are
+     * <ul>
+     *     <li>
+     *         <i>outmask</i> |= {@link GeodesicMask#LATITUDE} for the latitude <i>lat2</i>;
+     *     </li>
+     *     <li>
+     *         <i>outmask</i> |= {@link GeodesicMask#LONGITUDE} for the longitude <i>lon2</i>;
+     *     </li>
+     *     <li>
+     *         <i>outmask</i> |= {@link GeodesicMask#AZIMUTH} for the azimuth <i>azi2</i>;
+     *     </li>
+     *     <li>
+     *         <i>outmask</i> |= {@link GeodesicMask#DISTANCE} for the distance <i>s12</i>;
+     *     </li>
+     *     <li>
+     *         <i>outmask</i> |= {@link GeodesicMask#REDUCED_LENGTH} for the reduced length <i>m12</i>;
+     *     </li>
+     *     <li>
+     *         <i>outmask</i> |= {@link GeodesicMask#GEODESIC_SCALE} for the geodesic scales <i>M12</i> and <i>M21</i>;
+     *     </li>
+     *     <li>
+     *         <i>outmask</i> |= {@link GeodesicMask#AREA} for the area <i>S12</i>;
+     *     </li>
+     *     <li>
+     *         <i>outmask</i> |= {@link GeodesicMask#LONG_UNROLL}, if set then <i>lon1</i> is unchanged and <i>lon2</i>
+     *         &minus; <i>lon1</i> indicates how many times and in what sense the geodesic encircles the ellipsoid.
+     *         Otherwise <i>lon1</i> and <i>lon2</i> are both reduced to the range [&minus;180&deg;, 180&deg;].
+     *     </li>
+     * </ul>
+     * The function value <i>a12</i> is always computed and returned and this equals <i>s12A12</i> is <i>arcmode</i> is
+     * true. If <i>outmask</i> includes {@link GeodesicMask#DISTANCE} and <i>arcmode</i> is false, then <i>s12</i> =
+     * <i>s12A12</i>. It is not necessary to include {@link GeodesicMask#DISTANCE_IN} in <i>outmask</i>; this is
+     * automatically included if <i>arcmode</i> is false.
+     *
+     * @param lat1    latitude of point 1 (degrees).
+     * @param lon1    longitude of point 1 (degrees).
+     * @param azi1    azimuth at point 1 (degrees).
+     * @param arcmode boolean flag determining the meaning of the <i>s12A12</i>.
+     * @param s12A12  <i>arcmode</i> is false, this is the distance between point 1 and point 2 (meters); otherwise it
+     *                is the arc length between point 1 and point 2 (degrees); it can be negative.
+     * @param outmask a bitor'ed combination of {@link GeodesicMask} values specifying which results should be returned.
+     * @return a {@link GeodesicData} object with the fields specified by <i>outmask</i> computed.
+     */
+    GeodesicData genDirect(
+            final double lat1, final double lon1, final double azi1, final boolean arcmode, final double s12A12,
+            final int outmask) {
+        // automatically supply DISTANCE_IN if necessary
+        final var mask = arcmode ? outmask : outmask | GeodesicMask.DISTANCE_IN;
+        return new GeodesicLine(this, lat1, lon1, azi1, mask).genPosition(arcmode, s12A12, mask);
+    }
+
+    /**
+     * Define a {@link GeodesicLine} in terms of the direct geodesic problem specified in terms of
+     * either distance or arc length with a subset of the capabilities included.
+     * This function sets point 3 of the GeodesicLine to correspond to point 2 of the direct geodesic
+     * problem.
+     *
+     * @param lat1    latitude of point 1 (degrees). <i>lat1</i> should be in the range [&minus;90&deg;, 90&deg;].
+     * @param lon1    longitude of point 1 (degrees).
+     * @param azi1    azimuth at point 1 (degrees).
+     * @param arcmode boolean flag determining the meaning of the <i>s12A12</i>.
+     * @param s12A12  if <i>arcmode</i> is false, this is the distance between point 1 and point 2 (meters); otherwise
+     *                it is the arc length between point 1 and point 2 (degrees); it can be negative.
+     * @param caps    bitor'ed combination of {@link GeodesicMask} values specifying the capabilities the
+     *                GeodesicLine object should possess, i.e., which quantities can be returned in calls
+     *                to {@link GeodesicLine#genPosition}.
+     * @return a {@link GeodesicLine} object.
+     */
+    GeodesicLine genDirectLine(
+            final double lat1, final double lon1, final double azi1, final boolean arcmode, final double s12A12,
+            final int caps) {
+        final var azimuth = GeoMath.angNormalize(azi1);
+        final double salp1;
+        final double calp1;
+
+        // Guard against underflow in salp0. Also -0 is converted to +0.
+        final var p = GeoMath.sincosd(GeoMath.angRound(azimuth));
+        salp1 = p.getFirst();
+        calp1 = p.getSecond();
+
+        // Automatically supply DISTANCE_IN if necessary
+        final var capabilities = arcmode ? caps : caps | GeodesicMask.DISTANCE_IN;
+
+        return new GeodesicLine(this, lat1, lon1, azimuth, salp1, calp1, capabilities, arcmode, s12A12);
+    }
+
+    /**
+     * Solve the inverse geodesic problem with a subset of the geodesic results returned.
+     * The {@link GeodesicMask} values possible for <i>outmask</i> are
+     * <ul>
+     *     <li>
+     *         <i>outmask</i> |= {@link GeodesicMask#DISTANCE} for the distance <i>s12</i>;
+     *     </li>
+     *     <li>
+     *         <i>outmask</i> |= {@link GeodesicMask#AZIMUTH} for the latitude <i>azi2</i>.
+     *     </li>
+     *     <li>
+     *         <i>outmask</i> |= {@link GeodesicMask#REDUCED_LENGTH} for the reduced length
+     *         <i>m12</i>;
+     *     </li>
+     *     <li>
+     *         <i>outmask</i> |= {@link GeodesicMask#GEODESIC_SCALE} for the geodesic scales
+     *         <i>M12</i> and <i>M21</i>;
+     *     </li>
+     *     <li>
+     *         <i>outmask</i> |= {@link GeodesicMask#AREA} for the area <i>S12</i>;
+     *     </li>
+     *     <li>
+     *         <i>outmask</i> |= {@link GeodesicMask#ALL} for all of the above.
+     *     </li>
+     *     <li>
+     *         <i>outmask</i> |= {@link GeodesicMask#LONG_UNROLL}, if set then <i>lon1</i> is
+     *         unchanged and <i>lon2</i> &minus; <i>lon1</i> indicates whether the geodesic is
+     *         east going or west going. Otherwise <i>lon1</i> and <i>lon2</i> are both reduced to
+     *         the range [&minus;180&deg;, 180&deg;].
+     *     </li>
+     * </ul>
+     *
+     * @param lat1    latitude of point 1 (degrees).
+     * @param lon1    longitude of point 1 (degrees).
+     * @param lat2    latitude of point 2 (degrees).
+     * @param lon2    longitude of point 2 (degrees)
+     * @param outmask a bitor'ed combination of {@link GeodesicMask} values specifying which
+     *                results should be returned.
+     * @return a {@link GeodesicData} object with the fields specified by <i>outmask</i> computed.
+     * <i>lat1</i>, <i>lon1</i>, <i>lat2</i>, <i>lon2</i>, and <i>a12</i> are always included in the
+     * returned result.
+     */
+    GeodesicData genInverse(
+            final double lat1, final double lon1, final double lat2, final double lon2, final int outmask) {
+        final var mask = outmask & GeodesicMask.OUT_MASK;
+        final var result = inverseInt(lat1, lon1, lat2, lon2, mask);
+        final var r = result.g;
+
+        if ((mask & GeodesicMask.AZIMUTH) != 0) {
+            r.setAzi1(GeoMath.atan2d(result.salp1, result.calp1));
+            r.setAzi2(GeoMath.atan2d(result.salp2, result.calp2));
+        }
+        return r;
+    }
+
+    /**
+     * Defines a {@link GeodesicLine} in terms of the inverse geodesic problem, with its capabilities given as a mask.
+     *
+     * @param lat1 latitude of point 1 (degrees).
+     * @param lon1 longitude of point 1 (degrees).
+     * @param lat2 latitude of point 2 (degrees).
+     * @param lon2 longitude of point 2 (degrees).
+     * @param caps bitor'ed combination of {@link GeodesicMask} values specifying the capabilities of the line.
+     * @return a {@link GeodesicLine} object with point 3 set to point 2.
+     */
+    private GeodesicLine genInverseLine(
+            final double lat1, final double lon1, final double lat2, final double lon2, final int caps) {
+        final var result = inverseInt(lat1, lon1, lat2, lon2, 0);
+        final var salp1 = result.salp1;
+        final var calp1 = result.calp1;
+        final var azi1 = GeoMath.atan2d(salp1, calp1);
+        final var a12 = result.g.getA12();
+        // ensure that a12 can be converted to a distance
+        final var capabilities = (caps & GeodesicMask.OUT_MASK & GeodesicMask.DISTANCE_IN) != 0
+                ? caps | GeodesicMask.DISTANCE : caps;
+        return new GeodesicLine(this, lat1, lon1, azi1, salp1, calp1, capabilities, true, a12);
     }
 
     /**
@@ -1712,23 +2175,6 @@ public class Geodesic {
     }
 
     /**
-     * Safely creates an ellipsoid with.
-     *
-     * @param a equatorial radius (meters).
-     * @param f flattening of ellipsoid. Setting <i>f</i> = 0 gives a sphere. Negative <i>f</i> gives a prolate
-     *          ellipsoid.
-     * @return a new Geodesic instance or null if something fails.
-     */
-    @SuppressWarnings("SameParameterValue")
-    private static Geodesic safeInstance(final double a, final double f) {
-        try {
-            return new Geodesic(a, f);
-        } catch (final GeodesicException e) {
-            return null;
-        }
-    }
-
-    /**
      * Computes m12b = (reduced length)/b, s12b = distance/b, m0 = coefficient of the secular term in the
      * expression for the reduced length, and the geodesic scales.
      *
@@ -2175,6 +2621,222 @@ public class Geodesic {
         }
 
         return w;
+    }
+
+    /**
+     * Validates inputs expressed in radians and solves the inverse problem.
+     *
+     * @param lat1    latitude of point 1 (radians).
+     * @param lon1    longitude of point 1 (radians).
+     * @param lat2    latitude of point 2 (radians).
+     * @param lon2    longitude of point 2 (radians).
+     * @param outmask a bitor'ed combination of {@link GeodesicMask} values.
+     * @return the solution of the inverse problem.
+     * @throws IllegalArgumentException if a latitude is out of range or an input is not finite.
+     */
+    private GeodesicData inverseRadians(
+            final double lat1, final double lon1, final double lat2, final double lon2, final int outmask) {
+        return genInverse(toLatitudeDegrees(lat1), toDegrees(lon1, LONGITUDE_NAME),
+                toLatitudeDegrees(lat2), toDegrees(lon2, LONGITUDE_NAME), outmask);
+    }
+
+    /**
+     * Validates inputs expressed as angles and solves the inverse problem.
+     *
+     * @param lat1    latitude of point 1.
+     * @param lon1    longitude of point 1.
+     * @param lat2    latitude of point 2.
+     * @param lon2    longitude of point 2.
+     * @param outmask a bitor'ed combination of {@link GeodesicMask} values.
+     * @return the solution of the inverse problem.
+     * @throws IllegalArgumentException if a latitude is out of range or an input is not finite.
+     */
+    private GeodesicData inverseAngles(
+            final Angle lat1, final Angle lon1, final Angle lat2, final Angle lon2, final int outmask) {
+        return genInverse(toLatitudeDegrees(lat1), toDegrees(lon1, LONGITUDE_NAME),
+                toLatitudeDegrees(lat2), toDegrees(lon2, LONGITUDE_NAME), outmask);
+    }
+
+    /**
+     * Validates the latitudes and longitudes of two positions and solves the inverse problem.
+     *
+     * @param start   position of point 1.
+     * @param end     position of point 2.
+     * @param outmask a bitor'ed combination of {@link GeodesicMask} values.
+     * @return the solution of the inverse problem.
+     * @throws IllegalArgumentException if a latitude is out of range, or a latitude or longitude is not finite.
+     */
+    private GeodesicData inversePositions(final NEDPosition start, final NEDPosition end, final int outmask) {
+        return inverseRadians(start.getLatitude(), start.getLongitude(), end.getLatitude(), end.getLongitude(),
+                outmask);
+    }
+
+    /**
+     * Validates the distance and solves the direct problem for already validated angles.
+     *
+     * @param lat1     latitude of point 1 (degrees).
+     * @param lon1     longitude of point 1 (degrees).
+     * @param azi1     azimuth at point 1 (degrees).
+     * @param distance distance between point 1 and point 2 (meters).
+     * @return the solution of the direct problem.
+     * @throws IllegalArgumentException if the distance is not finite.
+     */
+    private GeodesicData directDegrees(
+            final double lat1, final double lon1, final double azi1, final double distance) {
+        return direct(lat1, lon1, azi1, requireFinite(distance, DISTANCE_NAME));
+    }
+
+    /**
+     * Validates the coordinates of a set of points and accumulates them into a polyline or polygon.
+     *
+     * @param latitudes  latitudes of the points (radians).
+     * @param longitudes longitudes of the points (radians).
+     * @param polyline   true for an open polyline, false for a closed polygon.
+     * @return the results of the polyline or polygon, where counter-clockwise traversal has positive area.
+     * @throws IllegalArgumentException if both arrays have different lengths, a latitude is out of range, or a
+     *                                  latitude or longitude is not finite.
+     */
+    private PolygonResult computePolygon(
+            final double[] latitudes, final double[] longitudes, final boolean polyline) {
+        if (latitudes.length != longitudes.length) {
+            throw new IllegalArgumentException("Latitudes and longitudes must have the same length");
+        }
+        final var polygon = PolygonArea.builder()
+                .geodesic(this)
+                .polyline(polyline)
+                .build();
+        for (var i = 0; i < latitudes.length; i++) {
+            polygon.addPoint(toLatitudeDegrees(latitudes[i]), toDegrees(longitudes[i], LONGITUDE_NAME));
+        }
+        return polygon.compute();
+    }
+
+    /**
+     * Gets the latitudes of a list of positions.
+     *
+     * @param positions positions.
+     * @return latitudes (radians).
+     */
+    private static double[] latitudesOf(final List<NEDPosition> positions) {
+        return positions.stream().mapToDouble(NEDPosition::getLatitude).toArray();
+    }
+
+    /**
+     * Gets the longitudes of a list of positions.
+     *
+     * @param positions positions.
+     * @return longitudes (radians).
+     */
+    private static double[] longitudesOf(final List<NEDPosition> positions) {
+        return positions.stream().mapToDouble(NEDPosition::getLongitude).toArray();
+    }
+
+    /**
+     * Validates that a value is finite.
+     *
+     * @param value value to be validated.
+     * @param name  name of the value, used in the exception message.
+     * @return the provided value.
+     * @throws IllegalArgumentException if the value is not finite.
+     */
+    private static double requireFinite(final double value, final String name) {
+        if (!GeoMath.isFinite(value)) {
+            throw new IllegalArgumentException(name + " is not finite");
+        }
+        return value;
+    }
+
+    /**
+     * Validates a latitude expressed in radians and converts it to degrees.
+     *
+     * @param latitude latitude (radians).
+     * @return latitude (degrees).
+     * @throws IllegalArgumentException if the latitude is not finite or is outside [-&pi;/2, &pi;/2].
+     */
+    private static double toLatitudeDegrees(final double latitude) {
+        if (Math.abs(requireFinite(latitude, LATITUDE_NAME)) > MAX_LATITUDE_RADIANS) {
+            throw new IllegalArgumentException(LATITUDE_OUT_OF_RANGE_MESSAGE);
+        }
+        return Math.toDegrees(latitude);
+    }
+
+    /**
+     * Converts a latitude to degrees and validates it.
+     *
+     * @param latitude latitude.
+     * @return latitude (degrees).
+     * @throws IllegalArgumentException if the latitude is not finite or is outside [-90, 90] degrees.
+     */
+    private static double toLatitudeDegrees(final Angle latitude) {
+        final var degrees = toDegrees(latitude, LATITUDE_NAME);
+        if (Math.abs(degrees) > MAX_LATITUDE_DEGREES) {
+            throw new IllegalArgumentException(LATITUDE_OUT_OF_RANGE_MESSAGE);
+        }
+        return degrees;
+    }
+
+    /**
+     * Validates an angle expressed in radians and converts it to degrees.
+     *
+     * @param angle angle (radians).
+     * @param name  name of the angle, used in the exception message.
+     * @return angle (degrees).
+     * @throws IllegalArgumentException if the angle is not finite.
+     */
+    private static double toDegrees(final double angle, final String name) {
+        return Math.toDegrees(requireFinite(angle, name));
+    }
+
+    /**
+     * Converts an angle to degrees and validates it. An angle already expressed in degrees is returned unchanged,
+     * because converting it through radians could alter its last bits.
+     *
+     * @param angle angle.
+     * @param name  name of the angle, used in the exception message.
+     * @return angle (degrees).
+     * @throws IllegalArgumentException if the angle is not finite.
+     */
+    private static double toDegrees(final Angle angle, final String name) {
+        final var value = angle.getValue().doubleValue();
+        final var degrees = angle.getUnit() == AngleUnit.DEGREES
+                ? value : AngleConverter.convert(value, angle.getUnit(), AngleUnit.DEGREES);
+        return requireFinite(degrees, name);
+    }
+
+    /**
+     * Converts a distance to meters. Finiteness is not validated.
+     *
+     * @param distance distance.
+     * @return distance (meters).
+     */
+    private static double toMetersValue(final Distance distance) {
+        return DistanceConverter.convert(distance.getValue().doubleValue(), distance.getUnit(), DistanceUnit.METER);
+    }
+
+    /**
+     * Stores a distance in meters into the provided instance.
+     *
+     * @param meters distance (meters).
+     * @param result instance where the distance is stored.
+     * @return the provided result instance.
+     */
+    private static Distance toMeters(final double meters, final Distance result) {
+        result.setValue(meters);
+        result.setUnit(DistanceUnit.METER);
+        return result;
+    }
+
+    /**
+     * Stores an angle given in degrees into the provided instance, expressed in radians.
+     *
+     * @param degrees angle (degrees).
+     * @param result  instance where the angle is stored.
+     * @return the provided result instance.
+     */
+    private static Angle toAngle(final double degrees, final Angle result) {
+        result.setValue(Math.toRadians(degrees));
+        result.setUnit(AngleUnit.RADIANS);
+        return result;
     }
 
     /**

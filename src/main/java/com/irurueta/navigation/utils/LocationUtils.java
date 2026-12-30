@@ -16,6 +16,9 @@
 package com.irurueta.navigation.utils;
 
 import com.irurueta.navigation.geodesic.Geodesic;
+import com.irurueta.navigation.geodesic.GeodesicData;
+import com.irurueta.units.Angle;
+import com.irurueta.units.AngleUnit;
 import com.irurueta.units.Distance;
 import com.irurueta.units.DistanceUnit;
 
@@ -82,7 +85,7 @@ public final class LocationUtils {
      * default locale, and so is not guaranteed to round-trip with
      * {@link #convert(String)}.
      *
-     * @param coordinate coordinate to be converted.
+     * @param coordinate coordinate to be converted (degrees).
      * @param outputType output format.
      * @return converted coordinate.
      * @throws IllegalArgumentException if coordinate is less than
@@ -134,7 +137,7 @@ public final class LocationUtils {
      * {@link #convert(double, int)}.
      *
      * @param coordinate coordinate to be parsed.
-     * @return parsed value.
+     * @return parsed value (degrees).
      * @throws NullPointerException     if coordinate is null
      * @throws IllegalArgumentException if the coordinate is not
      *                                  in one of the valid formats.
@@ -208,17 +211,24 @@ public final class LocationUtils {
     /**
      * Computes the approximate distance in meters between two locations, and the initial and final bearings of the
      * shortest path between them. Distance and bearing are defined using the WGS84 ellipsoid.
+     * <p>
+     * Latitudes outside [&minus;90&deg;, 90&deg;] are not rejected. An invalid starting latitude produces {@code NaN}
+     * distance and bearings, but an invalid ending latitude can produce finite values that are meaningless, so
+     * latitudes must be checked before calling this method.
      *
-     * @param startLatitude  the starting latitude.
-     * @param startLongitude the starting longitude.
-     * @param endLatitude    the ending latitude.
-     * @param endLongitude   the ending longitude.
-     * @param results        instance containing results.
+     * @param startLatitude  the starting latitude (degrees).
+     * @param startLongitude the starting longitude (degrees).
+     * @param endLatitude    the ending latitude (degrees).
+     * @param endLongitude   the ending longitude (degrees).
+     * @param results        instance where results are stored: distance in meters, coordinates and bearings in
+     *                       degrees.
+     * @deprecated use {@link Geodesic#inverse(double, double, double, double)} of {@link Geodesic#WGS84}, which takes
+     * degrees and returns a {@link GeodesicData} with the distance (meters) and azimuths (degrees).
      */
+    @Deprecated(since = "1.9.0")
     public static void distanceAndBearing(
             final double startLatitude, final double startLongitude, final double endLatitude,
             final double endLongitude, final BearingDistance results) {
-        //noinspection all
         final var data = Geodesic.WGS84.inverse(startLatitude, startLongitude, endLatitude, endLongitude);
         results.startLatitude = data.getLat1();
         results.startLongitude = data.getLon1();
@@ -232,13 +242,20 @@ public final class LocationUtils {
     /**
      * Computes the approximate distance in meters between two locations, and the initial and final bearings of the
      * shortest path between them. Distance and bearing are defined using the WGS84 ellipsoid.
+     * <p>
+     * Latitudes outside [&minus;90&deg;, 90&deg;] are not rejected. An invalid starting latitude produces {@code NaN}
+     * distance and bearings, but an invalid ending latitude can produce finite values that are meaningless, so
+     * latitudes must be checked before calling this method.
      *
-     * @param startLatitude  the starting latitude.
-     * @param startLongitude the starting longitude.
-     * @param endLatitude    the ending latitude.
-     * @param endLongitude   the ending longitude.
-     * @return bearing and distance results.
+     * @param startLatitude  the starting latitude (degrees).
+     * @param startLongitude the starting longitude (degrees).
+     * @param endLatitude    the ending latitude (degrees).
+     * @param endLongitude   the ending longitude (degrees).
+     * @return bearing and distance results: distance in meters, coordinates and bearings in degrees.
+     * @deprecated use {@link Geodesic#inverse(double, double, double, double)} of {@link Geodesic#WGS84}, which takes
+     * degrees and returns a {@link GeodesicData} with the distance (meters) and azimuths (degrees).
      */
+    @Deprecated(since = "1.9.0")
     public static BearingDistance distanceAndBearing(
             final double startLatitude, final double startLongitude, final double endLatitude,
             final double endLongitude) {
@@ -250,22 +267,29 @@ public final class LocationUtils {
     /**
      * Computes the approximate distance in meters between two locations, and the initial and final bearings of the
      * shortest path between them. Distance and bearing are defined using the WGS84 ellipsoid.
+     * <p>
+     * Latitudes outside [&minus;90&deg;, 90&deg;] are not rejected. An invalid starting latitude produces {@code NaN}
+     * distance and bearings, but an invalid ending latitude can produce finite values that are meaningless, so
+     * latitudes must be checked before calling this method.
      *
-     * @param startLatitude  the starting latitude.
-     * @param startLongitude the starting longitude.
-     * @param endLatitude    the ending latitude.
-     * @param endLongitude   the ending longitude.
-     * @param results        array containing results. First element will contain distance. Second element will contain
-     *                       initial bearing (optional). Third element will contain ending bearing (optional).
+     * @param startLatitude  the starting latitude (degrees).
+     * @param startLongitude the starting longitude (degrees).
+     * @param endLatitude    the ending latitude (degrees).
+     * @param endLongitude   the ending longitude (degrees).
+     * @param results        array containing results. First element will contain distance (meters). Second element will
+     *                       contain initial bearing (degrees, optional). Third element will contain ending bearing
+     *                       (degrees, optional).
      * @throws IllegalArgumentException if results does not have at least 1 element.
+     * @deprecated use {@link Geodesic#inverse(double, double, double, double)} of {@link Geodesic#WGS84}, which takes
+     * degrees and returns a {@link GeodesicData} with the distance (meters) and azimuths (degrees).
      */
+    @Deprecated(since = "1.9.0")
     public static void distanceAndBearing(
             final double startLatitude, final double startLongitude, final double endLatitude,
             final double endLongitude, final double[] results) {
         if (results.length == 0) {
             throw new IllegalArgumentException();
         }
-        //noinspection all
         final var data = Geodesic.WGS84.inverse(startLatitude, startLongitude, endLatitude, endLongitude);
         results[0] = data.getS12();
         if (results.length > 1) {
@@ -277,59 +301,73 @@ public final class LocationUtils {
     }
 
     /**
-     * Computes the approximate distance in meters between two locations.
+     * Computes the approximate distance in meters between two locations, using the WGS84 ellipsoid.
      *
-     * @param startLatitude  the starting latitude.
-     * @param startLongitude the starting longitude.
-     * @param endLatitude    the ending latitude.
-     * @param endLongitude   the ending longitude.
+     * @param startLatitude  the starting latitude (degrees).
+     * @param startLongitude the starting longitude (degrees).
+     * @param endLatitude    the ending latitude (degrees).
+     * @param endLongitude   the ending longitude (degrees).
      * @return distance in meters between two locations.
+     * @throws IllegalArgumentException if a latitude is outside [&minus;90&deg;, 90&deg;] or an input is not finite.
      */
     public static double distanceBetweenMeters(
             final double startLatitude, final double startLongitude, final double endLatitude,
             final double endLongitude) {
-        //noinspection all
-        return Geodesic.WGS84.inverse(startLatitude, startLongitude, endLatitude, endLongitude).getS12();
+        return distanceBetween(startLatitude, startLongitude, endLatitude, endLongitude).getValue().doubleValue();
     }
 
     /**
-     * Computes the approximate distance between two locations.
+     * Computes the approximate distance between two locations, using the WGS84 ellipsoid.
      *
-     * @param startLatitude  the starting latitude.
-     * @param startLongitude the starting longitude.
-     * @param endLatitude    the ending latitude.
-     * @param endLongitude   the ending longitude.
-     * @return distance between two locations.
+     * @param startLatitude  the starting latitude (degrees).
+     * @param startLongitude the starting longitude (degrees).
+     * @param endLatitude    the ending latitude (degrees).
+     * @param endLongitude   the ending longitude (degrees).
+     * @return distance between two locations, expressed in meters.
+     * @throws IllegalArgumentException if a latitude is outside [&minus;90&deg;, 90&deg;] or an input is not finite.
      */
     public static Distance distanceBetween(
             final double startLatitude, final double startLongitude, final double endLatitude,
             final double endLongitude) {
-        return new Distance(distanceBetweenMeters(startLatitude, startLongitude, endLatitude, endLongitude),
-                DistanceUnit.METER);
+        return Geodesic.WGS84.distance(degrees(startLatitude), degrees(startLongitude), degrees(endLatitude),
+                degrees(endLongitude));
     }
 
     /**
-     * Computes the approximate distance between two locations.
+     * Computes the approximate distance between two locations, using the WGS84 ellipsoid.
      *
-     * @param startLatitude  the starting latitude.
-     * @param startLongitude the starting longitude.
-     * @param endLatitude    the ending latitude.
-     * @param endLongitude   the ending longitude.
-     * @param result         instance where distance between two locations is stored.
+     * @param startLatitude  the starting latitude (degrees).
+     * @param startLongitude the starting longitude (degrees).
+     * @param endLatitude    the ending latitude (degrees).
+     * @param endLongitude   the ending longitude (degrees).
+     * @param result         instance where distance between two locations is stored, expressed in meters.
      * @return provided result instance.
+     * @throws IllegalArgumentException if a latitude is outside [&minus;90&deg;, 90&deg;] or an input is not finite.
      */
     public static Distance distanceBetween(
             final double startLatitude, final double startLongitude, final double endLatitude,
             final double endLongitude, final Distance result) {
-        result.setValue(distanceBetweenMeters(startLatitude, startLongitude, endLatitude, endLongitude));
-        result.setUnit(DistanceUnit.METER);
-        return result;
+        return Geodesic.WGS84.distance(degrees(startLatitude), degrees(startLongitude), degrees(endLatitude),
+                degrees(endLongitude), result);
     }
 
+    /**
+     * Creates an angle from a value expressed in degrees.
+     *
+     * @param value angle value (degrees).
+     * @return a new angle expressed in degrees.
+     */
+    private static Angle degrees(final double value) {
+        return new Angle(value, AngleUnit.DEGREES);
+    }
 
     /**
-     * Contains distance and bearing.
+     * Contains distance (meters), coordinates and bearings (degrees).
+     *
+     * @deprecated use {@link Geodesic#inverse(double, double, double, double)} of {@link Geodesic#WGS84}, which takes
+     * degrees and returns a {@link GeodesicData} with the distance (meters) and azimuths (degrees).
      */
+    @Deprecated(since = "1.9.0")
     public static class BearingDistance {
         /**
          * Starting latitude (degrees).
@@ -412,16 +450,16 @@ public final class LocationUtils {
         }
 
         /**
-         * Gets distance.
+         * Gets distance, expressed in meters.
          *
-         * @return distance.
+         * @return distance (meters).
          */
         public Distance getDistance() {
             return new Distance(distance, DistanceUnit.METER);
         }
 
         /**
-         * Gets distance.
+         * Gets distance, expressed in meters.
          *
          * @param result instance where result value is stored in meters.
          * @return provided distance instance.

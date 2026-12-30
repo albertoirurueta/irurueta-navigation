@@ -35,7 +35,7 @@
  *         geodesic calculations.
  *     </li>
  *     <li>
- *         {@link com.irurueta.navigation.geodesic.GeodesicMask} constants that let you specify
+ *         {@link com.irurueta.navigation.geodesic.GeodesicOutput} values, whose sets let you specify
  *         the variables to return in {@link com.irurueta.navigation.geodesic.GeodesicData} and
  *         the capabilities of a {@link com.irurueta.navigation.geodesic.GeodesicLine}.
  *     </li>

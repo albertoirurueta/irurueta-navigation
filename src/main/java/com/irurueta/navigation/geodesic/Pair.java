@@ -18,6 +18,8 @@ package com.irurueta.navigation.geodesic;
 /**
  * A pair of double precision numbers.
  * This is like C++ class {@code std::pair<double, double>}.
+ * <p>
+ * Results are read-only for callers: values are only set within this package.
  */
 public class Pair {
 
@@ -52,15 +54,6 @@ public class Pair {
     }
 
     /**
-     * Sets the first member of the pair.
-     *
-     * @param first first member of the pair.
-     */
-    public void setFirst(final double first) {
-        this.first = first;
-    }
-
-    /**
      * Gets the second member of the pair.
      *
      * @return second member of the pair.
@@ -70,11 +63,20 @@ public class Pair {
     }
 
     /**
+     * Sets the first member of the pair.
+     *
+     * @param first first member of the pair.
+     */
+    void setFirst(final double first) {
+        this.first = first;
+    }
+
+    /**
      * Sets the second member of the pair.
      *
      * @param second second member of the pair.
      */
-    public void setSecond(final double second) {
+    void setSecond(final double second) {
         this.second = second;
     }
 }

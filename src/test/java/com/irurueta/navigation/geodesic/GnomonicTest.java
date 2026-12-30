@@ -18,7 +18,6 @@ package com.irurueta.navigation.geodesic;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 class GnomonicTest {
 
@@ -29,7 +28,6 @@ class GnomonicTest {
         final var g = new Gnomonic(Geodesic.WGS84);
 
         //check
-        assertNotNull(Geodesic.WGS84);
         assertEquals(Geodesic.WGS84.getMajorRadius(), g.getMajorRadius(), 0.0);
         assertEquals(Geodesic.WGS84.getFlattening(), g.getFlattening(), 0.0);
     }

@@ -116,6 +116,17 @@ final var frame = NEDFrame.builder()
         .build();
 ```
 
+Geodesic distances on the WGS84 ellipsoid take one call, from coordinates in radians, from `Angle` values or from
+`NEDPosition` values:
+
+```java
+import com.irurueta.navigation.geodesic.Geodesic;
+
+final var meters = Geodesic.WGS84.distance(
+        Math.toRadians(41.3851), Math.toRadians(2.1734),  // Barcelona: latitude, longitude (rad)
+        Math.toRadians(48.8566), Math.toRadians(2.3522)); // Paris: latitude, longitude (rad)
+```
+
 See the [Antora documentation site](https://albertoirurueta.github.io/irurueta-navigation) for a full walkthrough
 of the library's core concepts (GNSS, frames, lateration, geodesic, sensor calibration, indoor positioning) and
 further examples.
