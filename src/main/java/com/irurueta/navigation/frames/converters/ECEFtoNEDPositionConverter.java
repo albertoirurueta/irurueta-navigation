@@ -53,6 +53,13 @@ public class ECEFtoNEDPositionConverter {
     public static final double EARTH_ECCENTRICITY_WGS84 = Constants.EARTH_ECCENTRICITY_WGS84;
 
     /**
+     * Minimum distance to the center of the Earth, expressed in meters (m), of ECEF positions and centroids. Within
+     * about 43 km of the center, latitude and height obtained from ECEF coordinates can be NaN, and exactly at the
+     * center they are finite but meaningless.
+     */
+    public static final double MIN_DISTANCE_TO_EARTH_CENTER = 43000.0;
+
+    /**
      * Distance to the polar axis, expressed in meters (m), below which a point is considered to be on the axis.
      * It is far smaller than any meaningful distance, and prevents overflows in equations (C.29) to (C.38).
      */

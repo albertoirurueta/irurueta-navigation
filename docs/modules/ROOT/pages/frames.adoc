@@ -159,6 +159,14 @@ attitude) need to be converted.
 |NED (curvilinear) stem:[\rightarrow] ECEF (Cartesian), position only
 |(2.105) radius of curvature, (2.112) position
 
+|`ECEFtoNEDPositionCovarianceConverter`
+|ECEF (Cartesian) stem:[\rightarrow] NED (curvilinear), position and its covariance
+|Position as above, (2.150) rotation of the covariance (see <<covariance-conversion>>)
+
+|`NEDtoECEFPositionCovarianceConverter`
+|NED (curvilinear) stem:[\rightarrow] ECEF (Cartesian), position and its covariance
+|Position as above, (2.150) rotation of the covariance (see <<covariance-conversion>>)
+
 |`ECEFtoECIFrameConverter`
 |ECEF stem:[\rightarrow] ECI, accounting for Earth rotation over a time interval
 |(2.145) rotation matrix, (2.146) position
@@ -298,6 +306,53 @@ _API reference:_ `NEDFrame` (link:{javadoc-base}/frames/NEDFrame.html[javadoc], 
 `NEDtoECEFFrameConverter` (link:{javadoc-base}/frames/converters/NEDtoECEFFrameConverter.html[javadoc],
 link:{github-base}/frames/converters/NEDtoECEFFrameConverter.java[source]) +
 `ECEFFrame` (link:{javadoc-base}/frames/ECEFFrame.html[javadoc], link:{github-base}/frames/ECEFFrame.java[source])
+
+[#covariance-conversion]
+=== Position covariance between NED and ECEF
+
+`NEDtoECEFPositionCovarianceConverter` and `ECEFtoNEDPositionCovarianceConverter` convert a position together with its
+3x3 covariance, in square meters. The position is converted as above, and the covariance is rotated with the matrix
+stem:[\mathbf{C}^e_n] of (2.150) at that position, with stem:[\mathbf{C}^n_e = (\mathbf{C}^e_n)^T]:
+
+[stem]
+++++
+\Sigma_e = \mathbf{C}^n_e \, \Sigma_n \, (\mathbf{C}^n_e)^T,
+\qquad
+\Sigma_n = \mathbf{C}^e_n \, \Sigma_e \, (\mathbf{C}^e_n)^T
+++++
+
+The result is exactly symmetric, and a round trip returns the original position and covariance within rounding error.
+
+[source,java]
+----
+var ned = new NEDPosition(Math.toRadians(41.3851), Math.toRadians(2.1734), 50.0);
+var nedCovariance = Matrix.diagonal(new double[]{9.0, 4.0, 25.0}); // m^2, NED axes
+
+var ecef = new ECEFPosition();
+var ecefCovariance = new Matrix(3, 3); // resized if needed
+NEDtoECEFPositionCovarianceConverter.convertNEDtoECEF(ned, nedCovariance, ecef, ecefCovariance);
+
+// and back
+ECEFtoNEDPositionCovarianceConverter.convertECEFtoNED(ecef, ecefCovariance, ned, nedCovariance);
+----
+
+Both converters also have an instance method `convert` with the same arguments, and the destination covariance can be
+the source one. They throw `IllegalArgumentException`, without writing any result, if the covariance is not 3x3 or the
+position is within 43 km of the center of the Earth (`ECEFtoNEDPositionConverter.MIN_DISTANCE_TO_EARTH_CENTER`). WGS84
+is used. At a pole, the NED axes are those of the longitude obtained in the conversion.
+
+When the position is already known, `convertCovarianceNEDtoECEF` and `convertCovarianceECEFtoNED` rotate only the
+covariance, for NED axes at a latitude and longitude in radians. They only check the size of the covariance.
+
+The axes, distances and confidence regions of a position with its covariance are described in
+xref:averaging.adoc#confidence-regions[Confidence regions].
+
+_API reference:_ `NEDtoECEFPositionCovarianceConverter`
+(link:{javadoc-base}/frames/converters/NEDtoECEFPositionCovarianceConverter.html[javadoc],
+link:{github-base}/frames/converters/NEDtoECEFPositionCovarianceConverter.java[source]) +
+`ECEFtoNEDPositionCovarianceConverter`
+(link:{javadoc-base}/frames/converters/ECEFtoNEDPositionCovarianceConverter.html[javadoc],
+link:{github-base}/frames/converters/ECEFtoNEDPositionCovarianceConverter.java[source])
 
 === ECEF and ECI: accounting for Earth rotation
 

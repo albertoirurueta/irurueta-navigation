@@ -135,7 +135,8 @@ https://doi.org/10.1145/502122.502124[doi:10.1145/502122.502124]. Least squares 
 Pennec, X., "Intrinsic Statistics on Riemannian Manifolds: Basic Tools for Geometric Measurements," _Journal of
 Mathematical Imaging and Vision_, vol. 25, no. 1, pp. 127-154, 2006,
 https://doi.org/10.1007/s10851-006-6228-4[doi:10.1007/s10851-006-6228-4]. Gauss-Newton iteration for the mean
-(section 4.6) and covariance in the tangent space at the mean (Definition 6). Used in xref:averaging.adoc[].
+(section 4.6), covariance in the tangent space at the mean (Definition 6), Mahalanobis distance of a point on a
+manifold (Definition 7) and its approximate chi-square law (Theorem 7). Used in xref:averaging.adoc[].
 
 [[bib-karcher1977]]
 Karcher, H., "Riemannian center of mass and mollifier smoothing," _Communications on Pure and Applied Mathematics_,

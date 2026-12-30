@@ -24,5 +24,10 @@
  * with a {@link com.irurueta.navigation.averaging.PositionAverager}. The available strategies are listed in
  * {@link com.irurueta.navigation.averaging.PositionAveragingMethod}, and failures to obtain a mean are reported with a
  * {@link com.irurueta.navigation.averaging.PositionAveragingException}.
+ *
+ * <p>
+ * A position and the covariance of its error, or of a cloud of positions around it, are held together by a
+ * {@link com.irurueta.navigation.averaging.PositionWithCovariance}, which provides their confidence regions and tests
+ * whether other positions are inside them.
  */
 package com.irurueta.navigation.averaging;

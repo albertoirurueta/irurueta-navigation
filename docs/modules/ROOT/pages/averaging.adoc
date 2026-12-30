@@ -1,6 +1,6 @@
 = Position averaging
-:description: Averaging latitude, longitude and height positions with weights and covariance in irurueta-navigation, using Euclidean ECEF, n-vector or geodesic (Fréchet/Karcher) means.
-:keywords: position averaging, mean location, position covariance, n-vector, geodesic mean, Fréchet mean, Karcher mean, ECEF centroid, weighted mean, height bias, antimeridian, poles
+:description: Averaging latitude, longitude and height positions with weights and covariance in irurueta-navigation, using Euclidean ECEF, n-vector or geodesic (Fréchet/Karcher) means, and confidence regions of a position and its covariance.
+:keywords: position averaging, mean location, position covariance, n-vector, geodesic mean, Fréchet mean, Karcher mean, ECEF centroid, weighted mean, height bias, antimeridian, poles, confidence region, error ellipse, error ellipsoid, Mahalanobis distance, containment test
 
 NOTE: This documentation was generated with the assistance of AI. Please report any inaccuracies.
 
@@ -10,6 +10,8 @@ NOTE: This documentation was generated with the assistance of AI. Please report 
 The `com.irurueta.navigation.averaging` package computes the average of several positions (latitude, longitude and
 height), with optional weights, together with the covariance of those positions. `PositionAverager` offers three
 strategies, selected with the `PositionAveragingMethod` enum: `ECEF`, `N_VECTOR` and `GEODESIC` (the default).
+`PositionWithCovariance` then gives the <<confidence-regions,confidence regions>> of a position and its covariance, and
+tests whether other positions are inside them.
 
 == The problem
 
@@ -307,7 +309,8 @@ outputs, and the whole `ECEF` mean and covariance, remain WGS84.
 `PositionAveragingException`.
 
 *Singular covariances.* A covariance can be singular, for example when all positions have the same height.
-`getAccuracy3D()` and `getHorizontalAccuracy()` still return an accuracy, whose smallest value is 0.
+`getAccuracy3D()` and `getHorizontalAccuracy()` still return an accuracy, whose smallest value is 0, and
+<<confidence-regions,confidence regions>> have semi-axes of length 0 (see <<singular-covariances>>).
 
 == Usage
 
@@ -370,9 +373,219 @@ var ecefCovariance = averager.getEcefCovariance(); // 3x3, m^2, ECEF axes
 Results are `null` (or `NaN`, or 0 iterations) before the first successful `estimate()` and after a failed one.
 Changing a setting keeps the last results until the next estimation. Instances are not thread safe.
 
+`getPositionWithCovariance()` and `getPositionWithAverageCovariance()` return the mean together with one of its
+covariances, as a `PositionWithCovariance` (see <<confidence-regions>>).
+
 _API reference:_ `PositionAverager` (link:{javadoc-base}/PositionAverager.html[javadoc], link:{github-base}/PositionAverager.java[source]) +
 `PositionAveragingMethod` (link:{javadoc-base}/PositionAveragingMethod.html[javadoc], link:{github-base}/PositionAveragingMethod.java[source]) +
-`PositionAveragingException` (link:{javadoc-base}/PositionAveragingException.html[javadoc], link:{github-base}/PositionAveragingException.java[source])
+`PositionAveragingException` (link:{javadoc-base}/PositionAveragingException.html[javadoc], link:{github-base}/PositionAveragingException.java[source]) +
+`PositionWithCovariance` (link:{javadoc-base}/PositionWithCovariance.html[javadoc], link:{github-base}/PositionWithCovariance.java[source])
+
+[#confidence-regions]
+== Confidence regions
+
+`PositionWithCovariance` holds a position, the 3x3 covariance (m²) of its error, or of a cloud of positions around it,
+and the frame of the axes of that covariance. It is immutable: everything is copied in and out. From it come the
+semi-axes of the covariance, distances along the surface of the ellipsoid and the test of whether another position is
+inside the region of a confidence. Regions assume a Gaussian distribution.
+
+=== Creating it
+
+`PositionAverager` returns the mean with the covariance of the positions or with the covariance of the mean, both in NED
+axes at the mean and with the geodesic of the estimation (`null` when there are no results):
+
+[source,java]
+----
+averager.estimate();
+
+var cloud = averager.getPositionWithCovariance();          // covariance of the positions
+var average = averager.getPositionWithAverageCovariance(); // covariance of the mean
+----
+
+Both getters throw `IllegalArgumentException` if the mean is within 43 km of the center of the Earth, which only happens
+with unrealistic heights.
+
+A position and covariance obtained elsewhere (for example from a GNSS estimator) work the same way. The type of the
+position gives the frame of the axes: a `NEDPosition` takes a covariance in the north, east, down axes at that position,
+and an `ECEFPosition` one in ECEF axes. A `Geodesic` can be given as a third argument (WGS84 by default).
+
+[source,java]
+----
+var position = new NEDPosition(Math.toRadians(41.3851), Math.toRadians(2.1734), 12.0);
+var covariance = Matrix.diagonal(new double[]{9.0, 4.0, 25.0}); // m^2, NED axes
+var estimate = new PositionWithCovariance(position, covariance);
+
+var ecefEstimate = estimate.toEcef(); // same position and covariance, with ECEF axes
+var ecefCovariance = ecefEstimate.getCovariance(); // also estimate.getEcefCovariance()
+----
+
+The covariance must be finite, symmetric and positive semi-definite, the coordinates finite, the latitude within
+±90º and the position not within 43 km of the center of the Earth. Otherwise the constructors throw
+`IllegalArgumentException`. The conversion between both axes is the one of the covariance converters of
+xref:frames.adoc#covariance-conversion[Frames].
+
+=== Factors of a confidence
+
+A region of confidence stem:[p] in stem:[n] dimensions extends stem:[k] standard deviations, where stem:[k] comes from the
+inverse cumulative distribution of a chi-square distribution with stem:[n] degrees of freedom:
+
+[stem]
+++++
+k = \sqrt{\chi^{2\,-1}_n(p)}
+++++
+
+"95% is about 2 standard deviations" is only true in one dimension:
+
+[cols="1,2,2,2",options="header"]
+|===
+|Confidence |1D (one axis, or a distance along one azimuth) |2D (horizontal region) |3D (volume)
+
+|68.27% |1.000 |1.515 |1.878
+|95% |1.960 |2.448 |2.795
+|99% |2.576 |3.035 |3.368
+|===
+
+Confidences are given within (0, 1), both excluded. Every method states which dimension it uses. An accuracy returned by
+`PositionAverager` has instead the default standard deviation factor of 2, which is 86.47% in 2D and 73.85% in 3D, so
+set its confidence before reading it.
+
+=== Semi-axes and standard deviations
+
+With stem:[\lambda_i] the eigenvalues of the covariance and stem:[\mathbf{v}_i] its eigenvectors, the semi-axes of the
+ellipsoid of a confidence have lengths stem:[k \sqrt{\lambda_i}] (3D factor) along stem:[\mathbf{v}_i]. The horizontal
+ellipse is that of the north and east block stem:[\Sigma_h] of the NED covariance (2D factor):
+
+[source,java]
+----
+// 3D ellipsoid: lengths in meters in descending order, and one unit direction per column in that order
+var lengths = estimate.getSemiAxesLengths(0.95);
+var nedDirections = estimate.getNedSemiAxesDirections();
+var ecefDirections = estimate.getEcefSemiAxesDirections();
+
+// horizontal ellipse
+var semiMajorAxis = estimate.getHorizontalSemiMajorAxis(0.95); // meters
+var semiMinorAxis = estimate.getHorizontalSemiMinorAxis(0.95);
+var majorAxisAzimuth = estimate.getMajorAxisAzimuthAngle();    // clockwise from north, within [0, 180) degrees
+
+// the same regions as accuracies of irurueta-geometry
+var accuracy = estimate.getAccuracy3D(0.95);
+var horizontalAccuracy = estimate.getHorizontalAccuracy(0.95);
+
+// one standard deviation along the axes of both frames
+var northDeviation = estimate.getNorthStandardDeviation(); // also East and Down
+var xDeviation = estimate.getXStandardDeviation();         // also Y and Z
+----
+
+Lengths do not depend on the frame: only the directions change, and those in ECEF axes are the NED ones rotated. The sign
+of each direction is arbitrary, directions are not unique for semi-axes of equal length, and the three of them can form
+a left-handed system. `getAccuracy3D` and `getHorizontalAccuracy` are built from the NED covariance for both frames, so
+the rotation of their ellipsoid or ellipse is expressed in NED axes. Lengths and standard deviations have variants
+returning `Distance` (`getSemiAxesLengthsAsDistances`, `...AsDistance`).
+
+=== Distance along an azimuth
+
+With stem:[\mathbf{u} = (\cos\alpha, \sin\alpha)^T] the unit vector of azimuth stem:[\alpha] (clockwise from north), there
+are two different distances:
+
+[stem]
+++++
+r(\alpha) = \frac{k_2}{\sqrt{\mathbf{u}^T \Sigma_h^{-1} \mathbf{u}}},
+\qquad
+i(\alpha) = k_1 \sqrt{\mathbf{u}^T \Sigma_h \mathbf{u}}
+++++
+
+* `getRadius` is stem:[r(\alpha)], with the 2D factor stem:[k_2]: how far the boundary of the horizontal region is in that
+  direction. Both coordinates are inside the region at once with the requested confidence. Its largest and smallest
+  values are the semi-axes of the horizontal ellipse.
+* `getAzimuthInterval` is stem:[i(\alpha)], with the 1D factor stem:[k_1]: half the confidence interval of the
+  displacement projected on the azimuth, whatever the displacement across it is.
+
+[source,java]
+----
+var radius = estimate.getRadius(Math.toRadians(30.0), 0.95); // meters, azimuth in radians
+var interval = estimate.getAzimuthInterval(new Angle(30.0, AngleUnit.DEGREES), 0.95); // Distance
+----
+
+Both are distances on the surface of the ellipsoid, at zero height.
+
+=== Boundary of the horizontal region
+
+`getBoundary` returns positions on the horizontal ellipse, at the height of the position, reached from it with the direct
+geodesic problem (xref:reference.adoc#bib-karney2013[Karney, 2013]), so they can be drawn or given to `Geodesic.area` or
+`Geodesic.perimeter`:
+
+[source,java]
+----
+var boundary = estimate.getBoundary(0.95, 72); // unmodifiable List<NEDPosition>
+var area = estimate.getGeodesic().area(boundary); // square meters, positive
+----
+
+At least 3 positions are required. They are sampled at equal steps of the angle of the ellipse parameter, not of the
+azimuth, starting at the end of the major axis and going counter-clockwise, without repeating the first one. So
+elongated ellipses are drawn evenly.
+
+=== Containment test
+
+A position is inside the region of a confidence stem:[p] when its squared Mahalanobis distance is not larger than the
+chi-square quantile (xref:reference.adoc#bib-pennec2006[Pennec, 2006], Definition 7 and Theorem 7):
+
+[stem]
+++++
+d^2 = \boldsymbol{\delta}^T \Sigma^{-1} \boldsymbol{\delta} \le \chi^{2\,-1}_n(p)
+++++
+
+The residual stem:[\boldsymbol{\delta}] is computed as the covariance was built. With NED axes, north and east come from
+the inverse geodesic problem from the position to the tested one, and down from the difference of heights. With ECEF axes
+it is the Cartesian difference of both positions. `contains` uses stem:[n = 3] and `containsHorizontally` uses
+stem:[n = 2], ignoring the height:
+
+[source,java]
+----
+var measured = new NEDPosition(Math.toRadians(41.38511), Math.toRadians(2.17342), 15.0); // or an ECEFPosition
+
+var inside = estimate.contains(measured, 0.95);                         // 3D
+var insideHorizontally = estimate.containsHorizontally(measured, 0.95); // 2D
+var squaredDistance = estimate.getSquaredMahalanobisDistance(measured); // to rank positions
+var level = estimate.getConfidenceLevel(measured); // confidence of the region having it on its boundary
+----
+
+`getHorizontalSquaredMahalanobisDistance` and `getHorizontalConfidenceLevel` are the 2D variants.
+
+The covariance held by the value decides which question the test answers:
+
+* With the covariance of the positions (`getPositionWithCovariance`): _is this position consistent with the cloud of
+  positions?_
+* With the covariance of the mean (`getPositionWithAverageCovariance`): _is this position consistent with the estimated
+  average?_ This covariance is only valid for independent positions, and its region shrinks as positions are added.
+
+For an average obtained with the `ECEF` method, whose covariance comes from Cartesian residuals, call `toEcef()` before
+testing distant positions:
+
+[source,java]
+----
+var insideCloud = averager.getPositionWithCovariance().toEcef().containsHorizontally(measured, 0.95);
+----
+
+[#singular-covariances]
+=== Singular covariances
+
+A singular covariance is accepted and no result is `NaN`. A direction has no spread when its variance is not larger than
+1e-14 times the largest one:
+
+* Its semi-axis has length 0, and `getRadius` is 0 along an azimuth without spread.
+* A tested position is only inside a region when its residual along such directions is not larger than the larger of
+  1e-6 m and 1e-7 times the largest standard deviation. Otherwise the squared distance is infinite and the confidence level
+  is 1.
+* With a horizontal covariance of rank 1, `getBoundary` positions lie within the segment of the major axis, so all but the
+  ones at its ends are closer than `getRadius` of their azimuth. With a zero one, all of them are the position itself.
+* With a zero covariance only the position itself is inside.
+
+The degrees of freedom are still 3 or 2, so the fraction of the positions of a singular distribution inside a region is
+larger than its confidence.
+
+_API reference:_ `PositionWithCovariance` (link:{javadoc-base}/PositionWithCovariance.html[javadoc],
+link:{github-base}/PositionWithCovariance.java[source]) +
+`PositionAverager` (link:{javadoc-base}/PositionAverager.html[javadoc], link:{github-base}/PositionAverager.java[source])
 
 == References
 

@@ -296,9 +296,11 @@ public class Geodesic {
     private static final int MAXIT2 = MAXIT1 + GeoMath.DIGITS + 10;
 
     /**
-     * Base tolerance.
+     * Base tolerance, equal to {@link GeoMath#EPSILON}. It is written as a literal so that it is a compile-time
+     * constant: {@link #WGS84} is created before the other static fields of this class are initialized, and its
+     * constructor would otherwise read the tolerances derived from this one as zero.
      */
-    private static final double TOL0 = GeoMath.EPSILON;
+    private static final double TOL0 = 0x1.0p-52;
 
     /**
      * Increase multiplier in defn of TOl1 from 100 to 200 to fix inverse case
@@ -307,9 +309,10 @@ public class Geodesic {
     private static final double TOL1 = 200 * TOL0;
 
     /**
-     * Square root of the base tolerance.
+     * Square root of the base tolerance. It is written as a literal so that it is a compile-time constant, as
+     * {@link #TOL0}.
      */
-    private static final double TOL2 = Math.sqrt(TOL0);
+    private static final double TOL2 = 0x1.0p-26;
 
     /**
      * Check on bisection interval.
