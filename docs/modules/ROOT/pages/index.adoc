@@ -35,6 +35,9 @@ variants (RANSAC, PROSAC, LMedS, MSAC) for measurements containing outliers.
 xref:geodesic.adoc[`geodesic`]:: Geodesic calculations on the WGS84 ellipsoid — distances, bearings,
 direct/inverse geodetic problems — built on GeographicLib.
 
+xref:averaging.adoc[`averaging`]:: Weighted average of several positions (latitude, longitude, height) and its
+covariance, with Euclidean (ECEF), n-vector and geodesic means.
+
 The constants shared by all these packages (WGS84 ellipsoid, Earth rotation and gravitation, speed of light) are in
 `com.irurueta.navigation.Constants`.
 
@@ -56,7 +59,7 @@ flowchart LR
 == Where to go next
 
 * xref:installation.adoc[] — add irurueta-navigation as a dependency to your project.
-* xref:frames.adoc[], xref:gnss.adoc[], xref:lateration.adoc[], xref:geodesic.adoc[] — equations, algorithms, and
-  code examples for each package.
+* xref:frames.adoc[], xref:gnss.adoc[], xref:lateration.adoc[], xref:geodesic.adoc[],
+  xref:averaging.adoc[] — equations, algorithms, and code examples for each package.
 * xref:reference.adoc[] — links to the generated Javadoc, test, coverage, and code-quality reports, the project's
   SonarCloud dashboard, and the full bibliography.

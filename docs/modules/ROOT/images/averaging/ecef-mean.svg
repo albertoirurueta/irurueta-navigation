@@ -1,0 +1,32 @@
+<svg viewBox="0 0 480 300" xmlns="http://www.w3.org/2000/svg" font-family="Helvetica, Arial, sans-serif">
+  <rect x="0" y="0" width="480" height="300" fill="#ffffff"/>
+  <text x="10" y="20" fill="#4a5568" font-size="12">Cross-section of the Earth: the centroid of points on the surface lies below it</text>
+
+  <!-- Surface: circle of radius 400 centered at (240, 520) -->
+  <path d="M 2.1 198.5 A 400 400 0 0 1 477.9 198.5" fill="none" stroke="#4a5568" stroke-width="1.8"/>
+  <text x="424" y="150" fill="#4a5568" font-size="11">surface</text>
+
+  <!-- Positions at -35 and +35 degrees -->
+  <line x1="10.6" y1="192.3" x2="469.4" y2="192.3" stroke="#2b6cb0" stroke-width="1" stroke-dasharray="4,3"/>
+  <circle cx="10.6" cy="192.3" r="5" fill="#2b6cb0"/>
+  <text x="18" y="212" fill="#2b6cb0" font-size="12" font-weight="bold">r&#8321;</text>
+  <circle cx="469.4" cy="192.3" r="5" fill="#2b6cb0"/>
+  <text x="448" y="212" fill="#2b6cb0" font-size="12" font-weight="bold">r&#8322;</text>
+
+  <!-- Centroid -->
+  <circle cx="240" cy="192.3" r="5" fill="#c05621"/>
+  <text x="250" y="210" fill="#c05621" font-size="12" font-weight="bold">ECEF mean</text>
+  <text x="250" y="225" fill="#c05621" font-size="10.5">centroid of r&#8321; and r&#8322;</text>
+
+  <!-- Surface point above the centroid and height bias -->
+  <circle cx="240" cy="120" r="5" fill="#2f855a"/>
+  <text x="250" y="112" fill="#2f855a" font-size="12" font-weight="bold">mean on the surface</text>
+  <line x1="240" y1="126" x2="240" y2="186" stroke="#1a202c" stroke-width="1.5"/>
+  <path d="M 235 134 L 240 126 L 245 134" fill="none" stroke="#1a202c" stroke-width="1.5"/>
+  <path d="M 235 178 L 240 186 L 245 178" fill="none" stroke="#1a202c" stroke-width="1.5"/>
+  <text x="232" y="160" fill="#1a202c" font-size="12" text-anchor="end">height bias &#916;h</text>
+
+  <!-- Towards the center -->
+  <line x1="240" y1="198" x2="240" y2="290" stroke="#a0aec0" stroke-width="1" stroke-dasharray="2,4"/>
+  <text x="250" y="284" fill="#718096" font-size="10.5">towards the center of the Earth</text>
+</svg>

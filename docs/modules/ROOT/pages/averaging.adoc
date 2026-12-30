@@ -1,0 +1,389 @@
+= Position averaging
+:description: Averaging latitude, longitude and height positions with weights and covariance in irurueta-navigation, using Euclidean ECEF, n-vector or geodesic (Fréchet/Karcher) means.
+:keywords: position averaging, mean location, position covariance, n-vector, geodesic mean, Fréchet mean, Karcher mean, ECEF centroid, weighted mean, height bias, antimeridian, poles
+
+NOTE: This documentation was generated with the assistance of AI. Please report any inaccuracies.
+
+:javadoc-base: https://albertoirurueta.github.io/irurueta-navigation/mvn-site/apidocs/com/irurueta/navigation/averaging
+:github-base: https://github.com/albertoirurueta/irurueta-navigation/blob/master/src/main/java/com/irurueta/navigation/averaging
+
+The `com.irurueta.navigation.averaging` package computes the average of several positions (latitude, longitude and
+height), with optional weights, together with the covariance of those positions. `PositionAverager` offers three
+strategies, selected with the `PositionAveragingMethod` enum: `ECEF`, `N_VECTOR` and `GEODESIC` (the default).
+
+== The problem
+
+The simplest average treats latitude stem:[L], longitude stem:[\lambda] and height stem:[h] as plain numbers:
+
+[stem]
+++++
+\bar{L} = \frac{1}{N} \sum_i L_i, \qquad
+\bar{\lambda} = \frac{1}{N} \sum_i \lambda_i, \qquad
+\bar{h} = \frac{1}{N} \sum_i h_i
+++++
+
+It is not offered by this library, because it gives wrong results:
+
+image::averaging/naive-averaging.svg["The arithmetic mean of longitudes 179 and -179 degrees is 0 instead of 180, and the arithmetic mean of two positions on opposite sides of a pole stays at their latitude instead of reaching the pole",width=700]
+
+* Longitude wraps at ±180º: the arithmetic mean of 179º and -179º is 0º instead of 180º. A circular mean
+  (xref:reference.adoc#bib-mardia2000[Mardia & Jupp, 2000]) fixes only this case.
+* Near a pole the longitude loses its meaning and latitude cannot go past ±90º. The mean of (80º, 0º) and
+  (80º, 180º) is the pole, but averaging latitudes gives 80º, with an arbitrary longitude.
+* A covariance of latitude, longitude and height mixes squared radians and square meters, and the east scale depends
+  on the latitude, so it is not a metric covariance.
+
+Converting to Cartesian ECEF coordinates and averaging there avoids all of this, but the centroid of points lying on a
+curved surface is below the surface, so its height is biased (see <<height-bias>>). The `N_VECTOR` and `GEODESIC`
+strategies average the horizontal position on the surface of the ellipsoid and the heights on their own, so the mean
+height always lies between the smallest and the largest input height.
+
+== Strategies
+
+Positions are stem:[p_i = (L_i, \lambda_i, h_i)] (latitude, longitude, height), with weights stem:[w_i \ge 0] (all 1
+when not given) whose sum is stem:[W = \sum w_i].
+
+The three strategies differ in the space where the mean is taken: straight through the Earth (`ECEF`), on the
+directions of the normals (`N_VECTOR`), or along the surface (`GEODESIC`). The table in <<height-bias>> shows how far
+apart their results are.
+
+=== A single position
+
+When only one position has a non-zero weight there is nothing to average, whatever the method is. The mean is an exact
+copy of that position, no iteration is run, and every covariance is the zero matrix:
+
+[stem]
+++++
+\bar{p} = p_1, \qquad \Sigma_n = \mathbf{0}
+++++
+
+Positions with zero weight never affect a result, so several positions where all but one have zero weight are this
+same case.
+
+=== Euclidean mean (`ECEF`)
+
+Each position is converted to Cartesian ECEF coordinates (see xref:frames.adoc[]), where averaging is the ordinary
+centroid. With stem:[\mathbf{r}_i] the ECEF coordinates of stem:[p_i]:
+
+[stem]
+++++
+\bar{\mathbf{r}} = \frac{1}{W} \sum_i w_i \mathbf{r}_i
+++++
+
+The mean position is stem:[\bar{\mathbf{r}}] converted back to latitude, longitude and height. The covariance in ECEF
+axes is rotated into the NED axes at the mean, with stem:[C] the ECEF to NED rotation there, and stem:[D] the
+normalization of <<covariance>>:
+
+[stem]
+++++
+\Sigma_e = \frac{1}{D} \sum_i w_i (\mathbf{r}_i - \bar{\mathbf{r}}) (\mathbf{r}_i - \bar{\mathbf{r}})^T,
+\qquad
+\Sigma_n = C \, \Sigma_e \, C^T
+++++
+
+It is a closed form, and Cartesian coordinates have no singularity at the poles or at the ±180º meridian. Its drawback
+is that the straight line between two points of a curved surface passes below the surface, so the centroid sinks:
+
+image::averaging/ecef-mean.svg["Cross-section of the Earth where the centroid of two positions on the surface lies on the chord joining them, below the surface",width=520]
+
+The amount is derived in <<height-bias>>. For positions that are measurements of one same point it is negligible, and
+the centroid is then the natural estimate, because it lies inside the cloud of measurements.
+
+=== n-vector mean (`N_VECTOR`)
+
+The n-vector of a position is the unit normal to the ellipsoid there, which does not depend on the height:
+
+[stem]
+++++
+\mathbf{n}_i = (\cos L_i \cos \lambda_i, \; \cos L_i \sin \lambda_i, \; \sin L_i)^T
+++++
+
+The mean follows xref:reference.adoc#bib-gade2010[Gade, 2010], section 5.3.6, equation (17), where it is stated for a
+spherical Earth. On the ellipsoid it averages the normals:
+
+image::averaging/n-vector-mean.svg["Three positions on the surface with their unit normals, and the normalized sum of the normals pointing to the mean position on the surface",width=520]
+
+The n-vectors are averaged as ordinary vectors, and the result is scaled back to unit length, so it is again the normal
+at a point of the surface:
+
+[stem]
+++++
+\mathbf{s} = \frac{1}{W} \sum_i w_i \mathbf{n}_i, \qquad \bar{R} = \lVert \mathbf{s} \rVert, \qquad
+\bar{\mathbf{n}} = \frac{\mathbf{s}}{\bar{R}}
+++++
+
+[stem]
+++++
+\bar{L} = \operatorname{atan2}\left(\bar{n}_z, \sqrt{\bar{n}_x^2 + \bar{n}_y^2}\right), \qquad
+\bar{\lambda} = \operatorname{atan2}(\bar{n}_y, \bar{n}_x), \qquad
+\bar{h} = \frac{1}{W} \sum_i w_i h_i
+++++
+
+The mean resultant length stem:[\bar{R}] (xref:reference.adoc#bib-mardia2000[Mardia & Jupp, 2000]) lies between 0 and
+1: it is close to 1 for clustered positions and close to 0 when the mean is ill-defined. When the n-vectors cancel each
+other (stem:[\bar{R} = 0], as with two antipodal positions) the sum has no direction and the mean does not exist.
+
+It is a closed form too. It is a "center of gravity" of the directions, which is close to, but not the same as, the
+point that minimizes distances measured along the surface.
+
+=== Geodesic mean (`GEODESIC`)
+
+The point of the ellipsoid minimizing the weighted sum of squared geodesic distances stem:[d] to the positions
+(xref:reference.adoc#bib-frechet1948[Fréchet, 1948], xref:reference.adoc#bib-karcher1977[Karcher, 1977]):
+
+[stem]
+++++
+\bar{p} = \arg\min_p \sum_i w_i \, d(p, p_i)^2
+++++
+
+It is found with Algorithm A1 of xref:reference.adoc#bib-buss2001[Buss & Fillmore, 2001] (section 3), which is the
+Gauss-Newton iteration of xref:reference.adoc#bib-pennec2006[Pennec, 2006] (section 4.6), with the ellipsoidal
+geodesics of xref:geodesic.adoc[] (xref:reference.adoc#bib-karney2013[Karney, 2013]) instead of great circles:
+
+. Start at the n-vector mean.
+. Solve the inverse geodesic problem from the estimate to each position, which gives its distance stem:[s_i] and initial
+azimuth stem:[\alpha_i]. The tangent vector, in north and east meters, is
+stem:[\mathbf{v}_i = (s_i \cos \alpha_i, \; s_i \sin \alpha_i)^T].
+. Average the tangent vectors:
++
+[stem]
+++++
+\bar{\mathbf{v}} = \frac{1}{W} \sum_i w_i \mathbf{v}_i
+++++
+. Stop if stem:[\lVert \bar{\mathbf{v}} \rVert] is below the tolerance (1e-6 m by default). Otherwise move the estimate
+with the direct geodesic problem that distance, along azimuth stem:[\operatorname{atan2}(\bar{v}_E, \bar{v}_N)], and go
+back to step 2.
+
+image::averaging/geodesic-mean.svg["Tangent plane at the current estimate, with one vector towards each position and their mean pointing to the next estimate",width=520]
+
+The iteration works because the gradient of the cost above, halved and divided by stem:[W], is minus the mean tangent
+vector:
+
+[stem]
+++++
+\nabla \left( \frac{1}{2 W} \sum_i w_i \, d(p, p_i)^2 \right) = -\bar{\mathbf{v}}
+++++
+
+so the cost is stationary exactly where stem:[\bar{\mathbf{v}} = \mathbf{0}], and each step moves the estimate
+downhill by that vector. On a plane the tangent vectors are the plain differences stem:[p_i - p], and a single step
+lands on the arithmetic mean; on the ellipsoid a few steps are needed (1 to 3 for clustered positions).
+
+The height is the weighted mean stem:[\bar{h}], as in `N_VECTOR`.
+
+[#covariance]
+== Covariance
+
+The covariance of the positions is a 3x3 matrix in square meters, in the north, east, down axes at the mean position.
+For `ECEF` it is stem:[\Sigma_n] above. For `N_VECTOR` and `GEODESIC` it is the covariance in the tangent space at the
+mean (xref:reference.adoc#bib-pennec2006[Pennec, 2006], Definition 6 in section 5):
+
+[stem]
+++++
+\boldsymbol{\delta}_i = \left(s_i \cos \alpha_i, \; s_i \sin \alpha_i, \; -(h_i - \bar{h})\right)^T,
+\qquad
+\Sigma_n = \frac{1}{D} \sum_i w_i \boldsymbol{\delta}_i \boldsymbol{\delta}_i^T
+++++
+
+The residuals are not centered again, so for `N_VECTOR`, whose horizontal residuals do not necessarily average to zero,
+it is the second moment about the reported mean.
+
+The normalization stem:[D] is stem:[W] for the population covariance, or the unbiased one of reliability weights (the
+default), which equals stem:[N - 1] for unit weights:
+
+[stem]
+++++
+D = W - \frac{\sum_i w_i^2}{W}
+++++
+
+The covariance of the mean itself, valid for independent positions, is (stem:[\Sigma_n / N] for unit weights):
+
+[stem]
+++++
+\Sigma_{\bar{p}} = \Sigma_n \, \frac{\sum_i w_i^2}{W^2}
+++++
+
+It can also be expressed in latitude, longitude and height, in squared radians and square meters:
+
+[stem]
+++++
+\Sigma_c = T \, \Sigma_n \, T^T, \qquad
+T = \operatorname{diag}\left(\frac{1}{R_N + \bar{h}}, \; \frac{1}{(R_E + \bar{h}) \cos \bar{L}}, \; -1\right)
+++++
+
+where stem:[R_N] is the meridian radius of curvature (xref:reference.adoc#bib-groves2013[Groves, 2013], equation
+(2.105)) and stem:[R_E] the transverse one (equation (2.106)) at the mean latitude.
+
+Horizontal residuals of `N_VECTOR` and `GEODESIC` are distances on the ellipsoid, at zero height. At the mean height
+stem:[\bar{h}] the true distances are larger by a factor of about stem:[1 + \bar{h} / R] (0.16% at 10 km).
+
+[#height-bias]
+== Height bias of the Euclidean mean
+
+The `ECEF` mean sinks below the mean height by approximately the following amount, where stem:[\sigma_N] and
+stem:[\sigma_E] are the north and east standard deviations of the positions and stem:[R] the radius of the Earth:
+
+[stem]
+++++
+\Delta h \approx -\frac{\sigma_N^2 + \sigma_E^2}{2 R}
+++++
+
+It follows from the geometry of the figure in <<_euclidean_mean_ecef>>. On a sphere of radius stem:[R], a position at
+distance stem:[d_i] along the surface from the mean is at an angle stem:[\theta_i = d_i / R] from it, as seen from the
+center. Its component along the vertical of the mean is stem:[R \cos \theta_i], so it lies below the tangent plane at
+the mean by
+
+[stem]
+++++
+R (1 - \cos \theta_i) \approx \frac{R \, \theta_i^2}{2} = \frac{d_i^2}{2 R}
+++++
+
+The centroid is below the surface by the mean of these drops, and the mean of stem:[d_i^2] is
+stem:[\sigma_N^2 + \sigma_E^2]. For example, a spread of 10 km in each direction gives
+stem:[2 \cdot (10^4)^2 / (2 \cdot 6.371 \cdot 10^6) \approx 15.7] m.
+
+The values below were measured with a prototype of the three strategies, for 2000 Gaussian positions around 41.4ºN
+2.2ºE (WGS84, tolerance 1e-6 m). A is `ECEF`, B is `N_VECTOR` and C is `GEODESIC`.
+
+[cols="1,2,2,1,1,1",options="header"]
+|===
+|Spread (stem:[\sigma_N = \sigma_E]) |Height of A minus mean height |Predicted |B vs C (horizontal)
+|A vs C (horizontal) |Iterations of C
+
+|10 m |< 0.1 mm |-0.016 mm |< 1 µm |< 1 µm |1
+|1 km |-0.154 m |-0.154 m |1.0 mm |0.08 mm |2
+|10 km |-16.03 m |-16.04 m |0.11 m |0.3 mm |2
+|100 km |-1572 m |-1574 m |10.8 m |0.47 m |3
+|1000 km |-150.6 km |-152.0 km |796 m |211 m |6
+|===
+
+== How to choose
+
+[cols="1,3",options="header"]
+|===
+|Method |Use it when
+
+|`GEODESIC` (default)
+|In general. It is the least squares mean on the surface, has no height bias and no singularity at the poles or at the
+±180º meridian, and needs few iterations for clustered positions.
+
+|`N_VECTOR`
+|The cost matters, since it is a closed form, or the positions are spread over more than a hemisphere. It is a "center
+of gravity" mean, not the point minimizing distances on the surface.
+
+|`ECEF`
+|The positions are repeated measurements of a single point (for example the fixes of a static receiver), or a plain
+Euclidean mean and covariance in ECEF axes are wanted. It is a closed form, with the <<height-bias,height bias>>.
+|===
+
+== Limits
+
+*Undefined means.* Antipodal positions, or positions spread evenly around the Earth, have no meaningful mean.
+`estimate()` throws `PositionAveragingException`:
+
+* With `ECEF`, when the centroid is within 43 km of the center of the Earth, where latitude and height cannot be
+  obtained reliably, or cannot be converted to finite coordinates. Positions given in ECEF coordinates within that
+  distance are rejected with an `IllegalArgumentException`.
+* With `N_VECTOR` and `GEODESIC`, when stem:[\bar{R}] is below 1e-12.
+
+Positions that are only close to those configurations still give a mean, which is very sensitive to small changes in
+them. `getMeanResultantLength()` shows how close they are.
+
+*Non-convergence.* `GEODESIC` also throws `PositionAveragingException` when the tolerance is not met within the maximum
+number of iterations (100 by default).
+
+*Uniqueness of the geodesic mean.* On a sphere, the mean is unique when all positions with non-zero weight lie in a
+closed hemisphere and at least one of them is interior to it (xref:reference.adoc#bib-buss2001[Buss & Fillmore, 2001],
+Theorem 1). On the ellipsoid this is an approximation. A `getMaxDistance()` below a quarter of a great circle, about
+10000 km, shows that the positions lie in the hemisphere centered at the mean
+(xref:reference.adoc#bib-pennec2006[Pennec, 2006], section 4.6). This check is sufficient but not necessary. Without
+the condition, the iteration can converge to a local minimum, and `estimate()` does not fail. For the existence and
+uniqueness of these means on Riemannian manifolds see also xref:reference.adoc#bib-afsari2011[Afsari, 2011].
+
+*WGS84 in ECEF conversions.* Conversions to and from ECEF coordinates always use the WGS84 ellipsoid. When a different
+`Geodesic` is set, geodesic means, residuals, distances and radii of curvature use its ellipsoid, while ECEF inputs and
+outputs, and the whole `ECEF` mean and covariance, remain WGS84.
+
+*Curvilinear covariance at a pole.* The longitude variance is undefined there, so `getCurvilinearCovariance()` throws
+`PositionAveragingException`.
+
+*Singular covariances.* A covariance can be singular, for example when all positions have the same height.
+`getAccuracy3D()` and `getHorizontalAccuracy()` still return an accuracy, whose smallest value is 0.
+
+== Usage
+
+`NEDPosition` latitudes and longitudes are in radians and heights in meters. The builder only stores values, which are
+validated by `build()`:
+
+[source,java]
+----
+var positions = List.of(
+        new NEDPosition(Math.toRadians(41.3851), Math.toRadians(2.1734), 12.0),
+        new NEDPosition(Math.toRadians(41.3852), Math.toRadians(2.1736), 14.0),
+        new NEDPosition(Math.toRadians(41.3850), Math.toRadians(2.1735), 13.0));
+
+var averager = PositionAverager.builder()
+        .positions(positions)
+        .build(); // GEODESIC method and unbiased covariance by default
+averager.estimate(); // throws NotReadyException or PositionAveragingException
+
+var mean = averager.getAveragePosition();         // NEDPosition
+var ecefMean = averager.getAverageEcefPosition(); // ECEFPosition
+
+var covariance = averager.getCovariance();            // 3x3, m^2, NED axes at the mean
+var meanCovariance = averager.getAverageCovariance(); // covariance of the mean
+var accuracy = averager.getHorizontalAccuracy();      // throws NonSymmetricPositiveDefiniteMatrixException
+var largestError = accuracy.getLargestAccuracy();     // Distance
+
+var maxDistance = averager.getMaxDistance(); // meters, from the mean to the farthest position
+var iterations = averager.getIterations();
+----
+
+Weights and the other settings are optional, and each one also has a setter:
+
+[source,java]
+----
+var averager = PositionAverager.builder()
+        .positions(positions)
+        .weights(new double[]{1.0, 2.0, 1.0})
+        .method(PositionAveragingMethod.N_VECTOR)
+        .unbiasedCovariance(false)
+        .build();
+averager.estimate();
+
+var curvilinear = averager.getCurvilinearCovariance(); // latitude, longitude (rad^2), height (m^2)
+----
+
+Positions in ECEF coordinates, in meters, are given with `setEcefPositions` or `ecefPositions`:
+
+[source,java]
+----
+// ecefPositions is a List<ECEFPosition>
+var averager = PositionAverager.builder()
+        .ecefPositions(ecefPositions)
+        .method(PositionAveragingMethod.ECEF)
+        .build();
+averager.estimate();
+
+var ecefCovariance = averager.getEcefCovariance(); // 3x3, m^2, ECEF axes
+----
+
+Results are `null` (or `NaN`, or 0 iterations) before the first successful `estimate()` and after a failed one.
+Changing a setting keeps the last results until the next estimation. Instances are not thread safe.
+
+_API reference:_ `PositionAverager` (link:{javadoc-base}/PositionAverager.html[javadoc], link:{github-base}/PositionAverager.java[source]) +
+`PositionAveragingMethod` (link:{javadoc-base}/PositionAveragingMethod.html[javadoc], link:{github-base}/PositionAveragingMethod.java[source]) +
+`PositionAveragingException` (link:{javadoc-base}/PositionAveragingException.html[javadoc], link:{github-base}/PositionAveragingException.java[source])
+
+== References
+
+* xref:reference.adoc#bib-gade2010[Gade, 2010]
+* xref:reference.adoc#bib-buss2001[Buss & Fillmore, 2001]
+* xref:reference.adoc#bib-pennec2006[Pennec, 2006]
+* xref:reference.adoc#bib-karcher1977[Karcher, 1977]
+* xref:reference.adoc#bib-frechet1948[Fréchet, 1948]
+* xref:reference.adoc#bib-afsari2011[Afsari, 2011]
+* xref:reference.adoc#bib-mardia2000[Mardia & Jupp, 2000]
+* xref:reference.adoc#bib-karney2013[Karney, 2013]
+* xref:reference.adoc#bib-groves2013[Groves, 2013]
+
+See xref:reference.adoc#bibliography[the full bibliography] for details.

@@ -9,6 +9,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- `com.irurueta.navigation.averaging` package, which computes the weighted average of several positions (latitude,
+  longitude, height) and its covariance:
+  - `PositionAverager`, with a `builder()`, which accepts `NEDPosition` or `ECEFPosition` inputs and returns the mean
+    position, the covariance in NED axes, in ECEF axes, of the mean and in latitude, longitude and height, the 2D and 3D
+    accuracies and diagnostics (mean resultant length, maximum distance and iterations).
+  - `PositionAveragingMethod` enum: `ECEF` (Euclidean mean), `N_VECTOR` (mean of n-vectors) and `GEODESIC` (least
+    squares mean on the ellipsoid, the default).
+  - `PositionAveragingException`, thrown when the mean is undefined or does not converge.
 - Release builds now fail if any dependency is a SNAPSHOT version.
 - Checkstyle, PMD, CPD and SpotBugs checks now run in the `verify` phase and fail the build on new violations or
   duplications. Skip them with `-Dquality.skip=true`.

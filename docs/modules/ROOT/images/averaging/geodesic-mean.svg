@@ -1,0 +1,52 @@
+<svg viewBox="0 0 480 330" xmlns="http://www.w3.org/2000/svg" font-family="Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="gray" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M 0 0 L 8 4 L 0 8 z" fill="#718096"/>
+    </marker>
+    <marker id="orange" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="10" refX="10" refY="5" orient="auto">
+      <path d="M 0 0 L 11 5 L 0 10 z" fill="#c05621"/>
+    </marker>
+    <marker id="axis" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M 0 0 L 8 4 L 0 8 z" fill="#a0aec0"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="480" height="330" fill="#ffffff"/>
+  <text x="10" y="20" fill="#4a5568" font-size="12">One iteration, seen in the tangent plane at the current estimate</text>
+
+  <!-- North and east axes -->
+  <line x1="40" y1="300" x2="40" y2="252" stroke="#a0aec0" stroke-width="1.2" marker-end="url(#axis)"/>
+  <line x1="40" y1="300" x2="88" y2="300" stroke="#a0aec0" stroke-width="1.2" marker-end="url(#axis)"/>
+  <text x="34" y="246" fill="#718096" font-size="11">N</text>
+  <text x="94" y="304" fill="#718096" font-size="11">E</text>
+
+  <!-- Tangent vectors from the estimate (200, 180) to each position -->
+  <line x1="200" y1="180" x2="95" y2="94" stroke="#718096" stroke-width="1.2" stroke-dasharray="4,3" marker-end="url(#gray)"/>
+  <line x1="200" y1="180" x2="324" y2="75" stroke="#718096" stroke-width="1.2" stroke-dasharray="4,3" marker-end="url(#gray)"/>
+  <line x1="200" y1="180" x2="353" y2="228" stroke="#718096" stroke-width="1.2" stroke-dasharray="4,3" marker-end="url(#gray)"/>
+  <line x1="200" y1="180" x2="153" y2="264" stroke="#718096" stroke-width="1.2" stroke-dasharray="4,3" marker-end="url(#gray)"/>
+
+  <circle cx="90" cy="90" r="5" fill="#2b6cb0"/>
+  <text x="70" y="80" fill="#2b6cb0" font-size="12" font-weight="bold">p&#8321;</text>
+  <circle cx="330" cy="70" r="5" fill="#2b6cb0"/>
+  <text x="338" y="64" fill="#2b6cb0" font-size="12" font-weight="bold">p&#8322;</text>
+  <circle cx="360" cy="230" r="5" fill="#2b6cb0"/>
+  <text x="368" y="246" fill="#2b6cb0" font-size="12" font-weight="bold">p&#8323;</text>
+  <circle cx="150" cy="270" r="5" fill="#2b6cb0"/>
+  <text x="128" y="288" fill="#2b6cb0" font-size="12" font-weight="bold">p&#8324;</text>
+
+  <text x="118" y="140" fill="#718096" font-size="11">v&#8321;</text>
+  <text x="282" y="130" fill="#718096" font-size="11">v&#8322;</text>
+  <text x="290" y="222" fill="#718096" font-size="11">v&#8323;</text>
+  <text x="182" y="236" fill="#718096" font-size="11">v&#8324;</text>
+
+  <!-- Mean tangent vector and the next estimate (232.5, 165) -->
+  <line x1="200" y1="180" x2="227" y2="167.5" stroke="#c05621" stroke-width="2.2" marker-end="url(#orange)"/>
+  <circle cx="200" cy="180" r="5" fill="#1a202c"/>
+  <text x="192" y="198" fill="#1a202c" font-size="11" text-anchor="end">current estimate</text>
+  <circle cx="232.5" cy="165" r="5.5" fill="none" stroke="#2f855a" stroke-width="2"/>
+  <text x="242" y="160" fill="#2f855a" font-size="11" font-weight="bold">next estimate</text>
+  <text x="242" y="176" fill="#c05621" font-size="11">mean of the v&#7522;</text>
+
+  <text x="470" y="304" fill="#718096" font-size="10.5" text-anchor="end">Each v&#7522; has the length and azimuth of the geodesic to p&#7522;.</text>
+  <text x="470" y="318" fill="#718096" font-size="10.5" text-anchor="end">Iterations stop when the mean vector is shorter than the tolerance.</text>
+</svg>
