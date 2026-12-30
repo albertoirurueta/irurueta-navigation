@@ -18,13 +18,13 @@ package com.irurueta.navigation.frames.converters;
 import com.irurueta.algebra.Matrix;
 import com.irurueta.algebra.WrongSizeException;
 import com.irurueta.geometry.InvalidRotationMatrixException;
+import com.irurueta.navigation.Constants;
 import com.irurueta.navigation.frames.CoordinateTransformation;
 import com.irurueta.navigation.frames.ECEFFrame;
 import com.irurueta.navigation.frames.ECIFrame;
 import com.irurueta.navigation.frames.ECIorECEFFrame;
 import com.irurueta.navigation.frames.FrameType;
 import com.irurueta.navigation.frames.InvalidSourceAndDestinationFrameTypeException;
-import com.irurueta.navigation.geodesic.Constants;
 import com.irurueta.units.Time;
 import com.irurueta.units.TimeConverter;
 import com.irurueta.units.TimeUnit;
@@ -42,7 +42,7 @@ public class ECEFtoECIFrameConverter implements TimeIntervalFrameConverter<ECEFF
     /**
      * Earth rotation rate expressed in radians per second (rad/s).
      */
-    public static final double EARTH_ROTATION_RATE = Constants.EARTH_ROTATION_RATE;
+    public static final double EARTH_ROTATION_RATE_WGS84 = Constants.EARTH_ROTATION_RATE_WGS84;
 
     /**
      * Converts source ECEF frame to a new ECI frame instance.
@@ -148,7 +148,7 @@ public class ECEFtoECIFrameConverter implements TimeIntervalFrameConverter<ECEFF
     public static void convertECEFtoECI(final double timeInterval, final ECEFFrame source, final ECIFrame destination) {
         try {
             // Calculate ECEF to ECI coordinate transformation matrix using (2.145)
-            final var alpha = EARTH_ROTATION_RATE * timeInterval;
+            final var alpha = EARTH_ROTATION_RATE_WGS84 * timeInterval;
             final var cei = CoordinateTransformation.ecefToEciMatrixFromAngle(alpha);
 
             // Transform position using (2.146)
@@ -167,7 +167,7 @@ public class ECEFtoECIFrameConverter implements TimeIntervalFrameConverter<ECEFF
             tmp.setElementAtIndex(0, -source.getY());
             tmp.setElementAtIndex(1, source.getX());
             tmp.setElementAtIndex(2, 0.0);
-            tmp.multiplyByScalar(EARTH_ROTATION_RATE);
+            tmp.multiplyByScalar(EARTH_ROTATION_RATE_WGS84);
 
             final var vEbe = new Matrix(ECIorECEFFrame.NUM_VELOCITY_COORDINATES, 1);
             vEbe.setElementAtIndex(0, source.getVx());

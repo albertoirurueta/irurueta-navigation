@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.irurueta.navigation.geodesic;
+package com.irurueta.navigation;
 
 /**
  * Constants used for GNSS/INS navigation.
@@ -38,22 +38,22 @@ public final class Constants {
     /**
      * Earth eccentricity as defined on the WGS84 ellipsoid.
      */
-    public static final double EARTH_ECCENTRICITY = 0.0818191908425;
+    public static final double EARTH_ECCENTRICITY_WGS84 = 0.0818191908425;
 
     /**
      * WGS84 Earth gravitational constant expressed in m^3 * s^-2.
      */
-    public static final double EARTH_GRAVITATIONAL_CONSTANT = 3.986004418E14;
+    public static final double EARTH_GRAVITATIONAL_CONSTANT_WGS84 = 3.986004418E14;
 
     /**
      * WGS84 Earth's second gravitational constant.
      */
-    public static final double EARTH_SECOND_GRAVITATIONAL_CONSTANT = 1.082627E-3;
+    public static final double EARTH_SECOND_GRAVITATIONAL_CONSTANT_WGS84 = 1.082627E-3;
 
     /**
      * Earth rotation rate expressed in radians per second (rad/s).
      */
-    public static final double EARTH_ROTATION_RATE = 7.292115E-5;
+    public static final double EARTH_ROTATION_RATE_WGS84 = 7.292115E-5;
 
     /**
      * Speed of light in the vacuum expressed in meters per second (m/s).

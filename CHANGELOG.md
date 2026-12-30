@@ -50,6 +50,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   `IllegalArgumentException`, so the message of the latter is now the cause's `toString()` instead of `null`.
 - `NEDtoECEFPositionVelocityConverter` and `ECEFtoNEDPositionVelocityConverter` no longer create any object per call.
   Their public API and results do not change, other than the polar axis fix below.
+- **Breaking change.** `Constants` has moved from `com.irurueta.navigation.geodesic` to `com.irurueta.navigation`,
+  without a deprecated copy, and four of its constants have gained the `_WGS84` suffix. The public constants with the
+  same names in `frames`, `frames.converters` and `gnss` classes are renamed in the same way. No value changes.
+  - `EARTH_ECCENTRICITY` is now `EARTH_ECCENTRICITY_WGS84`, in `Constants`, `ECEFtoNEDFrameConverter`,
+    `ECEFtoNEDPositionConverter`, `ECEFtoNEDPositionVelocityConverter`, `NEDtoECEFFrameConverter`,
+    `NEDtoECEFPositionConverter` and `NEDtoECEFPositionVelocityConverter`.
+  - `EARTH_GRAVITATIONAL_CONSTANT` is now `EARTH_GRAVITATIONAL_CONSTANT_WGS84`, in `Constants` and
+    `SatelliteECEFPositionAndVelocityGenerator`.
+  - `EARTH_SECOND_GRAVITATIONAL_CONSTANT` is now `EARTH_SECOND_GRAVITATIONAL_CONSTANT_WGS84`, in `Constants`.
+  - `EARTH_ROTATION_RATE` is now `EARTH_ROTATION_RATE_WGS84`, in `Constants`, `CoordinateTransformation`,
+    `ECEFtoECIFrameConverter`, `ECItoECEFFrameConverter`, `GNSSKalmanEpochEstimator`,
+    `GNSSLeastSquaresPositionAndVelocityEstimator`, `GNSSMeasurementsGenerator` and
+    `SatelliteECEFPositionAndVelocityGenerator`.
 
 ### Removed
 

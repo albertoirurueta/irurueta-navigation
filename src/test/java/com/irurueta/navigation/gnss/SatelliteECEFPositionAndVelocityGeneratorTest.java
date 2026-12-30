@@ -15,9 +15,9 @@
  */
 package com.irurueta.navigation.gnss;
 
+import com.irurueta.navigation.Constants;
 import com.irurueta.navigation.frames.ECEFPosition;
 import com.irurueta.navigation.frames.ECEFVelocity;
-import com.irurueta.navigation.geodesic.Constants;
 import com.irurueta.statistics.UniformRandomizer;
 import org.junit.jupiter.api.Test;
 
@@ -45,10 +45,10 @@ class SatelliteECEFPositionAndVelocityGeneratorTest {
 
     @Test
     void constants_whenEarthConstantsRead_matchNavigationConstants() {
-        assertEquals(SatelliteECEFPositionAndVelocityGenerator.EARTH_GRAVITATIONAL_CONSTANT,
-                Constants.EARTH_GRAVITATIONAL_CONSTANT, 0.0);
-        assertEquals(SatelliteECEFPositionAndVelocityGenerator.EARTH_ROTATION_RATE, Constants.EARTH_ROTATION_RATE,
-                0.0);
+        assertEquals(SatelliteECEFPositionAndVelocityGenerator.EARTH_GRAVITATIONAL_CONSTANT_WGS84,
+                Constants.EARTH_GRAVITATIONAL_CONSTANT_WGS84, 0.0);
+        assertEquals(SatelliteECEFPositionAndVelocityGenerator.EARTH_ROTATION_RATE_WGS84,
+                Constants.EARTH_ROTATION_RATE_WGS84, 0.0);
     }
 
     @Test
@@ -191,7 +191,7 @@ class SatelliteECEFPositionAndVelocityGeneratorTest {
             final double time, final GNSSConfig config, final int j) {
         final var inclination = Math.toRadians(config.getSatellitesInclinationDegrees());
 
-        final var omegaIs = Math.sqrt(Constants.EARTH_GRAVITATIONAL_CONSTANT
+        final var omegaIs = Math.sqrt(Constants.EARTH_GRAVITATIONAL_CONSTANT_WGS84
                 / Math.pow(config.getOrbitalRadiusOfSatellites(), 3.0));
 
         final var constTime = time + config.getConstellationTimingOffset();
@@ -203,7 +203,7 @@ class SatelliteECEFPositionAndVelocityGeneratorTest {
 
         final var omega = Math.PI * ((j + 1) % 6) / 3
                 + Math.toRadians(config.getConstellationLongitudeOffsetDegrees())
-                - Constants.EARTH_ROTATION_RATE * constTime;
+                - Constants.EARTH_ROTATION_RATE_WGS84 * constTime;
 
         final var position = new ECEFPosition(
                 roso[0] * Math.cos(omega) - roso[1] * Math.cos(inclination) * Math.sin(omega),
@@ -215,9 +215,9 @@ class SatelliteECEFPositionAndVelocityGeneratorTest {
 
         final var velocity = new ECEFVelocity(
                 voso[0] * Math.cos(omega) - voso[1] * Math.cos(inclination) * Math.sin(omega)
-                        + Constants.EARTH_ROTATION_RATE * position.getY(),
+                        + Constants.EARTH_ROTATION_RATE_WGS84 * position.getY(),
                 voso[0] * Math.sin(omega) + voso[1] * Math.cos(inclination) * Math.cos(omega)
-                        - Constants.EARTH_ROTATION_RATE * position.getX(),
+                        - Constants.EARTH_ROTATION_RATE_WGS84 * position.getX(),
                 voso[1] * Math.sin(inclination));
 
         return ECEFPositionAndVelocity.builder()

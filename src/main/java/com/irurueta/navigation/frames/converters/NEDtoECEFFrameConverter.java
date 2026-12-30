@@ -18,12 +18,12 @@ package com.irurueta.navigation.frames.converters;
 import com.irurueta.algebra.Matrix;
 import com.irurueta.algebra.WrongSizeException;
 import com.irurueta.geometry.InvalidRotationMatrixException;
+import com.irurueta.navigation.Constants;
 import com.irurueta.navigation.frames.CoordinateTransformation;
 import com.irurueta.navigation.frames.ECEFFrame;
 import com.irurueta.navigation.frames.FrameType;
 import com.irurueta.navigation.frames.InvalidSourceAndDestinationFrameTypeException;
 import com.irurueta.navigation.frames.NEDFrame;
-import com.irurueta.navigation.geodesic.Constants;
 
 /**
  * Converts from NED frame to ECEF frame.
@@ -43,7 +43,7 @@ public class NEDtoECEFFrameConverter implements FrameConverter<NEDFrame, ECEFFra
     /**
      * Earth eccentricity as defined on the WGS84 ellipsoid.
      */
-    public static final double EARTH_ECCENTRICITY = Constants.EARTH_ECCENTRICITY;
+    public static final double EARTH_ECCENTRICITY_WGS84 = Constants.EARTH_ECCENTRICITY_WGS84;
 
     /**
      * Converts source NED frame to a new ECEF frame instance.
@@ -118,12 +118,12 @@ public class NEDtoECEFFrameConverter implements FrameConverter<NEDFrame, ECEFFra
             final var sinLong = Math.sin(longitude);
 
             // Calculate transverse radius of curvature using (2.105)
-            final var eSinLat = EARTH_ECCENTRICITY * sinLat;
+            final var eSinLat = EARTH_ECCENTRICITY_WGS84 * sinLat;
             final var eSinLat2 = eSinLat * eSinLat;
             final var re = EARTH_EQUATORIAL_RADIUS_WGS84 / Math.sqrt(1.0 - eSinLat2);
 
             // Convert position using (2.112)
-            final var e2 = EARTH_ECCENTRICITY * EARTH_ECCENTRICITY;
+            final var e2 = EARTH_ECCENTRICITY_WGS84 * EARTH_ECCENTRICITY_WGS84;
             final var x = (re + height) * cosLat * cosLong;
             final var y = (re + height) * cosLat * sinLong;
             final var z = ((1.0 - e2) * re + height) * sinLat;

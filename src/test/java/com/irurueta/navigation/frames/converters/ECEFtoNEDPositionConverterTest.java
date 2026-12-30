@@ -15,9 +15,9 @@
  */
 package com.irurueta.navigation.frames.converters;
 
+import com.irurueta.navigation.Constants;
 import com.irurueta.navigation.frames.ECEFPosition;
 import com.irurueta.navigation.frames.NEDPosition;
-import com.irurueta.navigation.geodesic.Constants;
 import com.irurueta.statistics.UniformRandomizer;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -84,7 +84,7 @@ class ECEFtoNEDPositionConverterTest {
     void constants_whenRead_matchWgs84() {
         assertEquals(Constants.EARTH_EQUATORIAL_RADIUS_WGS84,
                 ECEFtoNEDPositionConverter.EARTH_EQUATORIAL_RADIUS_WGS84, 0.0);
-        assertEquals(Constants.EARTH_ECCENTRICITY, ECEFtoNEDPositionConverter.EARTH_ECCENTRICITY, 0.0);
+        assertEquals(Constants.EARTH_ECCENTRICITY_WGS84, ECEFtoNEDPositionConverter.EARTH_ECCENTRICITY_WGS84, 0.0);
     }
 
     /**

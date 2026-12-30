@@ -18,13 +18,13 @@ package com.irurueta.navigation.gnss;
 import com.irurueta.algebra.Matrix;
 import com.irurueta.algebra.Utils;
 import com.irurueta.algebra.WrongSizeException;
+import com.irurueta.navigation.Constants;
 import com.irurueta.navigation.frames.CoordinateTransformation;
 import com.irurueta.navigation.frames.ECEFPosition;
 import com.irurueta.navigation.frames.ECEFVelocity;
 import com.irurueta.navigation.frames.NEDPosition;
 import com.irurueta.navigation.frames.NEDVelocity;
 import com.irurueta.navigation.frames.converters.ECEFtoNEDPositionVelocityConverter;
-import com.irurueta.navigation.geodesic.Constants;
 import com.irurueta.units.Time;
 import com.irurueta.units.TimeConverter;
 import com.irurueta.units.TimeUnit;
@@ -53,7 +53,7 @@ public final class GNSSMeasurementsGenerator {
     /**
      * Earth rotation rate expressed in radians per second (rad/s).
      */
-    public static final double EARTH_ROTATION_RATE = Constants.EARTH_ROTATION_RATE;
+    public static final double EARTH_ROTATION_RATE_WGS84 = Constants.EARTH_ROTATION_RATE_WGS84;
 
     /**
      * Constructor.
@@ -683,7 +683,7 @@ public final class GNSSMeasurementsGenerator {
 
         // Skew symmetric matrix of Earth rate
         try {
-            final var omegaIe = Utils.skewMatrix(new double[]{0.0, 0.0, EARTH_ROTATION_RATE});
+            final var omegaIe = Utils.skewMatrix(new double[]{0.0, 0.0, EARTH_ROTATION_RATE_WGS84});
             final var cei = Matrix.identity(CoordinateTransformation.ROWS, CoordinateTransformation.COLS);
             final var satellitePosition = new Matrix(CoordinateTransformation.ROWS, 1);
             final var deltaR = new Matrix(CoordinateTransformation.ROWS, 1);
@@ -794,7 +794,7 @@ public final class GNSSMeasurementsGenerator {
         if (elevation >= Math.toRadians(config.getMaskAngleDegrees())) {
 
             // Calculate frame rotation during signal transit time using (8.36)
-            final var ceiValue = EARTH_ROTATION_RATE * approxRange / SPEED_OF_LIGHT;
+            final var ceiValue = EARTH_ROTATION_RATE_WGS84 * approxRange / SPEED_OF_LIGHT;
             cei.setElementAt(0, 1, ceiValue);
             cei.setElementAt(1, 0, -ceiValue);
 

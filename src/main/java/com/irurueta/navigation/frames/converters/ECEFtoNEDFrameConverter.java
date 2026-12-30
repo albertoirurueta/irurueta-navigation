@@ -18,6 +18,7 @@ package com.irurueta.navigation.frames.converters;
 import com.irurueta.algebra.Matrix;
 import com.irurueta.algebra.WrongSizeException;
 import com.irurueta.geometry.InvalidRotationMatrixException;
+import com.irurueta.navigation.Constants;
 import com.irurueta.navigation.frames.CoordinateTransformation;
 import com.irurueta.navigation.frames.ECEFFrame;
 import com.irurueta.navigation.frames.ECIorECEFFrame;
@@ -25,7 +26,6 @@ import com.irurueta.navigation.frames.FrameType;
 import com.irurueta.navigation.frames.InvalidSourceAndDestinationFrameTypeException;
 import com.irurueta.navigation.frames.NEDFrame;
 import com.irurueta.navigation.frames.NEDPosition;
-import com.irurueta.navigation.geodesic.Constants;
 
 /**
  * Converts from ECEF frame to NED frame.
@@ -45,7 +45,7 @@ public class ECEFtoNEDFrameConverter implements FrameConverter<ECEFFrame, NEDFra
     /**
      * Earth eccentricity as defined on the WGS84 ellipsoid.
      */
-    public static final double EARTH_ECCENTRICITY = Constants.EARTH_ECCENTRICITY;
+    public static final double EARTH_ECCENTRICITY_WGS84 = Constants.EARTH_ECCENTRICITY_WGS84;
 
     /**
      * Converts source ECEF frame to a new NED frame instance.

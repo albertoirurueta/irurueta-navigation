@@ -18,9 +18,9 @@ package com.irurueta.navigation.gnss;
 import com.irurueta.algebra.AlgebraException;
 import com.irurueta.algebra.Matrix;
 import com.irurueta.algebra.Utils;
+import com.irurueta.navigation.Constants;
 import com.irurueta.navigation.frames.NEDFrame;
 import com.irurueta.navigation.frames.converters.NEDtoECEFFrameConverter;
-import com.irurueta.navigation.geodesic.Constants;
 import com.irurueta.statistics.UniformRandomizer;
 import com.irurueta.units.Time;
 import com.irurueta.units.TimeUnit;
@@ -399,7 +399,7 @@ class GNSSKalmanEpochEstimatorTest {
         // Measurement update phase
 
         // Skew symmetric matrix of Earth rate
-        final var omegaIe = Utils.skewMatrix(new double[]{0.0, 0.0, Constants.EARTH_ROTATION_RATE});
+        final var omegaIe = Utils.skewMatrix(new double[]{0.0, 0.0, Constants.EARTH_ROTATION_RATE_WGS84});
 
         final var noMeas = measurements.size();
         final var uAseT = new Matrix(noMeas, 3);
@@ -420,8 +420,10 @@ class GNSSKalmanEpochEstimatorTest {
             // Calculate frame rotation during signal transit time using (8.36)
             final var cei = new Matrix(3, 3);
             cei.fromArray(new double[]{
-                    1.0, Constants.EARTH_ROTATION_RATE * approxRange / GNSSKalmanEpochEstimator.SPEED_OF_LIGHT, 0.0,
-                    -Constants.EARTH_ROTATION_RATE * approxRange / GNSSKalmanEpochEstimator.SPEED_OF_LIGHT, 1.0, 0.0,
+                    1.0, Constants.EARTH_ROTATION_RATE_WGS84 * approxRange
+                            / GNSSKalmanEpochEstimator.SPEED_OF_LIGHT, 0.0,
+                    -Constants.EARTH_ROTATION_RATE_WGS84 * approxRange
+                            / GNSSKalmanEpochEstimator.SPEED_OF_LIGHT, 1.0, 0.0,
                     0.0, 0.0, 1.0}, false);
 
             // Predict pseudo-range using (9.165)

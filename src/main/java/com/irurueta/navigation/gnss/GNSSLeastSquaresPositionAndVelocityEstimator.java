@@ -19,6 +19,7 @@ import com.irurueta.algebra.AlgebraException;
 import com.irurueta.algebra.Matrix;
 import com.irurueta.algebra.Utils;
 import com.irurueta.algebra.WrongSizeException;
+import com.irurueta.navigation.Constants;
 import com.irurueta.navigation.LockedException;
 import com.irurueta.navigation.NotReadyException;
 import com.irurueta.navigation.frames.ECEFPosition;
@@ -27,7 +28,6 @@ import com.irurueta.navigation.frames.NEDPosition;
 import com.irurueta.navigation.frames.NEDVelocity;
 import com.irurueta.navigation.frames.converters.ECEFtoNEDPositionVelocityConverter;
 import com.irurueta.navigation.frames.converters.NEDtoECEFPositionVelocityConverter;
-import com.irurueta.navigation.geodesic.Constants;
 
 import java.util.Collection;
 
@@ -62,7 +62,7 @@ public class GNSSLeastSquaresPositionAndVelocityEstimator {
     /**
      * Earth rotation rate expressed in radians per second (rad/s).
      */
-    public static final double EARTH_ROTATION_RATE = Constants.EARTH_ROTATION_RATE;
+    public static final double EARTH_ROTATION_RATE_WGS84 = Constants.EARTH_ROTATION_RATE_WGS84;
 
     /**
      * Number of components of predicted state.
@@ -238,7 +238,7 @@ public class GNSSLeastSquaresPositionAndVelocityEstimator {
             chSqr = new Matrix(STATE_COMPONENTS, STATE_COMPONENTS);
             cinvHSqr = new Matrix(STATE_COMPONENTS, STATE_COMPONENTS);
             ctmp3 = new Matrix(STATE_COMPONENTS, 1);
-            comegaIe = Utils.skewMatrix(new double[]{0.0, 0.0, EARTH_ROTATION_RATE});
+            comegaIe = Utils.skewMatrix(new double[]{0.0, 0.0, EARTH_ROTATION_RATE_WGS84});
             ctmp4 = new Matrix(STATE_COMPONENTS, 1);
             ctmp5 = new Matrix(STATE_COMPONENTS, 1);
             ctmp6 = new Matrix(STATE_COMPONENTS, 1);
@@ -544,7 +544,7 @@ public class GNSSLeastSquaresPositionAndVelocityEstimator {
                     final var approxRange = norm(deltaRx, deltaRy, deltaRz);
 
                     // Calculate frame rotation during signal transit time using (8.36)
-                    final var ceiValue = EARTH_ROTATION_RATE * approxRange / SPEED_OF_LIGHT;
+                    final var ceiValue = EARTH_ROTATION_RATE_WGS84 * approxRange / SPEED_OF_LIGHT;
                     cei.setElementAt(0, 1, ceiValue);
                     cei.setElementAt(1, 0, -ceiValue);
 
@@ -635,7 +635,7 @@ public class GNSSLeastSquaresPositionAndVelocityEstimator {
                     final var approxRange = norm(deltaRx, deltaRy, deltaRz);
 
                     // Calculate frame rotation during signal transit time using (8.36)
-                    final var ceiValue = EARTH_ROTATION_RATE * approxRange / SPEED_OF_LIGHT;
+                    final var ceiValue = EARTH_ROTATION_RATE_WGS84 * approxRange / SPEED_OF_LIGHT;
                     cei.setElementAt(0, 1, ceiValue);
                     cei.setElementAt(1, 0, -ceiValue);
 

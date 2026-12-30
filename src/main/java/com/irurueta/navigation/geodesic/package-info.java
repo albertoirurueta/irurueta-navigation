@@ -40,9 +40,6 @@
  *         the capabilities of a {@link com.irurueta.navigation.geodesic.GeodesicLine}.
  *     </li>
  *     <li>
- *         {@link com.irurueta.navigation.geodesic.Constants} the parameters for the WGS84 ellipsoid.
- *     </li>
- *     <li>
  *         {@link com.irurueta.navigation.geodesic.PolygonArea}, a class to compute the perimeter and area of a geodesic
  *         polygon (returned as a {@link com.irurueta.navigation.geodesic.PolygonResult}).
  *     </li>
