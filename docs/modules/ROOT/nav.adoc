@@ -6,4 +6,5 @@
 * xref:lateration.adoc[]
 * xref:geodesic.adoc[]
 * xref:averaging.adoc[]
+* xref:clustering.adoc[]
 * xref:reference.adoc[]

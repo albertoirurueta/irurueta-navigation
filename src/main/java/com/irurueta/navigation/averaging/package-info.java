@@ -26,6 +26,11 @@
  * {@link com.irurueta.navigation.averaging.PositionAveragingException}.
  *
  * <p>
+ * Large or partitioned data can be averaged one position at a time, in constant memory, with a
+ * {@link com.irurueta.navigation.averaging.PositionAccumulator}, whose surface results are approximate, and inputs with
+ * weights are given as {@link com.irurueta.navigation.averaging.WeightedPosition} elements.
+ *
+ * <p>
  * A position and the covariance of its error, or of a cloud of positions around it, are held together by a
  * {@link com.irurueta.navigation.averaging.PositionWithCovariance}, which provides their confidence regions and tests
  * whether other positions are inside them.

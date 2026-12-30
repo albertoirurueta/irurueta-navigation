@@ -36,8 +36,8 @@ The Maven reports are generated during Maven site execution and are available af
 [[bibliography]]
 == Bibliography
 
-The algorithms in xref:frames.adoc[], xref:gnss.adoc[], xref:lateration.adoc[], xref:geodesic.adoc[], and
-xref:averaging.adoc[] are based on the sources below. Each page links back to the entries it uses.
+The algorithms in xref:frames.adoc[], xref:gnss.adoc[], xref:lateration.adoc[], xref:geodesic.adoc[],
+xref:averaging.adoc[] and xref:clustering.adoc[] are based on the sources below. Each page links back to the entries it uses.
 
 [[bib-groves2013]]
 Groves, P. D., _Principles of GNSS, Inertial, and Multi-sensor Integrated Navigation Systems_, 2nd ed., Artech
@@ -155,3 +155,41 @@ https://doi.org/10.1090/S0002-9939-2010-10541-5[doi:10.1090/S0002-9939-2010-1054
 [[bib-mardia2000]]
 Mardia, K. V., and P. E. Jupp, _Directional Statistics_, Wiley, 2000. Mean direction and mean resultant length, used
 in xref:averaging.adoc[].
+
+[[bib-welford1962]]
+Welford, B. P., "Note on a Method for Calculating Corrected Sums of Squares and Products," _Technometrics_, vol. 4,
+no. 3, pp. 419-420, 1962, https://doi.org/10.1080/00401706.1962.10490022[doi:10.1080/00401706.1962.10490022].
+Incremental update of a mean and a sum of squares. Used in xref:averaging.adoc[].
+
+[[bib-west1979]]
+West, D. H. D., "Updating mean and variance estimates: an improved method," _Communications of the ACM_, vol. 22,
+no. 9, pp. 532-535, 1979, https://doi.org/10.1145/359146.359153[doi:10.1145/359146.359153]. Incremental update with
+weights. Used in xref:averaging.adoc[].
+
+[[bib-chan1983]]
+Chan, T. F., G. H. Golub, and R. J. LeVeque, "Algorithms for Computing the Sample Variance: Analysis and
+Recommendations," _The American Statistician_, vol. 37, no. 3, pp. 242-247, 1983,
+https://doi.org/10.1080/00031305.1983.10483115[doi:10.1080/00031305.1983.10483115]. Combination of partial results.
+Used in xref:averaging.adoc[].
+
+[[bib-ester1996]]
+Ester, M., H.-P. Kriegel, J. Sander, and X. Xu, "A Density-Based Algorithm for Discovering Clusters in Large Spatial
+Databases with Noise," _Proceedings of the 2nd International Conference on Knowledge Discovery and Data Mining
+(KDD-96)_, pp. 226-231, 1996, https://cdn.aaai.org/KDD/1996/KDD96-037.pdf[AAAI]. DBSCAN: definitions (Section 3,
+Definitions 1-6), algorithm (Section 4.1, Lemmas 1-2) and parameters (Section 4.2). Used in xref:clustering.adoc[].
+
+[[bib-zhang1996]]
+Zhang, T., R. Ramakrishnan, and M. Livny, "BIRCH: An Efficient Data Clustering Method for Very Large Databases,"
+_Proceedings of the 1996 ACM SIGMOD International Conference on Management of Data_, pp. 103-114, 1996,
+https://doi.org/10.1145/233269.233324[doi:10.1145/233269.233324]. Clustering with bounded memory, a possible follow-up
+mentioned in xref:clustering.adoc[].
+
+[[bib-bonnabel2013]]
+Bonnabel, S., "Stochastic Gradient Descent on Riemannian Manifolds," _IEEE Transactions on Automatic Control_, vol. 58,
+no. 9, pp. 2217-2229, 2013, https://doi.org/10.1109/TAC.2013.2254619[doi:10.1109/TAC.2013.2254619]. One-pass estimation
+on a manifold, mentioned in xref:averaging.adoc[].
+
+[[bib-sculley2010]]
+Sculley, D., "Web-scale k-means clustering," _Proceedings of the 19th International Conference on World Wide Web_,
+pp. 1177-1178, 2010, https://doi.org/10.1145/1772690.1772862[doi:10.1145/1772690.1772862]. A discarded alternative,
+mentioned in xref:clustering.adoc[].

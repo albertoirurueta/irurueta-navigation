@@ -75,7 +75,8 @@ satellite and inertial measurements, and working with the coordinate frames and 
 navigation algorithms depend on. Rather than one monolithic solver, it packages this as composable building
 blocks — GNSS position/velocity estimators (`gnss`), reference frame types and converters (`frames`),
 trilateration solvers (`lateration`), WGS84 geodesic calculations (`geodesic`), and weighted position averages with
-their covariance (`averaging`) — so each piece can be used on its own or combined into a full navigation pipeline.
+their covariance (`averaging`), and clustering of positions (`clustering`) — so each piece can be used on its own or
+combined into a full navigation pipeline.
 
 A pattern common across the library's estimators is least squares followed by Kalman filtering: a least-squares
 step turns raw measurements into a position/velocity estimate, and a Kalman filter step fuses that estimate with

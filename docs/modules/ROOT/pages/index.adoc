@@ -36,7 +36,10 @@ xref:geodesic.adoc[`geodesic`]:: Geodesic calculations on the WGS84 ellipsoid �
 direct/inverse geodetic problems — built on GeographicLib.
 
 xref:averaging.adoc[`averaging`]:: Weighted average of several positions (latitude, longitude, height) and its
-covariance, with Euclidean (ECEF), n-vector and geodesic means.
+covariance, with Euclidean (ECEF), n-vector and geodesic means, also in one pass and in constant memory.
+
+xref:clustering.adoc[`clustering`]:: Grouping of positions into clusters, each with its count, mean and covariance:
+in one pass over data of any size with a grid of cells, or with DBSCAN over data held in memory.
 
 The constants shared by all these packages (WGS84 ellipsoid, Earth rotation and gravitation, speed of light) are in
 `com.irurueta.navigation.Constants`.
@@ -60,6 +63,6 @@ flowchart LR
 
 * xref:installation.adoc[] — add irurueta-navigation as a dependency to your project.
 * xref:frames.adoc[], xref:gnss.adoc[], xref:lateration.adoc[], xref:geodesic.adoc[],
-  xref:averaging.adoc[] — equations, algorithms, and code examples for each package.
+  xref:averaging.adoc[], xref:clustering.adoc[] — equations, algorithms, and code examples for each package.
 * xref:reference.adoc[] — links to the generated Javadoc, test, coverage, and code-quality reports, the project's
   SonarCloud dashboard, and the full bibliography.
