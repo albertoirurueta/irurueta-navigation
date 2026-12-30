@@ -337,6 +337,20 @@ class PositionAveragerCovarianceTest {
     }
 
     /**
+     * The covariance matrices held by the returned accuracies are copies.
+     */
+    @Test
+    void getAccuracy3D_whenItsCovarianceIsModified_keepsTheValue() throws Exception {
+        final var averager = estimate(REGION, PositionAveragingMethod.GEODESIC);
+        final var expected = averager.getCovariance();
+
+        averager.getAccuracy3D().getCovarianceMatrix().initialize(0.0);
+        averager.getHorizontalAccuracy().getCovarianceMatrix().initialize(0.0);
+
+        assertEquals(expected, averager.getCovariance());
+    }
+
+    /**
      * Returned covariances are copies, and a provided matrix is resized.
      */
     @Test

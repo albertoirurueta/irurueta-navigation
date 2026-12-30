@@ -663,7 +663,8 @@ public class PositionAverager {
      *                                                     semi-definite.
      */
     public Accuracy3D getAccuracy3D() throws NonSymmetricPositiveDefiniteMatrixException {
-        return result != null ? new Accuracy3D(result.covariance()) : null;
+        // the accuracy keeps and exposes the matrix it is given, so it receives a copy
+        return result != null ? new Accuracy3D(new Matrix(result.covariance())) : null;
     }
 
     /**
