@@ -15,6 +15,8 @@
  */
 package com.irurueta.navigation.geodesic;
 
+import com.irurueta.navigation.Constants;
+
 /**
  * Geodesic calculations.
  * The shortest path between two points on an ellipsoid at (<i>lat1</i>, <i>lon1</i>) and

@@ -22,8 +22,8 @@ import com.irurueta.algebra.Utils;
 import com.irurueta.algebra.WrongSizeException;
 import com.irurueta.geometry.InvalidRotationMatrixException;
 import com.irurueta.geometry.Quaternion;
+import com.irurueta.navigation.Constants;
 import com.irurueta.navigation.SerializationHelper;
-import com.irurueta.navigation.geodesic.Constants;
 import com.irurueta.statistics.UniformRandomizer;
 import com.irurueta.units.Angle;
 import com.irurueta.units.AngleUnit;
@@ -62,7 +62,7 @@ class CoordinateTransformationTest {
         assertEquals(3, CoordinateTransformation.ROWS);
         assertEquals(3, CoordinateTransformation.COLS);
         assertEquals(1e-11, CoordinateTransformation.DEFAULT_THRESHOLD, 0.0);
-        assertEquals(CoordinateTransformation.EARTH_ROTATION_RATE, Constants.EARTH_ROTATION_RATE, 0.0);
+        assertEquals(CoordinateTransformation.EARTH_ROTATION_RATE_WGS84, Constants.EARTH_ROTATION_RATE_WGS84, 0.0);
     }
 
     @Test
@@ -820,7 +820,7 @@ class CoordinateTransformationTest {
         assertEquals(cei1, cei3);
         assertEquals(cei1, cei4);
 
-        final var alpha = CoordinateTransformation.EARTH_ROTATION_RATE * TIME_INTERVAL_SECONDS;
+        final var alpha = CoordinateTransformation.EARTH_ROTATION_RATE_WGS84 * TIME_INTERVAL_SECONDS;
         final var cei = Matrix.identity(3, 3);
         cei.setElementAtIndex(0, Math.cos(alpha));
         cei.setElementAtIndex(1, Math.sin(alpha));
@@ -835,7 +835,7 @@ class CoordinateTransformationTest {
 
     @Test
     void ecefToEciMatrixFromAngle_whenAngleOrRadians_computesExpectedMatrix() throws WrongSizeException {
-        final var alpha = CoordinateTransformation.EARTH_ROTATION_RATE * TIME_INTERVAL_SECONDS;
+        final var alpha = CoordinateTransformation.EARTH_ROTATION_RATE_WGS84 * TIME_INTERVAL_SECONDS;
         final var angle = new Angle(alpha, AngleUnit.RADIANS);
         final var cei1 = new Matrix(3, 3);
         CoordinateTransformation.ecefToEciMatrixFromAngle(angle, cei1);
@@ -896,7 +896,7 @@ class CoordinateTransformationTest {
 
     @Test
     void ecefToEciCoordinateTransformationMatrixFromAngle_whenAngleOrRadians_returnsEcefToEci() {
-        final var alpha = CoordinateTransformation.EARTH_ROTATION_RATE * TIME_INTERVAL_SECONDS;
+        final var alpha = CoordinateTransformation.EARTH_ROTATION_RATE_WGS84 * TIME_INTERVAL_SECONDS;
         final var angle = new Angle(alpha, AngleUnit.RADIANS);
 
         final var c1 = new CoordinateTransformation(FrameType.BODY_FRAME, FrameType.BODY_FRAME);
@@ -953,7 +953,7 @@ class CoordinateTransformationTest {
 
     @Test
     void eciToEcefMatrixFromAngle_whenAngleOrRadians_computesExpectedMatrix() throws WrongSizeException {
-        final var alpha = CoordinateTransformation.EARTH_ROTATION_RATE * TIME_INTERVAL_SECONDS;
+        final var alpha = CoordinateTransformation.EARTH_ROTATION_RATE_WGS84 * TIME_INTERVAL_SECONDS;
         final var angle = new Angle(alpha, AngleUnit.RADIANS);
         final var cie1 = new Matrix(3, 3);
         CoordinateTransformation.eciToEcefMatrixFromAngle(angle, cie1);
@@ -1007,7 +1007,7 @@ class CoordinateTransformationTest {
 
     @Test
     void eciToEcefCoordinateTransformationMatrixFromAngle_whenAngleOrRadians_returnsEciToEcef() {
-        final var alpha = CoordinateTransformation.EARTH_ROTATION_RATE * TIME_INTERVAL_SECONDS;
+        final var alpha = CoordinateTransformation.EARTH_ROTATION_RATE_WGS84 * TIME_INTERVAL_SECONDS;
         final var angle = new Angle(alpha, AngleUnit.RADIANS);
 
         final var c1 = new CoordinateTransformation(FrameType.BODY_FRAME, FrameType.BODY_FRAME);

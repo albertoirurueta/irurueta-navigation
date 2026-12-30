@@ -18,13 +18,13 @@ package com.irurueta.navigation.gnss;
 import com.irurueta.algebra.Matrix;
 import com.irurueta.algebra.Utils;
 import com.irurueta.algebra.WrongSizeException;
+import com.irurueta.navigation.Constants;
 import com.irurueta.navigation.frames.CoordinateTransformation;
 import com.irurueta.navigation.frames.ECEFPosition;
 import com.irurueta.navigation.frames.ECEFVelocity;
 import com.irurueta.navigation.frames.NEDPosition;
 import com.irurueta.navigation.frames.NEDVelocity;
 import com.irurueta.navigation.frames.converters.ECEFtoNEDPositionVelocityConverter;
-import com.irurueta.navigation.geodesic.Constants;
 import com.irurueta.statistics.UniformRandomizer;
 import com.irurueta.units.Time;
 import com.irurueta.units.TimeUnit;
@@ -355,7 +355,7 @@ class GNSSMeasurementsGeneratorTest {
         final var cen = CoordinateTransformation.ecefToNedMatrix(userNedPosition.getLatitude(),
                 userNedPosition.getLongitude());
 
-        final var omegaIe = Utils.skewMatrix(new double[]{0.0, 0.0, Constants.EARTH_ROTATION_RATE});
+        final var omegaIe = Utils.skewMatrix(new double[]{0.0, 0.0, Constants.EARTH_ROTATION_RATE_WGS84});
 
         final var satRese = satPosition.asMatrix();
         final var rEae = userPosition.asMatrix();
@@ -368,7 +368,7 @@ class GNSSMeasurementsGeneratorTest {
                         .multiplyAndReturnNew(uase).getElementAtIndex(0));
 
         if (elevation >= Math.toRadians(config.getMaskAngleDegrees())) {
-            final var value = Constants.EARTH_ROTATION_RATE * approxRange / Constants.SPEED_OF_LIGHT;
+            final var value = Constants.EARTH_ROTATION_RATE_WGS84 * approxRange / Constants.SPEED_OF_LIGHT;
             final var cei = new Matrix(3, 3);
             cei.setSubmatrix(0, 0, 2, 2,
                     new double[]{1.0, -value, 0.0, value, 1.0, 0.0, 0.0, 0.0, 1.0});

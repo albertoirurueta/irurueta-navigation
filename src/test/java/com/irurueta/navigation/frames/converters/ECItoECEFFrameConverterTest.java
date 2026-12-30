@@ -18,12 +18,12 @@ package com.irurueta.navigation.frames.converters;
 import com.irurueta.geometry.InvalidRotationMatrixException;
 import com.irurueta.geometry.Quaternion;
 import com.irurueta.geometry.RotationException;
+import com.irurueta.navigation.Constants;
 import com.irurueta.navigation.frames.CoordinateTransformation;
 import com.irurueta.navigation.frames.ECEFFrame;
 import com.irurueta.navigation.frames.ECIFrame;
 import com.irurueta.navigation.frames.FrameType;
 import com.irurueta.navigation.frames.InvalidSourceAndDestinationFrameTypeException;
-import com.irurueta.navigation.geodesic.Constants;
 import com.irurueta.statistics.UniformRandomizer;
 import com.irurueta.units.Time;
 import com.irurueta.units.TimeUnit;
@@ -53,7 +53,7 @@ class ECItoECEFFrameConverterTest {
 
     @Test
     void constants_whenAccessed_matchEarthRotationRate() {
-        assertEquals(ECItoECEFFrameConverter.EARTH_ROTATION_RATE, Constants.EARTH_ROTATION_RATE, 0.0);
+        assertEquals(ECItoECEFFrameConverter.EARTH_ROTATION_RATE_WGS84, Constants.EARTH_ROTATION_RATE_WGS84, 0.0);
     }
 
     @Test

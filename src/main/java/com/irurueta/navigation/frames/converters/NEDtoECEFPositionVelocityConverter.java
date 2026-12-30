@@ -15,11 +15,11 @@
  */
 package com.irurueta.navigation.frames.converters;
 
+import com.irurueta.navigation.Constants;
 import com.irurueta.navigation.frames.ECEFPosition;
 import com.irurueta.navigation.frames.ECEFVelocity;
 import com.irurueta.navigation.frames.NEDPosition;
 import com.irurueta.navigation.frames.NEDVelocity;
-import com.irurueta.navigation.geodesic.Constants;
 
 /**
  * Converts curvilinear to cartesian position and velocity resolving
@@ -40,7 +40,7 @@ public class NEDtoECEFPositionVelocityConverter {
     /**
      * Earth eccentricity as defined on the WGS84 ellipsoid.
      */
-    public static final double EARTH_ECCENTRICITY = Constants.EARTH_ECCENTRICITY;
+    public static final double EARTH_ECCENTRICITY_WGS84 = Constants.EARTH_ECCENTRICITY_WGS84;
 
     /**
      * Converts curvilinear to cartesian position and velocity resolving axes

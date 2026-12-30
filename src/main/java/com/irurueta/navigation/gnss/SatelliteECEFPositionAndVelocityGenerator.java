@@ -15,7 +15,7 @@
  */
 package com.irurueta.navigation.gnss;
 
-import com.irurueta.navigation.geodesic.Constants;
+import com.irurueta.navigation.Constants;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -33,12 +33,12 @@ public final class SatelliteECEFPositionAndVelocityGenerator {
     /**
      * WGS84 Earth gravitational constant expressed in m^3 * s^-2.
      */
-    public static final double EARTH_GRAVITATIONAL_CONSTANT = Constants.EARTH_GRAVITATIONAL_CONSTANT;
+    public static final double EARTH_GRAVITATIONAL_CONSTANT_WGS84 = Constants.EARTH_GRAVITATIONAL_CONSTANT_WGS84;
 
     /**
      * Earth rotation rate expressed in radians per second (rad/s).
      */
-    public static final double EARTH_ROTATION_RATE = Constants.EARTH_ROTATION_RATE;
+    public static final double EARTH_ROTATION_RATE_WGS84 = Constants.EARTH_ROTATION_RATE_WGS84;
 
     /**
      * Number of orbital planes among which the satellites of the constellation are distributed.
@@ -118,7 +118,7 @@ public final class SatelliteECEFPositionAndVelocityGenerator {
         // Determine orbital angular rate using (8.8)
         final var orbitalRadius = config.getOrbitalRadiusOfSatellites();
         final var orbitalRadius3 = orbitalRadius * orbitalRadius * orbitalRadius;
-        final var omegaIs = Math.sqrt(EARTH_GRAVITATIONAL_CONSTANT / orbitalRadius3);
+        final var omegaIs = Math.sqrt(EARTH_GRAVITATIONAL_CONSTANT_WGS84 / orbitalRadius3);
 
         // determine constellation time
         final var constTime = time + config.getConstellationTimingOffset();
@@ -135,7 +135,7 @@ public final class SatelliteECEFPositionAndVelocityGenerator {
         // longitude of the ascending node from (8.16)
         final var constDeltaLambdaRadians = Math.toRadians(config.getConstellationLongitudeOffsetDegrees());
         final var omega = Math.PI * ((j + 1) % ORBITAL_PLANES) / 3.0 + constDeltaLambdaRadians
-                - EARTH_ROTATION_RATE * constTime;
+                - EARTH_ROTATION_RATE_WGS84 * constTime;
 
         // ECEF satellite position from (8.19)
         final var cosOmega = Math.cos(omega);
@@ -154,8 +154,10 @@ public final class SatelliteECEFPositionAndVelocityGenerator {
         final var vOsO2 = tmp * cosUoso;
 
         // ECEF satellite velocity from (8.26)
-        final var satelliteVx = vOsO1 * cosOmega - vOsO2 * cosInclination * sinOmega + EARTH_ROTATION_RATE * satelliteY;
-        final var satelliteVy = vOsO1 * sinOmega + vOsO2 * cosInclination * cosOmega - EARTH_ROTATION_RATE * satelliteX;
+        final var satelliteVx = vOsO1 * cosOmega - vOsO2 * cosInclination * sinOmega
+                + EARTH_ROTATION_RATE_WGS84 * satelliteY;
+        final var satelliteVy = vOsO1 * sinOmega + vOsO2 * cosInclination * cosOmega
+                - EARTH_ROTATION_RATE_WGS84 * satelliteX;
         final var satelliteVz = vOsO2 * sinInclination;
 
         result.setPositionCoordinates(satelliteX, satelliteY, satelliteZ);

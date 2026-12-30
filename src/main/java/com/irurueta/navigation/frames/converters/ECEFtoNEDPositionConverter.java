@@ -15,9 +15,9 @@
  */
 package com.irurueta.navigation.frames.converters;
 
+import com.irurueta.navigation.Constants;
 import com.irurueta.navigation.frames.ECEFPosition;
 import com.irurueta.navigation.frames.NEDPosition;
-import com.irurueta.navigation.geodesic.Constants;
 
 /**
  * Converts cartesian position to curvilinear (geodetic) position resolving axes from ECEF to NED.
@@ -50,7 +50,7 @@ public class ECEFtoNEDPositionConverter {
     /**
      * Earth eccentricity as defined on the WGS84 ellipsoid.
      */
-    public static final double EARTH_ECCENTRICITY = Constants.EARTH_ECCENTRICITY;
+    public static final double EARTH_ECCENTRICITY_WGS84 = Constants.EARTH_ECCENTRICITY_WGS84;
 
     /**
      * Distance to the polar axis, expressed in meters (m), below which a point is considered to be on the axis.
@@ -118,7 +118,7 @@ public class ECEFtoNEDPositionConverter {
         final var longitude = Math.atan2(y, x);
 
         // From (C.29) and (C.30)
-        final var ecc2 = EARTH_ECCENTRICITY * EARTH_ECCENTRICITY;
+        final var ecc2 = EARTH_ECCENTRICITY_WGS84 * EARTH_ECCENTRICITY_WGS84;
         final var k1 = Math.sqrt(1.0 - ecc2) * Math.abs(z);
         final var k2 = ecc2 * EARTH_EQUATORIAL_RADIUS_WGS84;
         final var beta = Math.sqrt(x * x + y * y);

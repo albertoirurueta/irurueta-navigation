@@ -18,8 +18,8 @@ package com.irurueta.navigation.gnss;
 import com.irurueta.algebra.AlgebraException;
 import com.irurueta.algebra.Matrix;
 import com.irurueta.algebra.Utils;
+import com.irurueta.navigation.Constants;
 import com.irurueta.navigation.frames.CoordinateTransformation;
-import com.irurueta.navigation.geodesic.Constants;
 import com.irurueta.units.Time;
 import com.irurueta.units.TimeConverter;
 import com.irurueta.units.TimeUnit;
@@ -45,7 +45,7 @@ public final class GNSSKalmanEpochEstimator {
     /**
      * Earth rotation rate expressed in radians per second (rad/s).
      */
-    public static final double EARTH_ROTATION_RATE = Constants.EARTH_ROTATION_RATE;
+    public static final double EARTH_ROTATION_RATE_WGS84 = Constants.EARTH_ROTATION_RATE_WGS84;
 
     /**
      * Number of rows and columns of transition and system noise covariance matrices.
@@ -276,7 +276,7 @@ public final class GNSSKalmanEpochEstimator {
         // MEASUREMENT UPDATE PHASE
 
         // Skew symmetric matrix of Earth rate
-        final var omegaIe = Utils.skewMatrix(new double[]{0.0, 0.0, EARTH_ROTATION_RATE});
+        final var omegaIe = Utils.skewMatrix(new double[]{0.0, 0.0, EARTH_ROTATION_RATE_WGS84});
 
         final var numberOfMeasurements = measurements.size();
         final var uAseT = new Matrix(numberOfMeasurements, 3);
@@ -308,7 +308,7 @@ public final class GNSSKalmanEpochEstimator {
             final var approxRange = Math.sqrt(deltaX * deltaX + deltaY * deltaY + deltaZ * deltaZ);
 
             // Calculate frame rotation during signal transit time using (8.36)
-            final var ceiValue = EARTH_ROTATION_RATE * approxRange / SPEED_OF_LIGHT;
+            final var ceiValue = EARTH_ROTATION_RATE_WGS84 * approxRange / SPEED_OF_LIGHT;
             cei.setElementAt(0, 1, ceiValue);
             cei.setElementAt(1, 0, -ceiValue);
 

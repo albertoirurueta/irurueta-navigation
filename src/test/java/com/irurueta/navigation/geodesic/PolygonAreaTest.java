@@ -15,6 +15,7 @@
  */
 package com.irurueta.navigation.geodesic;
 
+import com.irurueta.navigation.Constants;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;

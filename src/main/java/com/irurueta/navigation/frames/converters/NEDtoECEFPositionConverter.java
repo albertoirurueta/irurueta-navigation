@@ -15,9 +15,9 @@
  */
 package com.irurueta.navigation.frames.converters;
 
+import com.irurueta.navigation.Constants;
 import com.irurueta.navigation.frames.ECEFPosition;
 import com.irurueta.navigation.frames.NEDPosition;
-import com.irurueta.navigation.geodesic.Constants;
 
 /**
  * Converts curvilinear (geodetic) position to cartesian position resolving axes from NED to ECEF.
@@ -43,7 +43,7 @@ public class NEDtoECEFPositionConverter {
     /**
      * Earth eccentricity as defined on the WGS84 ellipsoid.
      */
-    public static final double EARTH_ECCENTRICITY = Constants.EARTH_ECCENTRICITY;
+    public static final double EARTH_ECCENTRICITY_WGS84 = Constants.EARTH_ECCENTRICITY_WGS84;
 
     /**
      * Converts curvilinear position to cartesian position resolving axes from NED to ECEF.
@@ -98,7 +98,7 @@ public class NEDtoECEFPositionConverter {
                                         final ECEFPosition destination) {
         // Calculate transverse radius of curvature using (2.105)
         final var re = EARTH_EQUATORIAL_RADIUS_WGS84
-                / Math.sqrt(1.0 - Math.pow(EARTH_ECCENTRICITY * Math.sin(latitude), 2.0));
+                / Math.sqrt(1.0 - Math.pow(EARTH_ECCENTRICITY_WGS84 * Math.sin(latitude), 2.0));
 
         // Convert position using (2.112)
         final var cosLat = Math.cos(latitude);
@@ -108,7 +108,7 @@ public class NEDtoECEFPositionConverter {
 
         final var x = (re + height) * cosLat * cosLong;
         final var y = (re + height) * cosLat * sinLong;
-        final var z = ((1.0 - EARTH_ECCENTRICITY * EARTH_ECCENTRICITY) * re + height) * sinLat;
+        final var z = ((1.0 - EARTH_ECCENTRICITY_WGS84 * EARTH_ECCENTRICITY_WGS84) * re + height) * sinLat;
 
         destination.setCoordinates(x, y, z);
     }

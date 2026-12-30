@@ -35,6 +35,9 @@ variants (RANSAC, PROSAC, LMedS, MSAC) for measurements containing outliers.
 xref:geodesic.adoc[`geodesic`]:: Geodesic calculations on the WGS84 ellipsoid — distances, bearings,
 direct/inverse geodetic problems — built on GeographicLib.
 
+The constants shared by all these packages (WGS84 ellipsoid, Earth rotation and gravitation, speed of light) are in
+`com.irurueta.navigation.Constants`.
+
 == The central pattern: least squares + Kalman filtering
 
 The library's main GNSS estimator follows a pattern common across its estimators: a least-squares step turns raw

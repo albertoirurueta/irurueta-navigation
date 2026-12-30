@@ -16,5 +16,9 @@
 
 /**
  * Contains general purpose classes for GNSS (Global Navigation Satellite System) / INS (Inertial Navigation System).
+ *
+ * <p>
+ * {@link com.irurueta.navigation.Constants} holds the constants (WGS84 ellipsoid, Earth rotation and gravitation, speed
+ * of light) shared by all the packages.
  */
 package com.irurueta.navigation;
