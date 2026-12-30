@@ -18,6 +18,7 @@ package com.irurueta.navigation.averaging;
 import com.irurueta.algebra.Matrix;
 import com.irurueta.navigation.frames.CoordinateTransformation;
 import com.irurueta.navigation.frames.ECEFPosition;
+import com.irurueta.navigation.frames.FrameType;
 import com.irurueta.navigation.frames.NEDPosition;
 import com.irurueta.navigation.frames.converters.ECEFtoNEDPositionConverter;
 import com.irurueta.navigation.frames.converters.NEDtoECEFPositionConverter;
@@ -35,6 +36,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -82,6 +84,21 @@ class PositionAveragerCovarianceTest {
      * North-east correlation.
      */
     private static final double CORRELATION = 0.5;
+
+    /**
+     * Tolerance of position comparisons, in meters.
+     */
+    private static final double POSITION_ERROR = 1e-6;
+
+    /**
+     * Confidence of the compared accuracies.
+     */
+    private static final double CONFIDENCE = 0.95;
+
+    /**
+     * Height, in meters, placing a position at latitude zero within 43 km of the center of the Earth.
+     */
+    private static final double HEIGHT_NEAR_EARTH_CENTER = -6360000.0;
 
     /**
      * Positions hundreds of kilometers apart.
@@ -368,6 +385,135 @@ class PositionAveragerCovarianceTest {
     }
 
     /**
+     * Without an estimation there are no values.
+     */
+    @Test
+    void getPositionWithCovariance_whenNotEstimated_returnsNull() {
+        final var averager = PositionAverager.builder().positions(REGION).build();
+
+        assertNull(averager.getPositionWithCovariance());
+        assertNull(averager.getPositionWithAverageCovariance());
+    }
+
+    /**
+     * The value holds the average position, the covariance of the positions and the accuracies of the averager.
+     */
+    @ParameterizedTest
+    @EnumSource(PositionAveragingMethod.class)
+    void getPositionWithCovariance_whenEstimated_matchesGetters(final PositionAveragingMethod method)
+            throws Exception {
+        final var averager = estimate(REGION, method);
+
+        final var result = averager.getPositionWithCovariance();
+
+        assertAveragePosition(averager, result);
+        assertEquals(averager.getCovariance(), result.getCovariance());
+        assertEquals(averager.getCovariance(), result.getNedCovariance());
+        assertTrue(averager.getEcefCovariance().equals(result.getEcefCovariance(), MATRIX_ERROR));
+
+        final var accuracy3D = averager.getAccuracy3D();
+        accuracy3D.setConfidence(CONFIDENCE);
+        assertEquals(accuracy3D.getSmallestAccuracyMeters(),
+                result.getAccuracy3D(CONFIDENCE).getSmallestAccuracyMeters(), POSITION_ERROR);
+        assertEquals(accuracy3D.getLargestAccuracyMeters(),
+                result.getAccuracy3D(CONFIDENCE).getLargestAccuracyMeters(), POSITION_ERROR);
+
+        final var horizontalAccuracy = averager.getHorizontalAccuracy();
+        horizontalAccuracy.setConfidence(CONFIDENCE);
+        assertEquals(horizontalAccuracy.getSmallestAccuracyMeters(),
+                result.getHorizontalAccuracy(CONFIDENCE).getSmallestAccuracyMeters(), POSITION_ERROR);
+        assertEquals(horizontalAccuracy.getLargestAccuracyMeters(),
+                result.getHorizontalAccuracy(CONFIDENCE).getLargestAccuracyMeters(), POSITION_ERROR);
+    }
+
+    /**
+     * The value holds the average position and its covariance, which in ECEF axes is the one of the positions scaled by
+     * the ratio of traces.
+     */
+    @ParameterizedTest
+    @EnumSource(PositionAveragingMethod.class)
+    void getPositionWithAverageCovariance_whenEstimated_matchesGetters(final PositionAveragingMethod method)
+            throws Exception {
+        final var averager = estimate(REGION, method);
+
+        final var result = averager.getPositionWithAverageCovariance();
+
+        assertAveragePosition(averager, result);
+        assertEquals(averager.getAverageCovariance(), result.getCovariance());
+        final var ratio = trace(averager.getAverageCovariance()) / trace(averager.getCovariance());
+        assertTrue(averager.getEcefCovariance().multiplyByScalarAndReturnNew(ratio)
+                .equals(result.getEcefCovariance(), MATRIX_ERROR));
+    }
+
+    /**
+     * Both values keep the geodesic of the estimation, even if another one is set afterward.
+     */
+    @Test
+    void getPositionWithCovariance_whenCustomGeodesic_keepsGeodesicOfEstimation() throws Exception {
+        final var geodesic = new Geodesic(6000000.0, 0.01);
+        final var averager = PositionAverager.builder().positions(REGION).geodesic(geodesic).build();
+        averager.estimate();
+        averager.setGeodesic(Geodesic.WGS84);
+
+        assertSame(geodesic, averager.getPositionWithCovariance().getGeodesic());
+        assertSame(geodesic, averager.getPositionWithAverageCovariance().getGeodesic());
+    }
+
+    /**
+     * A single position gives values with that position and zero covariances.
+     */
+    @ParameterizedTest
+    @EnumSource(PositionAveragingMethod.class)
+    void getPositionWithCovariance_whenOnePosition_returnsZeroCovariances(final PositionAveragingMethod method)
+            throws Exception {
+        final var zero = new Matrix(DIMENSIONS, DIMENSIONS);
+        final var averager = estimate(REGION.subList(0, 1), method);
+
+        for (final var result : List.of(averager.getPositionWithCovariance(),
+                averager.getPositionWithAverageCovariance())) {
+            assertAveragePosition(averager, result);
+            assertEquals(zero, result.getCovariance());
+            assertEquals(zero, result.getEcefCovariance());
+        }
+    }
+
+    /**
+     * Values can be built from the covariances of a few positions, including singular ones.
+     */
+    @ParameterizedTest
+    @EnumSource(PositionAveragingMethod.class)
+    void getPositionWithCovariance_whenFewRandomPositions_acceptsCovariance(final PositionAveragingMethod method)
+            throws Exception {
+        final var randomizer = new GaussianRandomizer(new Random(SEED), 0.0, 1.0);
+        for (var i = 0; i < 1000; i++) {
+            final var spread = Math.pow(10.0, i % 6 - 6.0);
+            final var positions = new ArrayList<NEDPosition>();
+            final var latitude = Math.atan(randomizer.nextDouble());
+            final var longitude = randomizer.nextDouble();
+            for (var j = 0; j < 2 + i % 3; j++) {
+                positions.add(new NEDPosition(latitude + spread * randomizer.nextDouble(),
+                        longitude + spread * randomizer.nextDouble(), 100.0 * randomizer.nextDouble()));
+            }
+            final var averager = estimate(positions, method);
+
+            assertNotNull(averager.getPositionWithCovariance());
+            assertNotNull(averager.getPositionWithAverageCovariance());
+        }
+    }
+
+    /**
+     * An average position next to the center of the Earth has no NED axes, so no value can be built.
+     */
+    @Test
+    void getPositionWithCovariance_whenMeanIsNearEarthCenter_throwsIllegalArgumentException() throws Exception {
+        final var averager = estimate(List.of(new NEDPosition(0.0, 0.0, HEIGHT_NEAR_EARTH_CENTER)),
+                PositionAveragingMethod.GEODESIC);
+
+        assertThrows(IllegalArgumentException.class, averager::getPositionWithCovariance);
+        assertThrows(IllegalArgumentException.class, averager::getPositionWithAverageCovariance);
+    }
+
+    /**
      * Checks the curvilinear covariance against the provided diagonal scale.
      *
      * @param averager estimated averager.
@@ -387,6 +533,18 @@ class PositionAveragerCovarianceTest {
             }
         }
         assertSymmetric(result);
+    }
+
+    /**
+     * Checks that a value holds the average position of an averager.
+     *
+     * @param averager estimated averager.
+     * @param value    value returned by the averager.
+     */
+    private static void assertAveragePosition(final PositionAverager averager, final PositionWithCovariance value) {
+        assertEquals(FrameType.LOCAL_NAVIGATION_FRAME, value.getFrameType());
+        assertEquals(averager.getAveragePosition(), value.getNedPosition());
+        assertTrue(averager.getAverageEcefPosition().equals(value.getEcefPosition(), POSITION_ERROR));
     }
 
     /**

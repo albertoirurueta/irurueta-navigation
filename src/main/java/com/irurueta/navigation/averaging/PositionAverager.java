@@ -17,15 +17,15 @@ package com.irurueta.navigation.averaging;
 
 import com.irurueta.algebra.Matrix;
 import com.irurueta.algebra.NonSymmetricPositiveDefiniteMatrixException;
-import com.irurueta.algebra.WrongSizeException;
 import com.irurueta.navigation.Accuracy2D;
 import com.irurueta.navigation.Accuracy3D;
 import com.irurueta.navigation.NotReadyException;
-import com.irurueta.navigation.frames.CoordinateTransformation;
 import com.irurueta.navigation.frames.ECEFPosition;
 import com.irurueta.navigation.frames.NEDPosition;
 import com.irurueta.navigation.frames.converters.ECEFtoNEDPositionConverter;
+import com.irurueta.navigation.frames.converters.ECEFtoNEDPositionCovarianceConverter;
 import com.irurueta.navigation.frames.converters.NEDtoECEFPositionConverter;
+import com.irurueta.navigation.frames.converters.NEDtoECEFPositionCovarianceConverter;
 import com.irurueta.navigation.geodesic.Geodesic;
 import com.irurueta.units.Distance;
 import com.irurueta.units.DistanceUnit;
@@ -127,13 +127,6 @@ public class PositionAverager {
      * Default maximum number of iterations of the {@link PositionAveragingMethod#GEODESIC} method.
      */
     public static final int DEFAULT_MAX_ITERATIONS = 100;
-
-    /**
-     * Minimum distance to the center of the Earth, expressed in meters (m), of ECEF positions and centroids. Within
-     * about 43 km of the center, latitude and height obtained from ECEF coordinates can be NaN, and exactly at the
-     * center they are finite but meaningless.
-     */
-    private static final double MIN_DISTANCE_TO_EARTH_CENTER = 43000.0;
 
     /**
      * Mean resultant length of the n-vectors below which the mean is considered undefined.
@@ -270,7 +263,8 @@ public class PositionAverager {
 
         final var converted = new ArrayList<NEDPosition>(positions.size());
         for (final var position : positions) {
-            if (Double.isNaN(position.getNorm()) || position.getNorm() < MIN_DISTANCE_TO_EARTH_CENTER) {
+            if (Double.isNaN(position.getNorm())
+                    || position.getNorm() < ECEFtoNEDPositionConverter.MIN_DISTANCE_TO_EARTH_CENTER) {
                 throw new IllegalArgumentException("positions cannot be within 43 km of the center of the Earth");
             }
             final var nedPosition = new NEDPosition();
@@ -595,8 +589,10 @@ public class PositionAverager {
             return null;
         }
         final var position = result.position();
-        return rotate(CoordinateTransformation.nedToEcefMatrix(position.getLatitude(), position.getLongitude()),
-                result.covariance());
+        final var covariance = new Matrix(result.covariance());
+        NEDtoECEFPositionCovarianceConverter.convertCovarianceNEDtoECEF(position.getLatitude(),
+                position.getLongitude(), covariance, covariance);
+        return covariance;
     }
 
     /**
@@ -680,6 +676,47 @@ public class PositionAverager {
     }
 
     /**
+     * Gets the average position together with the covariance of the positions, as given by {@link #getCovariance()}.
+     * Its confidence regions answer the question "is this position consistent with the cloud of positions?".
+     *
+     * <p>
+     * The value has NED axes at the average position and the ellipsoid used in the estimation. For the {@code ECEF}
+     * method, whose covariance comes from Cartesian residuals, call {@link PositionWithCovariance#toEcef()} before
+     * testing distant positions, so that their residuals are also Cartesian.
+     *
+     * @return a new value, or null if not available.
+     * @throws IllegalArgumentException if the average position or its covariance is not accepted by
+     *                                  {@link PositionWithCovariance}, which only happens with unrealistic heights,
+     *                                  such as those placing the average position within 43 km of the center of the
+     *                                  Earth.
+     */
+    public PositionWithCovariance getPositionWithCovariance() {
+        return result != null
+                ? new PositionWithCovariance(result.position(), result.covariance(), result.geodesic()) : null;
+    }
+
+    /**
+     * Gets the average position together with its own covariance, as given by {@link #getAverageCovariance()}, which is
+     * only valid for independent positions. Its confidence regions answer the question "is this position consistent
+     * with the estimated average?".
+     *
+     * <p>
+     * The value has NED axes at the average position and the ellipsoid used in the estimation. For the {@code ECEF}
+     * method, whose covariance comes from Cartesian residuals, call {@link PositionWithCovariance#toEcef()} before
+     * testing distant positions, so that their residuals are also Cartesian.
+     *
+     * @return a new value, or null if not available.
+     * @throws IllegalArgumentException if the average position or its covariance is not accepted by
+     *                                  {@link PositionWithCovariance}, which only happens with unrealistic heights,
+     *                                  such as those placing the average position within 43 km of the center of the
+     *                                  Earth.
+     */
+    public PositionWithCovariance getPositionWithAverageCovariance() {
+        return result != null
+                ? new PositionWithCovariance(result.position(), getAverageCovariance(), result.geodesic()) : null;
+    }
+
+    /**
      * Indicates whether all coordinates of a position are finite.
      *
      * @param position position to be checked.
@@ -688,25 +725,6 @@ public class PositionAverager {
     private static boolean isFinite(final NEDPosition position) {
         return Double.isFinite(position.getLatitude()) && Double.isFinite(position.getLongitude())
                 && Double.isFinite(position.getHeight());
-    }
-
-    /**
-     * Computes {@code r * s * r'}, made exactly symmetric.
-     *
-     * @param rotation   3x3 rotation matrix.
-     * @param covariance 3x3 covariance matrix.
-     * @return the rotated covariance.
-     */
-    private static Matrix rotate(final Matrix rotation, final Matrix covariance) {
-        try {
-            final var rotated = rotation.multiplyAndReturnNew(covariance)
-                    .multiplyAndReturnNew(rotation.transposeAndReturnNew());
-            rotated.symmetrize();
-            return rotated;
-        } catch (final WrongSizeException e) {
-            // never happens
-            throw new IllegalStateException(e);
-        }
     }
 
     /**
@@ -780,7 +798,7 @@ public class PositionAverager {
                 WeightedStatistics.mean(y, sampleWeights), WeightedStatistics.mean(z, sampleWeights));
         final var mean = new NEDPosition();
         ECEFtoNEDPositionConverter.convertECEFtoNED(centroid, mean);
-        if (centroid.getNorm() < MIN_DISTANCE_TO_EARTH_CENTER || !isFinite(mean)) {
+        if (centroid.getNorm() < ECEFtoNEDPositionConverter.MIN_DISTANCE_TO_EARTH_CENTER || !isFinite(mean)) {
             throw new PositionAveragingException("mean is undefined: centroid is too close to the center of the Earth");
         }
 
@@ -789,9 +807,9 @@ public class PositionAverager {
             y[i] -= centroid.getY();
             z[i] -= centroid.getZ();
         }
-        final var covariance = rotate(
-                CoordinateTransformation.ecefToNedMatrix(mean.getLatitude(), mean.getLongitude()),
-                WeightedStatistics.covariance(x, y, z, sampleWeights, unbiasedCovariance));
+        final var covariance = WeightedStatistics.covariance(x, y, z, sampleWeights, unbiasedCovariance);
+        ECEFtoNEDPositionCovarianceConverter.convertCovarianceECEFtoNED(mean.getLatitude(), mean.getLongitude(),
+                covariance, covariance);
 
         final var maxDistance = residuals(mean, samples.positions(), new double[size], new double[size]);
         return new Result(mean, centroid, covariance, meanResultantLength(nVectorSum(samples)), maxDistance, 0,

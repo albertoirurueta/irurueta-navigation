@@ -17,6 +17,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   - `PositionAveragingMethod` enum: `ECEF` (Euclidean mean), `N_VECTOR` (mean of n-vectors) and `GEODESIC` (least
     squares mean on the ellipsoid, the default).
   - `PositionAveragingException`, thrown when the mean is undefined or does not converge.
+- `PositionWithCovariance`, an immutable position with the covariance of its error in NED or ECEF axes, with `toNed()`
+  and `toEcef()`. It provides the semi-axes of the covariance ellipsoid and horizontal ellipse of a confidence with their
+  directions, the standard deviations along the axes of both frames, the radius and the confidence interval along an
+  azimuth, the boundary of the horizontal region, and 2D and 3D tests of whether a position is inside the region of a
+  confidence, with its Mahalanobis distance and confidence level.
+- `PositionAverager.getPositionWithCovariance()` and `getPositionWithAverageCovariance()`, which return the average
+  position with the covariance of the positions or of the mean.
+- `NEDtoECEFPositionCovarianceConverter` and `ECEFtoNEDPositionCovarianceConverter`, which convert a position and its
+  covariance between NED and ECEF, or rotate only the covariance.
+- `ECEFtoNEDPositionConverter.MIN_DISTANCE_TO_EARTH_CENTER` public constant.
 - Release builds now fail if any dependency is a SNAPSHOT version.
 - Checkstyle, PMD, CPD and SpotBugs checks now run in the `verify` phase and fail the build on new violations or
   duplications. Skip them with `-Dquality.skip=true`.
