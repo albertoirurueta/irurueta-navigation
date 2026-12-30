@@ -1,8 +1,8 @@
 # irurueta-navigation
 
-Java 21 GNSS/INS navigation library built with Maven (no wrapper). Packages under `com.irurueta.navigation`: `frames`
-(ECI, ECEF and NED frames and their `converters`), `geodesic`, `gnss`, `lateration` (linear, non-linear and robust
-solvers) and `utils`.
+Java 21 GNSS/INS navigation library built with Maven (no wrapper). Packages under `com.irurueta.navigation`: `averaging`
+(weighted average of positions and its covariance), `frames` (ECI, ECEF and NED frames and their `converters`),
+`geodesic`, `gnss`, `lateration` (linear, non-linear and robust solvers) and `utils`.
 
 ## Coding conventions
 

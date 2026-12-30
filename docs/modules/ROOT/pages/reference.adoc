@@ -36,8 +36,8 @@ The Maven reports are generated during Maven site execution and are available af
 [[bibliography]]
 == Bibliography
 
-The algorithms in xref:frames.adoc[], xref:gnss.adoc[], xref:lateration.adoc[], and xref:geodesic.adoc[] are based
-on the sources below. Each page links back to the entries it uses.
+The algorithms in xref:frames.adoc[], xref:gnss.adoc[], xref:lateration.adoc[], xref:geodesic.adoc[], and
+xref:averaging.adoc[] are based on the sources below. Each page links back to the entries it uses.
 
 [[bib-groves2013]]
 Groves, P. D., _Principles of GNSS, Inertial, and Multi-sensor Integrated Navigation Systems_, 2nd ed., Artech
@@ -118,3 +118,39 @@ trilateration/multilateration/triangulation distinction used in the xref:laterat
 GIS Geography, "Trilateration vs Triangulation: How GPS Receivers Work,"
 https://gisgeography.com/trilateration-triangulation-gps/[gisgeography.com/trilateration-triangulation-gps].
 Accessible explanation of how GPS applies trilateration, referenced in the xref:lateration.adoc[] overview.
+
+[[bib-gade2010]]
+Gade, K., "A Non-singular Horizontal Position Representation," _The Journal of Navigation_, vol. 63, no. 3,
+pp. 395-417, 2010, https://doi.org/10.1017/S0373463309990415[doi:10.1017/S0373463309990415]. Mean position from
+n-vectors, section 5.3.6, equation (17) (see also "Example 7: Mean position/center" in the
+https://www.ffi.no/en/research/n-vector/[FFI n-vector page]). Used in xref:averaging.adoc[].
+
+[[bib-buss2001]]
+Buss, S. R., and J. P. Fillmore, "Spherical averages and applications to spherical splines and interpolation," _ACM
+Transactions on Graphics_, vol. 20, no. 2, pp. 95-126, 2001,
+https://doi.org/10.1145/502122.502124[doi:10.1145/502122.502124]. Least squares spherical average: iterative algorithm
+(section 3, Algorithm A1) and uniqueness (Theorem 1). Used in xref:averaging.adoc[].
+
+[[bib-pennec2006]]
+Pennec, X., "Intrinsic Statistics on Riemannian Manifolds: Basic Tools for Geometric Measurements," _Journal of
+Mathematical Imaging and Vision_, vol. 25, no. 1, pp. 127-154, 2006,
+https://doi.org/10.1007/s10851-006-6228-4[doi:10.1007/s10851-006-6228-4]. Gauss-Newton iteration for the mean
+(section 4.6) and covariance in the tangent space at the mean (Definition 6). Used in xref:averaging.adoc[].
+
+[[bib-karcher1977]]
+Karcher, H., "Riemannian center of mass and mollifier smoothing," _Communications on Pure and Applied Mathematics_,
+vol. 30, no. 5, pp. 509-541, 1977, https://doi.org/10.1002/cpa.3160300502[doi:10.1002/cpa.3160300502]. Used in
+xref:averaging.adoc[].
+
+[[bib-frechet1948]]
+Fréchet, M., "Les éléments aléatoires de nature quelconque dans un espace distancié," _Annales de l'Institut Henri
+Poincaré_, vol. 10, no. 4, pp. 215-310, 1948. Used in xref:averaging.adoc[].
+
+[[bib-afsari2011]]
+Afsari, B., "Riemannian L^p^ center of mass: existence, uniqueness, and convexity," _Proceedings of the American
+Mathematical Society_, vol. 139, no. 2, pp. 655-673, 2011,
+https://doi.org/10.1090/S0002-9939-2010-10541-5[doi:10.1090/S0002-9939-2010-10541-5]. Used in xref:averaging.adoc[].
+
+[[bib-mardia2000]]
+Mardia, K. V., and P. E. Jupp, _Directional Statistics_, Wiley, 2000. Mean direction and mean resultant length, used
+in xref:averaging.adoc[].
