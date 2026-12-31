@@ -73,10 +73,51 @@ Karney, C. F. F., GeographicLib, https://geographiclib.sourceforge.io[geographic
 page: https://sourceforge.net/projects/geographiclib/[sourceforge.net/projects/geographiclib]). The
 `com.irurueta.navigation.geodesic` package is a Java port of this library.
 
+[[bib-bessel1825]]
+Bessel, F. W., "The calculation of longitude and latitude from geodesic measurements," _Astronomische Nachrichten_,
+vol. 331, no. 8, pp. 852-861, 2010 (translation by C. F. F. Karney and R. E. Deakin of the 1825 paper, vol. 4, no. 86,
+pp. 241-254), https://doi.org/10.1002/asna.201011352[doi:10.1002/asna.201011352],
+https://arxiv.org/abs/0908.1824[arXiv:0908.1824]. Auxiliary sphere and expansion of the distance integral, used in
+xref:geodesic.adoc[].
+
+[[bib-helmert1880]]
+Helmert, F. R., _Die mathematischen und physikalischen Theorieen der höheren Geodäsie_, vol. 1, Teubner, 1880;
+English translation, Aeronautical Chart and Information Center, 1964,
+https://doi.org/10.5281/zenodo.32050[doi:10.5281/zenodo.32050]. Expansion parameter, series, reduced length and
+geodesic scales used in xref:geodesic.adoc[].
+
+[[bib-vincenty1975]]
+Vincenty, T., "Direct and inverse solutions of geodesics on the ellipsoid with application of nested equations,"
+_Survey Review_, vol. 23, no. 176, pp. 88-93, 1975,
+https://doi.org/10.1179/sre.1975.23.176.88[doi:10.1179/sre.1975.23.176.88]
+(https://www.ngs.noaa.gov/PUBS_LIB/inverse.pdf[copy at NGS]). The method compared against in xref:geodesic.adoc[].
+
+[[bib-danielsen1989]]
+Danielsen, J. S., "The area under the geodesic," _Survey Review_, vol. 30, no. 232, pp. 61-66, 1989,
+https://doi.org/10.1179/sre.1989.30.232.61[doi:10.1179/sre.1989.30.232.61]. Method for the area between a geodesic
+and the equator, used in xref:geodesic.adoc[].
+
+[[bib-snyder1987]]
+Snyder, J. P., _Map Projections: A Working Manual_, USGS Professional Paper 1395, 1987,
+https://doi.org/10.3133/pp1395[doi:10.3133/pp1395]. Great-circle distance with the haversine formula, equation
+(5-3a), used in xref:geodesic.adoc[].
+
+[[bib-clenshaw1955]]
+Clenshaw, C. W., "A note on the summation of Chebyshev series," _Mathematical Tables and Other Aids to
+Computation_, vol. 9, no. 51, pp. 118-120, 1955,
+https://doi.org/10.1090/S0025-5718-1955-0071856-0[doi:10.1090/S0025-5718-1955-0071856-0]. Summation of the
+trigonometric series in xref:geodesic.adoc[].
+
+[[bib-vermeille2002]]
+Vermeille, H., "Direct transformation from geocentric coordinates to geodetic coordinates," _Journal of Geodesy_,
+vol. 76, no. 9, pp. 451-454, 2002,
+https://doi.org/10.1007/s00190-002-0273-6[doi:10.1007/s00190-002-0273-6]. Source of the solution of the astroid
+equation used by `Geodesic.astroid`, described in xref:geodesic.adoc[].
+
 [[bib-shewchuk1997]]
 Shewchuk, J. R., "Adaptive Precision Floating-Point Arithmetic and Fast Robust Geometric Predicates," _Discrete &
 Computational Geometry_, vol. 18, no. 3, pp. 305-363, 1997,
-https://doi.org/10.1007/PL00009321[doi:10.1007/PL00009321]. Basis for `Accumulator`'s extended-precision running
+https://doi.org/10.1007/PL00009321[doi:10.1007/PL00009321]. Basis for ``Accumulator``'s extended-precision running
 sum, used by `PolygonArea`.
 
 [[bib-goldberg1991]]

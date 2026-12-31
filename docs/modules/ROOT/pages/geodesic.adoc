@@ -1,6 +1,6 @@
 = Geodesic
-:description: Geodesic calculations on the WGS84 ellipsoid in irurueta-navigation: distances, bearings, direct and inverse geodetic problems, polygon area/perimeter, and gnomonic projection, ported from GeographicLib.
-:keywords: geodesic calculations, WGS84 ellipsoid, GeographicLib, direct geodetic problem, inverse geodetic problem, GeodesicLine, PolygonArea, gnomonic projection, ellipsoid of revolution, geodesy, distance and bearing
+:description: Geodesic calculations on the WGS84 ellipsoid in irurueta-navigation, ported from GeographicLib, with the equations of the direct and inverse geodetic problems, reduced length, polygon area and perimeter, gnomonic projection, and a comparison with haversine and Vincenty.
+:keywords: geodesic calculations, WGS84 ellipsoid, GeographicLib, direct geodetic problem, inverse geodetic problem, GeodesicLine, PolygonArea, gnomonic projection, ellipsoid of revolution, geodesy, distance and bearing, auxiliary sphere, reduced latitude, reduced length, geodesic scale, astroid, antipodal points, Newton's method, haversine, Vincenty
 
 NOTE: This documentation was generated with the assistance of AI. Please report any inaccuracies.
 
@@ -13,6 +13,11 @@ an ellipsoid of revolution (WGS84 by default). Unlike xref:frames.adoc[] and xre
 based on xref:reference.adoc#bib-groves2013[Groves, 2013] — its algorithms follow
 xref:reference.adoc#bib-karney2013[Karney, 2013] and xref:reference.adoc#bib-karney2011[Karney, 2011]. See
 xref:reference.adoc#bibliography[the bibliography] for full citations.
+
+The first sections show how to use the package. The rest explain the algorithms: <<ellipsoid,the ellipsoid and the
+auxiliary sphere>>, <<integrals,the integrals>>, the <<direct-problem,direct>> and <<inverse-problem,inverse>>
+problems, <<reduced-length,the reduced length and scales>>, <<polygon-area,areas>>,
+<<gnomonic,the gnomonic projection>> and a <<comparison,comparison>> with simpler methods.
 
 == Getting a distance
 
@@ -30,7 +35,7 @@ With `Angle` values from `irurueta-units`, in whatever unit they hold, the resul
 
 [source,java]
 ----
-var distance = Geodesic.WGS84.distance(
+var angleDistance = Geodesic.WGS84.distance(
         new Angle(41.3851, AngleUnit.DEGREES), new Angle(2.1734, AngleUnit.DEGREES),
         new Angle(48.8566, AngleUnit.DEGREES), new Angle(2.3522, AngleUnit.DEGREES));
 ----
@@ -140,10 +145,16 @@ point stem:[(lat_2, lon_2)] and the azimuth on arrival, stem:[azi_2].
 azimuths stem:[azi_1], stem:[azi_2] at each end.
 |===
 
+image::geodesic/direct-inverse-problems.svg["Ellipsoid with a geodesic from point 1 to point 2, their meridians, latitudes, azimuths, longitude difference and length s12, with what is given and what is found in the direct and inverse problems",width=520]
+
 Both problems are solved to better than 15 nm of accuracy (see Sec. 9 of
-xref:reference.adoc#bib-karney2011[Karney, 2011]) using series expansions in the ellipsoid flattening stem:[f]. The
-GeographicLib form of both, in degrees, is `Geodesic.direct(...)`/`Geodesic.arcDirect(...)` and
-`Geodesic.inverse(...)`:
+xref:reference.adoc#bib-karney2011[Karney, 2011]). The method is explained in <<ellipsoid>>, <<integrals>>,
+<<direct-problem>> and <<inverse-problem>>. In the figures and equations, the API arguments `azi1` and `azi2` are
+the azimuths stem:[\alpha_1] and stem:[\alpha_2], stem:[\varphi] is the geographic latitude (`lat`),
+stem:[\lambda] the longitude (`lon`) and stem:[s_{12}] the length of the geodesic. Indices 1 and 2 are its two ends,
+and stem:[\lambda_{12} = \lambda_2 - \lambda_1]. Equations are in radians, and the GeographicLib methods convert
+from degrees. The GeographicLib form of both, in degrees, is
+`Geodesic.direct(...)`/`Geodesic.arcDirect(...)` and `Geodesic.inverse(...)`:
 
 [source,java]
 ----
@@ -156,9 +167,9 @@ var lon2 = direct.getLon2();
 var azi2 = direct.getAzi2();
 
 // Inverse problem: distance and bearing between Barcelona and Paris
-var inverse = geod.inverse(41.3851, 2.1734, 48.8566, 2.3522);
-var distanceMeters = inverse.getS12();
-var initialBearing = inverse.getAzi1(); // degrees
+var solution = geod.inverse(41.3851, 2.1734, 48.8566, 2.3522);
+var distanceMeters = solution.getS12();
+var initialBearing = solution.getAzi1(); // degrees
 ----
 
 [#results]
@@ -262,6 +273,596 @@ var point = restricted.position(50_000.0, EnumSet.of(GeodesicOutput.LONGITUDE));
 _API reference:_ `Geodesic` (link:{javadoc-base}/Geodesic.html[javadoc], link:{github-base}/Geodesic.java[source]) +
 `GeodesicLine` (link:{javadoc-base}/GeodesicLine.html[javadoc], link:{github-base}/GeodesicLine.java[source])
 
+[#ellipsoid]
+== Geodesics on an ellipsoid
+
+The method is the one of xref:reference.adoc#bib-bessel1825[Bessel, 1825], with the series of
+xref:reference.adoc#bib-helmert1880[Helmert, 1880], as given by xref:reference.adoc#bib-karney2013[Karney, 2013]
+(eqs. (1) to (14)).
+
+=== The ellipsoid
+
+The Earth is modelled as an ellipsoid of revolution, given by its equatorial radius stem:[a] and its flattening
+stem:[f]. From them come the polar semi-axis stem:[b], the first and second eccentricities squared, stem:[e^2] and
+stem:[e'^2], and the third flattening stem:[n] (Karney 2013, eqs. (1) to (4)):
+
+[stem]
+++++
+b = a (1 - f), \qquad e^2 = f (2 - f), \qquad e'^2 = \frac{e^2}{1 - e^2}, \qquad n = \frac{f}{2 - f}
+++++
+
+`Geodesic.WGS84` takes stem:[a] and stem:[f] from `Constants`:
+
+[cols="2,1,2",options="header"]
+|===
+|Parameter |Symbol |WGS84 value
+
+|Equatorial radius |stem:[a] |6 378 137 m
+|Flattening |stem:[f] |1/298.257223563
+|Polar semi-axis |stem:[b] |6 356 752.314245 m
+|First eccentricity squared |stem:[e^2] |0.00669437999014
+|Second eccentricity squared |stem:[e'^2] |0.00673949674228
+|Third flattening |stem:[n] |0.00167922038638
+|===
+
+=== Reduced latitude and auxiliary sphere
+
+The _reduced_ (or parametric) latitude stem:[\beta] is the latitude of a point of the meridian ellipse after moving
+it, parallel to the polar axis, onto the circle of radius stem:[a] (Karney 2013, eq. (6)):
+
+[stem]
+++++
+\tan\beta = (1 - f) \tan\varphi
+++++
+
+image::geodesic/reduced-latitude.svg["Meridian ellipse inside a circle of radius a: the geographic latitude is the angle of the normal at P with the equatorial plane, and the reduced latitude is the angle at the center of the point of the circle above P",width=520]
+
+A geodesic on the ellipsoid corresponds to a great circle on an _auxiliary sphere_, on which the latitude of each
+point is stem:[\beta] and the azimuth of the geodesic is the same, stem:[\alpha]. The great circle crosses the
+equator northwards at the point stem:[E], with azimuth stem:[\alpha_0]. With the north pole stem:[N] and a point
+stem:[P] of the geodesic, it forms the triangle stem:[NEP]. Positions along it are given by the arc
+length stem:[\sigma] from stem:[E], and by the spherical longitude stem:[\omega], also from stem:[E].
+
+image::geodesic/auxiliary-sphere.svg["Triangle NEP on the auxiliary sphere, formed by the north pole N, the northward crossing of the equator E and the point P, with sides sigma and beta, the angle omega at N and the azimuths alpha0 at E and alpha at P",width=520]
+
+Clairaut's relation says that the sine of the azimuth times the cosine of the reduced latitude is the same at every
+point of a geodesic. Its value is stem:[\sin\alpha_0] (Karney 2013, eq. (5)):
+
+[stem]
+++++
+\sin\alpha_0 = \sin\alpha_1 \cos\beta_1 = \sin\alpha_2 \cos\beta_2
+++++
+
+The arc length and the longitude on the ellipsoid differ from the ones on the sphere. With
+stem:[k = e' \cos\alpha_0], they grow as (Karney 2013, eqs. (7) to (9)):
+
+[stem]
+++++
+\begin{aligned}
+\frac{1}{b} \frac{ds}{d\sigma} &= \sqrt{1 + k^2 \sin^2\sigma} \\
+\frac{d\lambda}{d\sigma} &= \frac{d\omega}{d\sigma}
+    - f \sin\alpha_0 \, \frac{2 - f}{1 + (1 - f) \sqrt{1 + k^2 \sin^2\sigma}}
+\end{aligned}
+++++
+
+The variables of the two triangles correspond as follows. stem:[\sigma_{12} = \sigma_2 - \sigma_1] is the `a12` of
+the API (in degrees), and stem:[\omega_{12} = \omega_2 - \omega_1].
+
+[cols="2,1,1",options="header"]
+|===
+|Quantity |Ellipsoid |Auxiliary sphere
+
+|Latitude |stem:[\varphi] |stem:[\beta]
+|Longitude |stem:[\lambda] |stem:[\omega]
+|Distance along the line |stem:[s] |stem:[\sigma]
+|Azimuth |stem:[\alpha] |stem:[\alpha]
+|===
+
+The sphere depends on stem:[\alpha_0]: stem:[k], and therefore the relation between the two triangles, changes from
+one geodesic to another. It is a device to solve each geodesic, not a map of the ellipsoid.
+
+A `GeodesicLine` gives stem:[\alpha_0] and stem:[\sigma_1] of its first point. For a geodesic that leaves latitude
+40º with azimuth 30º:
+
+[source,java]
+----
+var northEast = Geodesic.WGS84.line(40.0, 0.0, 30.0);           // degrees
+var equatorialAzimuth = northEast.getEquatorialAzimuth();  // alpha0 = 22.55394020262 degrees
+var equatorialArc = northEast.getEquatorialArc();          // sigma1 = 43.99915364500 degrees
+----
+
+[#integrals]
+== Distance and longitude integrals
+
+Integrating the two differential equations from stem:[E], where stem:[s = 0], stem:[\lambda = 0] and
+stem:[\omega = 0], gives the distance and the longitude of the point at arc length stem:[\sigma]
+(Karney 2013, eqs. (7) and (8)):
+
+[stem]
+++++
+s = b \, I_1(\sigma), \qquad \lambda = \omega - f \sin\alpha_0 \, I_3(\sigma)
+++++
+
+A third integral, stem:[I_2], is needed for the <<reduced-length,reduced length>>:
+
+[stem]
+++++
+\begin{aligned}
+I_1(\sigma) &= \int_0^\sigma \sqrt{1 + k^2 \sin^2\sigma'} \, d\sigma' \\
+I_2(\sigma) &= \int_0^\sigma \frac{d\sigma'}{\sqrt{1 + k^2 \sin^2\sigma'}} \\
+I_3(\sigma) &= \int_0^\sigma \frac{2 - f}{1 + (1 - f) \sqrt{1 + k^2 \sin^2\sigma'}} \, d\sigma'
+\end{aligned}
+++++
+
+=== The expansion parameter
+
+The integrals are expanded in series of a small parameter stem:[\epsilon], not of stem:[k^2]
+(Karney 2013, eq. (16); Helmert 1880, eq. (5.5.1)). The second form is the one used in the code, because it does not
+subtract nearly equal numbers:
+
+[stem]
+++++
+\epsilon = \frac{\sqrt{1 + k^2} - 1}{\sqrt{1 + k^2} + 1}
+    = \frac{k^2}{2 \left(1 + \sqrt{1 + k^2}\right) + k^2}
+++++
+
+In stem:[\epsilon], the series of stem:[(1 - \epsilon) A_1], stem:[(1 + \epsilon) A_2] and of each coefficient of
+stem:[I_1] and stem:[I_2] below contain only every other power, so about half as many terms are needed as in
+stem:[k^2].
+
+Each integral is a linear term plus a periodic one, with a mean rate stem:[A_j] and Fourier coefficients
+stem:[C_{jl}] (Karney 2013, eqs. (15), (23) and (41)):
+
+[stem]
+++++
+I_j(\sigma) = A_j \left(\sigma + \sum_{l=1}^{L_j} C_{jl} \sin 2 l \sigma\right),
+\qquad L_1 = L_2 = 6, \quad L_3 = 5
+++++
+
+The code truncates the series so that the neglected terms are of order stem:[f^7] (`GEODESIC_ORDER = 6`).
+
+=== The coefficients
+
+The mean rates of stem:[I_1] and stem:[I_2] are computed by `a1m1f` and `a2m1f` (Karney 2013, eq. (17), and the
+addenda for stem:[A_2], which replace eq. (42)):
+
+[stem]
+++++
+\begin{aligned}
+A_1 &= (1 - \epsilon)^{-1}
+    \left(1 + \tfrac{1}{4}\epsilon^2 + \tfrac{1}{64}\epsilon^4 + \tfrac{1}{256}\epsilon^6\right) \\
+A_2 &= (1 + \epsilon)^{-1}
+    \left(1 - \tfrac{3}{4}\epsilon^2 - \tfrac{7}{64}\epsilon^4 - \tfrac{11}{256}\epsilon^6\right)
+\end{aligned}
+++++
+
+The Fourier coefficients of stem:[I_1], from `c1f` (Karney 2013, eq. (18)):
+
+[stem]
+++++
+\begin{aligned}
+C_{11} &= -\tfrac{1}{2}\epsilon + \tfrac{3}{16}\epsilon^3 - \tfrac{1}{32}\epsilon^5 \\
+C_{12} &= -\tfrac{1}{16}\epsilon^2 + \tfrac{1}{32}\epsilon^4 - \tfrac{9}{2048}\epsilon^6 \\
+C_{13} &= -\tfrac{1}{48}\epsilon^3 + \tfrac{3}{256}\epsilon^5 \\
+C_{14} &= -\tfrac{5}{512}\epsilon^4 + \tfrac{3}{512}\epsilon^6 \\
+C_{15} &= -\tfrac{7}{1280}\epsilon^5 \\
+C_{16} &= -\tfrac{7}{2048}\epsilon^6
+\end{aligned}
+++++
+
+The ones of stem:[I_2], from `c2f` (Karney 2013, eq. (43)):
+
+[stem]
+++++
+\begin{aligned}
+C_{21} &= \tfrac{1}{2}\epsilon + \tfrac{1}{16}\epsilon^3 + \tfrac{1}{32}\epsilon^5 \\
+C_{22} &= \tfrac{3}{16}\epsilon^2 + \tfrac{1}{32}\epsilon^4 + \tfrac{35}{2048}\epsilon^6 \\
+C_{23} &= \tfrac{5}{48}\epsilon^3 + \tfrac{5}{256}\epsilon^5 \\
+C_{24} &= \tfrac{35}{512}\epsilon^4 + \tfrac{7}{512}\epsilon^6 \\
+C_{25} &= \tfrac{63}{1280}\epsilon^5 \\
+C_{26} &= \tfrac{77}{2048}\epsilon^6
+\end{aligned}
+++++
+
+The coefficients of stem:[I_3] depend on stem:[n] as well as on stem:[\epsilon]. These are their first terms. All of
+them are in Karney 2013, eqs. (24) and (25), and in `a3coeff` and `c3coeff`:
+
+[stem]
+++++
+\begin{aligned}
+A_3 &= 1 - \left(\tfrac{1}{2} - \tfrac{1}{2} n\right) \epsilon
+    - \left(\tfrac{1}{4} + \tfrac{1}{8} n - \tfrac{3}{8} n^2\right) \epsilon^2 - \ldots \\
+C_{31} &= \left(\tfrac{1}{4} - \tfrac{1}{4} n\right) \epsilon
+    + \left(\tfrac{1}{8} - \tfrac{1}{8} n^2\right) \epsilon^2 + \ldots
+\end{aligned}
+++++
+
+The direct problem needs the inverse of stem:[s = b I_1(\sigma)]. With stem:[\tau = s / (b A_1)], it is given by a
+reverted series, with the coefficients of `c1pf` (Karney 2013, eqs. (20) and (21)):
+
+[stem]
+++++
+\sigma = \tau + \sum_{l=1}^{6} C'_{1l} \sin 2 l \tau, \qquad \tau = \frac{s}{b A_1}
+++++
+
+[stem]
+++++
+\begin{aligned}
+C'_{11} &= \tfrac{1}{2}\epsilon - \tfrac{9}{32}\epsilon^3 + \tfrac{205}{1536}\epsilon^5 \\
+C'_{12} &= \tfrac{5}{16}\epsilon^2 - \tfrac{37}{96}\epsilon^4 + \tfrac{1335}{4096}\epsilon^6 \\
+C'_{13} &= \tfrac{29}{96}\epsilon^3 - \tfrac{75}{128}\epsilon^5 \\
+C'_{14} &= \tfrac{539}{1536}\epsilon^4 - \tfrac{2391}{2560}\epsilon^6 \\
+C'_{15} &= \tfrac{3467}{7680}\epsilon^5 \\
+C'_{16} &= \tfrac{38081}{61440}\epsilon^6
+\end{aligned}
+++++
+
+Polynomials are evaluated with Horner's scheme (`GeoMath.polyval`), and the trigonometric sums with Clenshaw
+summation (`Geodesic.sinCosSeries`, xref:reference.adoc#bib-clenshaw1955[Clenshaw, 1955]).
+
+=== Accuracy
+
+For WGS84 the errors are below 15 nm (xref:reference.adoc#bib-karney2011[Karney, 2011], section 9). The series are
+made for small flattenings. For other ellipsoids with the same equatorial radius, the Javadoc of `Geodesic` gives
+these approximate errors:
+
+[cols="1,1",options="header"]
+|===
+|stem:[\lvert f \rvert] |Error
+
+|0.01 |25 nm
+|0.02 |30 nm
+|0.05 |10 µm
+|0.1 |1.5 mm
+|0.2 |300 mm
+|===
+
+A distance along a line can be given as an arc length stem:[\sigma_{12}] instead (`arcDirect`, `arcPosition`). Then
+stem:[I_1] is evaluated directly and the reverted series is not used:
+
+[source,java]
+----
+var outward = Geodesic.WGS84.direct(40.0, 0.0, 30.0, 10_000_000.0);         // meters
+var byArc = Geodesic.WGS84.arcDirect(40.0, 0.0, 30.0, outward.getA12());    // degrees of arc
+var sameLatitude = byArc.getLat2();   // 41.793310205056 degrees, as outward.getLat2()
+var sameDistance = byArc.getS12();    // 10000000.000 meters
+----
+
+[#direct-problem]
+== Solving the direct problem
+
+Given stem:[\varphi_1], stem:[\alpha_1] and stem:[s_{12}], `Geodesic.direct`, `destination` and
+`GeodesicLine.position` follow these steps (xref:reference.adoc#bib-karney2013[Karney, 2013], section 2;
+xref:reference.adoc#bib-bessel1825[Bessel, 1825]). `GeodesicLine` does them in `lineInit` (steps 1 to 3) and in
+`genPosition` (steps 4 to 7).
+
+. Find the reduced latitude stem:[\beta_1] of point 1 from stem:[\tan\beta_1 = (1 - f) \tan\varphi_1].
+. Solve the triangle stem:[NEP_1] (Karney 2013, eqs. (10) to (12)). This gives stem:[\alpha_0], the arc length
+  stem:[\sigma_1] and the spherical longitude stem:[\omega_1] of point 1:
++
+[stem]
+++++
+\begin{aligned}
+\alpha_0 &= \mathrm{atan2}\left(\sin\alpha_1 \cos\beta_1,
+    \sqrt{\cos^2\alpha_1 + \sin^2\alpha_1 \sin^2\beta_1}\right) \\
+\sigma_1 &= \mathrm{atan2}(\sin\beta_1, \cos\alpha_1 \cos\beta_1) \\
+\omega_1 &= \mathrm{atan2}(\sin\alpha_0 \sin\sigma_1, \cos\sigma_1)
+\end{aligned}
+++++
++
+. Compute stem:[k], stem:[\epsilon] and the coefficients, which are the same for every point of the line.
+. Move stem:[s_{12}] along the line: add it to stem:[\tau_1] and apply the reverted series to get stem:[\sigma_2]:
++
+[stem]
+++++
+\begin{aligned}
+\tau_1 &= \sigma_1 + \sum_{l=1}^{6} C_{1l} \sin 2 l \sigma_1, \qquad
+\tau_2 = \tau_1 + \frac{s_{12}}{b A_1} \\
+\sigma_2 &= \tau_2 + \sum_{l=1}^{6} C'_{1l} \sin 2 l \tau_2
+\end{aligned}
+++++
++
+. Solve the triangle stem:[NEP_2] for the reduced latitude, azimuth and spherical longitude of point 2
+  (Karney 2013, eqs. (13), (14) and (12)):
++
+[stem]
+++++
+\begin{aligned}
+\beta_2 &= \mathrm{atan2}\left(\cos\alpha_0 \sin\sigma_2,
+    \sqrt{\cos^2\alpha_0 \cos^2\sigma_2 + \sin^2\alpha_0}\right) \\
+\alpha_2 &= \mathrm{atan2}(\sin\alpha_0, \cos\alpha_0 \cos\sigma_2) \\
+\omega_2 &= \mathrm{atan2}(\sin\alpha_0 \sin\sigma_2, \cos\sigma_2)
+\end{aligned}
+++++
++
+. Convert to the latitude of point 2: stem:[\tan\varphi_2 = \tan\beta_2 / (1 - f)].
+. Correct the difference of spherical longitudes stem:[\omega_{12} = \omega_2 - \omega_1] to get the difference of
+  longitudes stem:[\lambda_{12} = \lambda_2 - \lambda_1]:
++
+[stem]
+++++
+\lambda_{12} = \omega_{12} - f \sin\alpha_0 \left(I_3(\sigma_2) - I_3(\sigma_1)\right)
+++++
+
+When stem:[\lvert f \rvert > 0.01] the reverted series is less accurate, and the code improves stem:[\sigma_2] with
+one Newton step on stem:[I_1] (addenda of Karney 2013). This is not used for WGS84:
+
+[stem]
+++++
+\sigma_2 \leftarrow \sigma_2
+    - \frac{I_1(\sigma_2) - I_1(\sigma_1) - s_{12}/b}{\sqrt{1 + k^2 \sin^2\sigma_2}}
+++++
+
+There is no iteration for WGS84. `GeodesicLine` keeps everything that depends only on point 1 and
+stem:[\alpha_1], so each further point only needs steps 4 to 7.
+
+This is the example of Table 2 of Karney (2013), first with `direct` in degrees, then with `destination` in radians
+and with `Angle` and `Distance` values:
+
+[source,java]
+----
+var table2 = Geodesic.WGS84.direct(40.0, 0.0, 30.0, 10_000_000.0);   // degrees and meters
+var table2Latitude = table2.getLat2();     // 41.793310205056 degrees
+var table2Longitude = table2.getLon2();    // 137.844900043772 degrees
+var table2Azimuth = table2.getAzi2();      // 149.090169318072 degrees
+
+var table2Radians = Geodesic.WGS84.destination(
+        Math.toRadians(40.0), 0.0, Math.toRadians(30.0), 10_000_000.0);   // radians and meters
+var table2FinalAzimuth = table2Radians.getFinalAzimuth();                 // 2.602114 radians
+
+var table2Angles = Geodesic.WGS84.destination(
+        new Angle(40.0, AngleUnit.DEGREES), new Angle(0.0, AngleUnit.DEGREES),
+        new Angle(30.0, AngleUnit.DEGREES), new Distance(10_000.0, DistanceUnit.KILOMETER));
+var table2EndLatitude = table2Angles.getEndLatitude();                    // 0.729431 radians
+----
+
+[#reduced-length]
+== Reduced length and geodesic scales
+
+These quantities say how nearby geodesics separate. They give the derivative that Newton's method needs in the
+<<inverse-problem,inverse problem>>, and they define the <<gnomonic,gnomonic projection>>.
+
+Let stem:[t(s)] be the small distance between a geodesic and a neighbouring one, at length stem:[s] along the first.
+It obeys a linear differential equation, with the Gaussian curvature stem:[K] of the surface
+(xref:reference.adoc#bib-karney2013[Karney, 2013], eqs. (27) and (37); section 3):
+
+[stem]
+++++
+\frac{d^2 t}{ds^2} + K(s) \, t = 0, \qquad K = \frac{1}{b^2 \left(1 + k^2 \sin^2\sigma\right)^2}
+++++
+
+Two solutions between the points at lengths stem:[s_1] and stem:[s_2] define the quantities:
+
+* the _reduced length_ stem:[m_{12} = t(s_2)] when stem:[t(s_1) = 0] and stem:[t'(s_1) = 1]. Two geodesics that
+  leave point 1 at a small angle stem:[d\alpha_1] are stem:[m_{12} \, d\alpha_1] apart at point 2.
+* the _geodesic scale_ stem:[M_{12} = t(s_2)] when stem:[t(s_1) = 1] and stem:[t'(s_1) = 0]. Two geodesics that are
+  parallel at point 1, a small distance stem:[dt_1] apart, are stem:[M_{12} \, dt_1] apart at point 2. stem:[M_{21}]
+  is the same with the two points exchanged.
+
+image::geodesic/reduced-length-and-scale.svg["Two panels: two geodesics leaving point 1 at a small angle are separated by the reduced length times that angle at point 2, and two geodesics parallel at point 1 are separated by the geodesic scale times their initial separation at point 2",width=520]
+
+With stem:[w_i = \sqrt{1 + k^2 \sin^2\sigma_i}], they are (Karney 2013, eqs. (38) to (40);
+xref:reference.adoc#bib-helmert1880[Helmert, 1880], eq. (6.5.1)):
+
+[stem]
+++++
+\begin{aligned}
+J_{12} &= \left(I_1(\sigma_2) - I_2(\sigma_2)\right) - \left(I_1(\sigma_1) - I_2(\sigma_1)\right) \\
+\frac{m_{12}}{b} &= w_2 \cos\sigma_1 \sin\sigma_2 - w_1 \sin\sigma_1 \cos\sigma_2
+    - \cos\sigma_1 \cos\sigma_2 \, J_{12} \\
+M_{12} &= \cos\sigma_{12}
+    + \left(\frac{k^2 (\sin^2\sigma_2 - \sin^2\sigma_1)}{w_1 + w_2} \sin\sigma_2
+    - \cos\sigma_2 \, J_{12}\right) \frac{\sin\sigma_1}{w_1} \\
+M_{21} &= \cos\sigma_{12}
+    - \left(\frac{k^2 (\sin^2\sigma_2 - \sin^2\sigma_1)}{w_1 + w_2} \sin\sigma_1
+    - \cos\sigma_1 \, J_{12}\right) \frac{\sin\sigma_2}{w_2}
+\end{aligned}
+++++
+
+stem:[M_{12}] is written as in the code (`Geodesic.lengths`), which is eq. (39) rearranged to avoid cancellation.
+The derivatives with respect to the position of point 2 are (Karney 2013, eqs. (29) and (30)):
+
+[stem]
+++++
+\frac{dm_{12}}{ds_2} = M_{21}, \qquad \frac{dM_{12}}{ds_2} = -\frac{1 - M_{12} M_{21}}{m_{12}}
+++++
+
+On a sphere of radius stem:[a], stem:[m_{12} = a \sin\sigma_{12}] and stem:[M_{12} = \cos\sigma_{12}]. On a plane,
+stem:[m_{12} = s_{12}] and stem:[M_{12} = 1].
+
+They are computed when asked for:
+
+[source,java]
+----
+var scales = Geodesic.WGS84.inverse(41.3851, 2.1734, 48.8566, 2.3522,
+        EnumSet.of(GeodesicOutput.REDUCED_LENGTH, GeodesicOutput.GEODESIC_SCALE));
+var reducedLength = scales.getM12();      // 828112.825 m, the distance being 830457.255 m
+var forwardScale = scales.getScaleM12();  // 0.991533140
+var backwardScale = scales.getScaleM21(); // 0.991538073
+----
+
+[#inverse-problem]
+== Solving the inverse problem
+
+`Geodesic.inverse`, `distance`, `initialAzimuth` and `finalAzimuth` find the geodesic between two given points. It
+is harder than the direct problem: the longitude difference stem:[\lambda_{12}] is known, but the one on the sphere,
+stem:[\omega_{12}], is not, because the relation between them depends on stem:[\alpha_0]. So the problem is solved
+for stem:[\alpha_1] (xref:reference.adoc#bib-karney2013[Karney, 2013], sections 4 and 5). These are the steps of
+`Geodesic.inverseInt`.
+
+=== Canonical configuration
+
+The points are first moved, by exchanging them and changing signs of latitudes and longitudes, so that
+(Karney 2013, eq. (44)):
+
+[stem]
+++++
+\varphi_1 \le 0, \qquad \varphi_1 \le \varphi_2 \le -\varphi_1, \qquad 0 \le \lambda_{12} \le \pi
+++++
+
+The azimuths, the scales and the area are transformed back at the end.
+
+=== Meridional and equatorial geodesics
+
+Two cases have a known azimuth and need no iteration. They are stated here in the canonical configuration.
+
+A geodesic is _meridional_ when stem:[\varphi_1 = -90^\circ] or stem:[\lambda_{12}] is 0 or stem:[\pi]. Then
+stem:[\alpha_1 = \lambda_{12}], stem:[\alpha_2 = 0], and the lengths follow from the formulas above. On a prolate
+ellipsoid (stem:[f < 0]) the meridian is not always the shortest path: it is rejected, and the general case is used,
+when stem:[\sigma_{12} \ge 1] radian and stem:[m_{12} < 0].
+
+A geodesic is _equatorial_ when stem:[\varphi_1 = \varphi_2 = 0] and stem:[\lambda_{12} \le (1 - f) \pi] (any
+stem:[\lambda_{12}] when stem:[f \le 0]). Then:
+
+[stem]
+++++
+\alpha_1 = \alpha_2 = \frac{\pi}{2}, \qquad s_{12} = a \lambda_{12}, \qquad
+\sigma_{12} = \frac{\lambda_{12}}{1 - f}, \qquad m_{12} = b \sin\sigma_{12}
+++++
+
+For WGS84 the equator is the shortest path only up to a longitude difference of 179.396494º. From (0º, 0º) to
+(0º, 179º) the geodesic has azimuth 90º and length 19 926 188.852 m. From (0º, 0º) to (0º, 180º) it has azimuth 0º,
+over a pole, and length 20 003 931.459 m.
+
+=== Starting guess
+
+Any other geodesic is solved by iteration, and `inverseStart` gives the first stem:[\alpha_1]. It solves the
+spherical triangle with a guess of stem:[\omega_{12}] (Karney 2013, eq. (49)):
+
+[stem]
+++++
+\alpha_1 = \mathrm{atan2}(\cos\beta_2 \sin\omega_{12},
+    \cos\beta_1 \sin\beta_2 - \sin\beta_1 \cos\beta_2 \cos\omega_{12})
+++++
+
+A line is short when stem:[\cos(\beta_2 - \beta_1) \ge 0], stem:[\sin(\beta_2 - \beta_1) < 0.5] and
+stem:[\lambda_{12} \cos\beta_2 < 0.5]. For short lines the code takes, with the mean reduced latitude stem:[\beta_m]
+(as in xref:reference.adoc#bib-geographiclib[GeographicLib], which differs from eq. (48) of the paper):
+
+[stem]
+++++
+\omega_{12} = \frac{\lambda_{12}}{(1 - f) \, w_m}, \qquad w_m = \sqrt{1 + e'^2 \sin^2\beta_m}, \qquad
+\beta_m = \frac{\beta_1 + \beta_2}{2}
+++++
+
+For the other lines it takes stem:[\omega_{12} = \lambda_{12}]. For really short lines, with stem:[\sigma_{12}]
+below about stem:[3.6 \times 10^{-8}] radians on WGS84 (some 23 cm), this triangle is already the answer:
+stem:[s_{12} = b \, w_m \sigma_{12}].
+
+=== Nearly antipodal points
+
+Geodesics that leave point 1 do not meet again at the antipodal point. Near it they envelope an _astroid_, and
+there the spherical guess is useless (Karney 2013, section 5 and eqs. (52) to (57)). The code takes this path when
+the spherical arc is longer than 90º, stem:[\sin\sigma_{12} < 6 \lvert n \rvert \pi \cos^2\beta_1] and
+stem:[\lvert n \rvert \le 0.1].
+
+image::geodesic/antipodal-astroid.svg["Astroid around the antipodal point O of point 1, the envelope of the geodesics that leave point 1, with some of those geodesics as straight lines tangent to it and the second point at coordinates x, y",width=520]
+
+For stem:[f > 0], point 2 is given scaled coordinates stem:[(x, y)] with origin at the antipodal point. stem:[A_3]
+is evaluated with stem:[k = e' \lvert \sin\beta_1 \rvert]:
+
+[stem]
+++++
+x = \frac{\lambda_{12} - \pi}{f \pi A_3 \cos\beta_1}, \qquad
+y = \frac{\sin(\beta_1 + \beta_2)}{f \pi A_3 \cos^2\beta_1}
+++++
+
+The code uses stem:[\sin(\beta_1 + \beta_2)] where the paper has stem:[\beta_1 + \beta_2], which is the same to first
+order, and multiplies the scale of eq. (53) by stem:[A_3], as GeographicLib does. The geodesic through stem:[(x, y)]
+is given by stem:[\mu], the positive root of the quartic (Karney 2013, eq. (55)):
+
+[stem]
+++++
+\mu^4 + 2 \mu^3 + (1 - x^2 - y^2) \mu^2 - 2 y^2 \mu - y^2 = 0
+++++
+
+`Geodesic.astroid` solves it with the method of xref:reference.adoc#bib-vermeille2002[Vermeille, 2002]. The code
+then estimates stem:[\omega_{12}] from stem:[\mu], instead of using eq. (56) of the paper:
+
+[stem]
+++++
+\omega_{12} \approx \pi + f \pi A_3 \cos\beta_1 \, \frac{x \mu}{1 + \mu}
+++++
+
+and obtains stem:[\alpha_1] from the spherical triangle above. When point 2 is next to the cut of the astroid
+(stem:[y \approx 0] and stem:[x > -1], or slightly below stem:[-1]), it takes directly
+stem:[\alpha_1 = \mathrm{atan2}(-x, -\sqrt{1 - x^2})], with stem:[-x] limited to 1.
+
+For stem:[f < 0] the roles of stem:[x] and stem:[y] are exchanged: stem:[y] is the scaled
+stem:[\lambda_{12} - \pi], and stem:[x] comes from the reduced length of the meridian. The estimate is then
+stem:[\omega_{12} \approx \pi + (\lambda_{12} - \pi) (1 + \mu) / \mu], and next to the cut
+stem:[\alpha_1 = \mathrm{atan2}(\sqrt{1 - x^2}, x)].
+
+If any of these starting guesses has stem:[\sin\alpha_1 \le 0], the code starts from stem:[\alpha_1 = \pi / 2]
+instead.
+
+=== Newton's method
+
+For a trial stem:[\alpha_1], `lambda12` solves the _hybrid problem_: follow the geodesic from stem:[\varphi_1] with
+that azimuth until it first reaches the latitude stem:[\varphi_2]. The azimuth there follows from Clairaut's
+relation, and its cosine is computed in this form to keep accuracy (Karney 2013, eq. (45)):
+
+[stem]
+++++
+\cos\alpha_2 = \frac{\sqrt{\cos^2\alpha_1 \cos^2\beta_1 + (\cos^2\beta_2 - \cos^2\beta_1)}}{\cos\beta_2}
+++++
+
+The result is a longitude difference stem:[\lambda_{12}(\alpha_1)], and the azimuth is corrected until it is the
+given one:
+
+[stem]
+++++
+g(\alpha_1) = \lambda_{12}(\alpha_1) - \lambda_{12} = 0, \qquad
+\alpha_1 \leftarrow \alpha_1 - \frac{g(\alpha_1)}{g'(\alpha_1)}
+++++
+
+The derivative comes from the reduced length (Karney 2013, eq. (46)):
+
+[stem]
+++++
+g'(\alpha_1) = \frac{d\lambda_{12}}{d\alpha_1} = \frac{m_{12}}{a} \, \frac{1}{\cos\alpha_2 \cos\beta_2}
+++++
+
+When stem:[\cos\alpha_2 = 0] both stem:[m_{12}] and stem:[\cos\alpha_2] vanish, and the code uses the limit of
+eq. (47):
+
+[stem]
+++++
+g'(\alpha_1) = -\frac{2 \sqrt{1 - e^2 \cos^2\beta_1}}{\sin\beta_1}
+++++
+
+The method always converges. The function stem:[g] has exactly one root in stem:[(0, \pi)], with stem:[g' > 0]
+there, so stem:[g] is negative below the root and positive above it (addenda of Karney 2013). The code keeps an
+interval that brackets the root and shrinks it with every evaluation of stem:[g]. When stem:[g' \le 0], or the new
+stem:[\alpha_1] leaves stem:[(0, \pi)], the next estimate is the middle of the interval. After 20 iterations only
+this bisection is used, with at most 83 iterations in total. The iteration stops when stem:[g] is at the level of
+the round-off. On WGS84, 2 to 4 Newton iterations are typical and at most 16 are needed (Karney 2013, section 7).
+
+With the azimuth found, the distance is (Karney 2013, eq. (7)):
+
+[stem]
+++++
+s_{12} = b \left(I_1(\sigma_2) - I_1(\sigma_1)\right)
+++++
+
+The points of Tables 4 to 6 of Karney (2013) are nearly antipodal. Vincenty's method fails on them (see
+<<comparison>>):
+
+[source,java]
+----
+var antipodal = Geodesic.WGS84.inverse(-30.0, 0.0, 29.9, 179.8);    // degrees
+var antipodalDistance = antipodal.getS12();    // 19989832.827610 m
+var antipodalAzimuth1 = antipodal.getAzi1();   // 161.890524736 degrees
+var antipodalAzimuth2 = antipodal.getAzi2();   // 18.090737246 degrees
+
+var antipodalMeters = Geodesic.WGS84.distance(
+        Math.toRadians(-30.0), 0.0, Math.toRadians(29.9), Math.toRadians(179.8));   // 19989832.827610 m
+var antipodalInitial = Geodesic.WGS84.initialAzimuth(
+        Math.toRadians(-30.0), 0.0, Math.toRadians(29.9), Math.toRadians(179.8));   // 2.825523 radians
+var antipodalFinal = Geodesic.WGS84.finalAzimuth(
+        Math.toRadians(-30.0), 0.0, Math.toRadians(29.9), Math.toRadians(179.8));   // 0.315743 radians
+----
+
 [#polygon-area]
 == Polygon perimeter and area: `PolygonArea`
 
@@ -271,6 +872,111 @@ xref:reference.adoc#bib-karney2013[Karney, 2013]. Internally it sums each edge's
 `Accumulator`, an extended-precision (~106-bit) running sum based on
 xref:reference.adoc#bib-shewchuk1997[Shewchuk, 1997], which keeps the area accurate even for polygons with many
 closely-spaced vertices.
+
+The area and the way the edges are added are explained below, followed by the options.
+
+=== Area under a geodesic
+
+The area of the quadrilateral bounded by a geodesic edge from point 1 to point 2, the two meridians and the equator
+is stem:[S_{12}] (`getAreaS12()`). The method is the one of
+xref:reference.adoc#bib-danielsen1989[Danielsen, 1989], extended to higher order by
+xref:reference.adoc#bib-karney2013[Karney, 2013] (section 6 and eqs. (58) to (61)):
+
+image::geodesic/area-under-geodesic.svg["Two panels: the area between a geodesic and the equator, and a polygon whose area is the signed sum of the areas under its edges, with eastward edges counted positive and westward ones negative",width=520]
+
+[stem]
+++++
+S_{12} = S(\sigma_2) - S(\sigma_1), \qquad
+S(\sigma) = c^2 \alpha + e^2 a^2 \cos\alpha_0 \sin\alpha_0 \, I_4(\sigma)
+++++
+
+The first term is the area on the sphere that has the same area as the ellipsoid, and the second one is the
+correction for the ellipsoid; stem:[\alpha] is the azimuth at arc length stem:[\sigma]. The radius stem:[c] of
+that sphere (6 371 007.181 m for WGS84) and the total area
+stem:[A_0] of the ellipsoid are:
+
+[stem]
+++++
+c^2 = \frac{a^2}{2} + \frac{b^2}{2} \, \frac{\tanh^{-1} e}{e}, \qquad A_0 = 4 \pi c^2
+++++
+
+stem:[A_0] is `Geodesic.getEllipsoidArea()`. The integral stem:[I_4] is a cosine series (Karney 2013, eq. (62)):
+
+[stem]
+++++
+I_4(\sigma) = \sum_{l=0}^{5} C_{4l} \cos\left((2l + 1) \sigma\right)
+++++
+
+The code expands its coefficients in stem:[n] and stem:[\epsilon], as in the addenda of Karney 2013, and not in
+stem:[e'^2] and stem:[k^2] as in eq. (63) of the paper. The first one starts as follows, and the complete ones are
+in the addenda and in `c4coeff`:
+
+[stem]
+++++
+C_{40} = \left(\tfrac{2}{3} - \tfrac{4}{15} n + \tfrac{8}{105} n^2 + \ldots\right)
+    - \left(\tfrac{1}{5} - \tfrac{16}{35} n + \ldots\right) \epsilon - \ldots
+++++
+
+In the inverse problem, the difference of azimuths stem:[\alpha_2 - \alpha_1] of the spherical term is computed
+from the reduced latitudes and stem:[\omega_{12}] when the geodesic is not meridional,
+stem:[\omega_{12} < 135^\circ] and stem:[\sin\beta_2 - \sin\beta_1 < 1.75]. This keeps the precision of short edges
+(Karney 2013, eq. (64)):
+
+[stem]
+++++
+\tan\frac{\alpha_2 - \alpha_1}{2}
+    = \frac{\sin\frac{\beta_1 + \beta_2}{2}}{\cos\frac{\beta_2 - \beta_1}{2}} \tan\frac{\omega_{12}}{2}
+++++
+
+=== Adding the edges
+
+The perimeter stem:[P] of a polygon is the sum of the lengths of its edges, including the edge that closes it, and
+its area stem:[A] is the sum of the stem:[S_{12}] of those edges
+(Karney 2013, section 6; xref:reference.adoc#bib-karney2011[Karney, 2011], section 15). With vertices numbered
+from stem:[1] to stem:[N], stem:[N + 1] being the first one again:
+
+[stem]
+++++
+P = \sum_{i=1}^{N} s_{i,i+1}, \qquad A = -\sum_{i=1}^{N} S_{i,i+1}
+++++
+
+The minus sign is for the default counter-clockwise convention, because stem:[S_{i,i+1}] is positive for an eastward
+edge in the northern hemisphere. With `clockwisePositive` the sign is not changed.
+
+A polygon that encircles a pole needs a correction. Each edge that crosses the prime meridian counts
+stem:[+1] eastwards and stem:[-1] westwards. An odd total means that the polygon encircles a pole. Then, before the
+sign change, stem:[A_0 / 2] is added to the sum if it is negative, and subtracted otherwise. Finally the area is
+reduced to stem:[(-A_0/2, A_0/2\]], or to stem:[[0, A_0)] when `signedArea` is `false`.
+
+NOTE: In the current version, the crossings of the prime meridian can be miscounted, which gives an area that is
+wrong by stem:[A_0 / 2]. The perimeter is not affected. With `addEdge` this can happen when an edge starts or ends
+exactly on the prime meridian, for example when it leaves a vertex at longitude 0º: add the next vertex with
+`addPoint` instead. With `testEdge` it also happens whenever the edge that would close the polygon crosses the prime
+meridian: compute the end of the edge with `Geodesic.direct` and pass it to `testPoint` instead.
+
+Both sums are kept by an `Accumulator` as two numbers stem:[s + t]. Adding two numbers stem:[u] and stem:[v] with
+`GeoMath.sum` gives the rounded sum stem:[s = \operatorname{fl}(u + v)] and the exact rounding error stem:[t], so
+nothing is lost (xref:reference.adoc#bib-shewchuk1997[Shewchuk, 1997]).
+
+`pathLength` is stem:[P] without the closing edge: the sum of the lengths of inverse solutions. `Geodesic.perimeter`
+and `Geodesic.area` build a `PolygonArea` and add the points to it.
+
+A polygon around the north pole, whose edges cross the prime meridian once:
+
+[source,java]
+----
+var cap = PolygonArea.builder().build();
+cap.addPoint(80.0, 0.0);      // degrees
+cap.addPoint(80.0, 90.0);
+cap.addPoint(80.0, 180.0);
+cap.addPoint(80.0, -90.0);
+
+var capResult = cap.compute();
+var capPerimeter = capResult.getPerimeter();   // 6301599.964 m
+var capArea = capResult.getArea();             // 2.507270e12 m2, positive: counter-clockwise from above
+----
+
+=== Building polygons
 
 Instances are created with a builder. Vertices are given in degrees:
 
@@ -284,9 +990,9 @@ polygon.addPoint(41.3851, 2.1734);
 polygon.addPoint(41.3947, 2.1900);
 polygon.addPoint(41.4036, 2.1744);
 
-PolygonResult result = polygon.compute();
-var perimeterMeters = result.getPerimeter();
-var areaSquareMeters = result.getArea();
+var polygonResult = polygon.compute();
+var perimeterMeters = polygonResult.getPerimeter();  // 5443.6082 m
+var areaSquareMeters = polygonResult.getArea();      // 1381623.3769 m2
 ----
 
 [cols="1,3,1",options="header"]
@@ -318,26 +1024,172 @@ _API reference:_ `PolygonArea` (link:{javadoc-base}/PolygonArea.html[javadoc], l
 `PolygonResult` (link:{javadoc-base}/PolygonResult.html[javadoc], link:{github-base}/PolygonResult.java[source]) +
 `Geodesic` (link:{javadoc-base}/Geodesic.html[javadoc], link:{github-base}/Geodesic.java[source])
 
+[#gnomonic]
 == Gnomonic projection
 
-`Gnomonic` projects points from the ellipsoid onto a plane tangent at a chosen center point, such that every
-geodesic through the center maps to a straight line — useful for great-circle-style route planning on a flat
-map. It is derived from the geodesic reduced length and scale (Section 8 of
-xref:reference.adoc#bib-karney2013[Karney, 2013]).
+`Gnomonic` projects points of the ellipsoid onto a plane tangent at a chosen center, so that geodesics become
+straight lines, which is useful for route planning on a flat map. The geodesics through the center are exactly
+straight, and the others are very nearly straight. The projection is built from the reduced length and the geodesic
+scale (xref:reference.adoc#bib-karney2013[Karney, 2013], section 8).
+
+image::geodesic/gnomonic-projection.svg["Plane tangent at the center C, with a point P of the surface and its projection at distance rho and azimuth alpha1 from C, the axes x to the east and y to the north, and the horizon where the geodesic scale is zero",width=520]
+
+=== Forward projection
+
+`forward` solves the inverse problem from the center (point 1) to the point (point 2). The point is placed in the
+direction of the azimuth stem:[\alpha_1], at distance stem:[\rho] from the center, with stem:[x] to the east and
+stem:[y] to the north (Karney 2013, eq. (65)):
+
+[stem]
+++++
+\rho = \frac{m_{12}}{M_{12}}, \qquad x = \rho \sin\alpha_1, \qquad y = \rho \cos\alpha_1
+++++
+
+The distance from the center grows with the distance on the surface as
+
+[stem]
+++++
+\frac{d\rho}{ds_{12}} = \frac{1}{M_{12}^2}
+++++
+
+The scale of the map is stem:[1 / M_{12}^2] in the radial direction and stem:[1 / M_{12}] in the azimuthal one, around
+the center (Karney 2013, section 8).
+`GnomonicData.getRk()` is stem:[M_{12}]. The projection only exists while stem:[M_{12} > 0]: at the _horizon_,
+where stem:[M_{12} = 0], stem:[\rho] is infinite (90º of arc on a sphere). Beyond it, stem:[x] and stem:[y] are
+`NaN`.
+
+A geodesic that does not go through the center is very nearly straight. If its ends are within a distance stem:[r] of
+the center, its largest deviation stem:[h] from a straight line satisfies, for small stem:[f] and stem:[r]
+(Karney 2013, eq. (68)):
+
+[stem]
+++++
+\frac{h}{r} \le \frac{f}{8} \left(\frac{r}{a}\right)^3
+++++
+
+This bound is the limit for small stem:[f] and stem:[r], and a longer geodesic can exceed it slightly. With the
+center at latitude 45º on WGS84, the largest deviation measured with this library is 1.67 m for stem:[r] = 1000 km and
+28.7 m for stem:[r] = 2000 km, 4% and 11% above the bound.
+
+=== Reverse projection
+
+`reverse` knows the direction, stem:[\alpha_1 = \mathrm{atan2}(x, y)], and finds the distance
+stem:[s = s_{12}] along the geodesic from the center for which stem:[\rho = \sqrt{x^2 + y^2}]. It starts with
+stem:[s^{(0)} = a \arctan(\rho / a)] and applies Newton's method (Karney 2013, section 8):
+
+[stem]
+++++
+\begin{aligned}
+s &\leftarrow s - \left(\frac{m_{12}}{M_{12}} - \rho\right) M_{12}^2 & &\text{when } \rho \le a \\
+s &\leftarrow s - \left(\frac{1}{\rho} - \frac{M_{12}}{m_{12}}\right) m_{12}^2 & &\text{when } \rho > a
+\end{aligned}
+++++
+
+The second form solves for stem:[1/\rho], which behaves better far from the center. It does at most 10 iterations.
+When a step is at most stem:[0.01 \sqrt{\varepsilon_m} \, a], with stem:[\varepsilon_m = 2^{-52}] (about 0.95 mm), it
+evaluates the position once more and returns it. If it does not converge, latitude and longitude are `NaN`.
 
 [source,java]
 ----
 var gnomonic = new Gnomonic(Geodesic.WGS84);
-GnomonicData projected = gnomonic.forward(41.3851, 2.1734, 48.8566, 2.3522);
-var x = projected.getX();
-var y = projected.getY();
+var projected = gnomonic.forward(41.3851, 2.1734, 48.8566, 2.3522);   // center, point (degrees)
+var x = projected.getX();   // 13232.652 m
+var y = projected.getY();   // 835079.377 m
+var rk = projected.getRk(); // 0.991533140
 
-GnomonicData backToLatLon = gnomonic.reverse(41.3851, 2.1734, x, y);
+var backToLatLon = gnomonic.reverse(41.3851, 2.1734, x, y);
+var reversedLatitude = backToLatLon.getLat();   // 48.8566 degrees
+var reversedLongitude = backToLatLon.getLon();  // 2.3522 degrees
+
+// beyond the horizon, which on the equator is at longitude 89.698247 degrees
+var beyond = gnomonic.forward(0.0, 0.0, 0.0, 95.0);
+var beyondX = beyond.getX();   // NaN
+var beyondRk = beyond.getRk(); // -0.092711
 ----
 
 _API reference:_ `Gnomonic` (link:{javadoc-base}/Gnomonic.html[javadoc], link:{github-base}/Gnomonic.java[source]) +
 `GnomonicData` (link:{javadoc-base}/GnomonicData.html[javadoc], link:{github-base}/GnomonicData.java[source]) +
 `Geodesic` (link:{javadoc-base}/Geodesic.html[javadoc], link:{github-base}/Geodesic.java[source])
+
+[#comparison]
+== Comparison with simpler methods
+
+Two well-known methods are simpler than the one above. The library does not offer them. The values of this section
+were measured for this page.
+
+=== Great circle on a sphere (haversine)
+
+On a sphere of radius stem:[R] the distance is (xref:reference.adoc#bib-snyder1987[Snyder, 1987], eq. (5-3a)):
+
+[stem]
+++++
+h = \sin^2\frac{\varphi_2 - \varphi_1}{2} + \cos\varphi_1 \cos\varphi_2 \sin^2\frac{\lambda_{12}}{2},
+\qquad s_{12} \approx 2 R \arcsin\sqrt{h}
+++++
+
+With the mean radius stem:[R = (2a + b)/3 = 6\,371\,008.771] m, Barcelona to Paris gives 830 911.798 m, 454.5 m
+(0.055%) too long. In 2 000 000 random pairs of points the relative error was between -0.446% and +0.561%. The
+extremes were reached by short lines: north-south ones at the equator (+0.561%) and near the poles (-0.447%).
+This is because a sphere has one radius of curvature, while the one of a meridian of the ellipsoid goes from
+stem:[a (1 - e^2) = 6\,335\,439] m at the equator to stem:[a^2 / b = 6\,399\,594] m at the poles.
+
+=== Vincenty's formulae
+
+xref:reference.adoc#bib-vincenty1975[Vincenty, 1975] works on the ellipsoid with the same auxiliary sphere. For the
+inverse problem it looks for stem:[\omega_{12}], with the series truncated at a lower order. Here stem:[\sigma_m]
+is the arc length from the equator to the midpoint of the line (eqs. (10) and (11)):
+
+[stem]
+++++
+\begin{aligned}
+C &= \frac{f}{16} \cos^2\alpha_0 \left(4 + f (4 - 3 \cos^2\alpha_0)\right) \\
+\lambda_{12} &= \omega_{12} - (1 - C) f \sin\alpha_0 \bigl(\sigma_{12} \\
+    &\qquad + C \sin\sigma_{12} \left(\cos 2\sigma_m + C \cos\sigma_{12} (-1 + 2 \cos^2 2\sigma_m)\right)\bigr)
+\end{aligned}
+++++
+
+and the distance is (eq. (19)), where stem:[A] is a series in stem:[k^2] and stem:[\Delta\sigma] a small correction
+of the arc:
+
+[stem]
+++++
+s_{12} = b A (\sigma_{12} - \Delta\sigma)
+++++
+
+The second equation is solved for stem:[\omega_{12}] by fixed-point iteration, starting at
+stem:[\omega_{12} = \lambda_{12}]. It fails for nearly antipodal points, when stem:[\omega_{12}] goes over
+stem:[\pi]. For the points of the <<inverse-problem,example above>>, (-30º, 0º) and (29.9º, 179.8º), the first
+iteration already gives 180.25º. For Barcelona to Paris it converges in 4 iterations to 830 457.255 m.
+
+=== Summary
+
+[cols="2,2,2,2,2",options="header"]
+|===
+|Method |Model |Iteration |Error |Nearly antipodal points
+
+|Haversine |Sphere |None |Up to 0.56% |Solved, with the error of the sphere
+|Vincenty |Ellipsoid |Fixed point |Below 0.1 mm when it converges |Can fail
+|`Geodesic` |Ellipsoid |Newton with bisection |Below 15 nm |Solved
+|===
+
+The error of Vincenty's method is the largest difference with `Geodesic` found in random samples of 200 000 pairs
+of points, about 0.08 mm. In a handful of the pairs of each sample it gave no result.
+xref:reference.adoc#bib-karney2011[Karney, 2011] (section 9) gives its truncation error as 0.091 mm for WGS84.
+
+[source,java]
+----
+var meanRadius = (2.0 * 6378137.0 + 6356752.314245) / 3.0;   // meters
+var latitude1 = Math.toRadians(41.3851);                     // Barcelona
+var latitude2 = Math.toRadians(48.8566);                     // Paris
+var longitudeDifference = Math.toRadians(2.3522 - 2.1734);
+
+var h = Math.pow(Math.sin((latitude2 - latitude1) / 2.0), 2)
+        + Math.cos(latitude1) * Math.cos(latitude2) * Math.pow(Math.sin(longitudeDifference / 2.0), 2);
+var haversineMeters = 2.0 * meanRadius * Math.asin(Math.sqrt(h));              // 830911.798 m
+
+var geodesicMeters = Geodesic.WGS84.distance(
+        latitude1, Math.toRadians(2.1734), latitude2, Math.toRadians(2.3522)); // 830457.255 m
+----
 
 == Numerical building blocks
 
@@ -348,6 +1200,10 @@ Two supporting classes underpin the precision of the algorithms above and are th
   xref:reference.adoc#bib-higham2002[Higham, 2002], with an alternative hypot method noted from
   xref:reference.adoc#bib-moler1983[Moler & Morrison, 1983] and
   xref:reference.adoc#bib-dubrulle1983[Dubrulle, 1983].
+  It also has `polyval`, which evaluates the series coefficients with Horner's scheme, `norm`, which scales a sine
+  and cosine pair to unit length, and `sum`, which adds two numbers and returns the rounding error.
+* `Geodesic.sinCosSeries` adds the trigonometric series with Clenshaw summation
+  (xref:reference.adoc#bib-clenshaw1955[Clenshaw, 1955]).
 * `Accumulator` implements the extended-precision running sum from
   xref:reference.adoc#bib-shewchuk1997[Shewchuk, 1997], used by `PolygonArea` so that area computations over
   many edges don't accumulate floating-point error.
@@ -357,6 +1213,13 @@ Two supporting classes underpin the precision of the algorithms above and are th
 * xref:reference.adoc#bib-karney2013[Karney, 2013]
 * xref:reference.adoc#bib-karney2011[Karney, 2011]
 * xref:reference.adoc#bib-geographiclib[GeographicLib]
+* xref:reference.adoc#bib-bessel1825[Bessel, 1825]
+* xref:reference.adoc#bib-helmert1880[Helmert, 1880]
+* xref:reference.adoc#bib-vincenty1975[Vincenty, 1975]
+* xref:reference.adoc#bib-danielsen1989[Danielsen, 1989]
+* xref:reference.adoc#bib-snyder1987[Snyder, 1987]
+* xref:reference.adoc#bib-clenshaw1955[Clenshaw, 1955]
+* xref:reference.adoc#bib-vermeille2002[Vermeille, 2002]
 * xref:reference.adoc#bib-shewchuk1997[Shewchuk, 1997]
 * xref:reference.adoc#bib-goldberg1991[Goldberg, 1991]
 * xref:reference.adoc#bib-higham2002[Higham, 2002]
