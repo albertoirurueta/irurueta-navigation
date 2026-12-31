@@ -948,12 +948,6 @@ stem:[+1] eastwards and stem:[-1] westwards. An odd total means that the polygon
 sign change, stem:[A_0 / 2] is added to the sum if it is negative, and subtracted otherwise. Finally the area is
 reduced to stem:[(-A_0/2, A_0/2\]], or to stem:[[0, A_0)] when `signedArea` is `false`.
 
-NOTE: In the current version, the crossings of the prime meridian can be miscounted, which gives an area that is
-wrong by stem:[A_0 / 2]. The perimeter is not affected. With `addEdge` this can happen when an edge starts or ends
-exactly on the prime meridian, for example when it leaves a vertex at longitude 0º: add the next vertex with
-`addPoint` instead. With `testEdge` it also happens whenever the edge that would close the polygon crosses the prime
-meridian: compute the end of the edge with `Geodesic.direct` and pass it to `testPoint` instead.
-
 Both sums are kept by an `Accumulator` as two numbers stem:[s + t]. Adding two numbers stem:[u] and stem:[v] with
 `GeoMath.sum` gives the rounded sum stem:[s = \operatorname{fl}(u + v)] and the exact rounding error stem:[t], so
 nothing is lost (xref:reference.adoc#bib-shewchuk1997[Shewchuk, 1997]).
