@@ -1,0 +1,359 @@
+= Position clustering
+:description: Clustering latitude, longitude and height positions in irurueta-navigation: a one-pass grid of ECEF cells for unbounded data and DBSCAN over a k-d tree for data held in memory, with the mean, covariance and count of each cluster.
+:keywords: position clustering, DBSCAN, density-based clustering, grid clustering, one pass, streaming, ECEF cells, noise, core point, border point, k-d tree, cluster mean, cluster covariance, union-find
+
+NOTE: This documentation was generated with the assistance of AI. Please report any inaccuracies.
+
+:javadoc-base: https://albertoirurueta.github.io/irurueta-navigation/mvn-site/apidocs/com/irurueta/navigation/clustering
+:github-base: https://github.com/albertoirurueta/irurueta-navigation/blob/master/src/main/java/com/irurueta/navigation/clustering
+
+The `com.irurueta.navigation.clustering` package finds where positions concentrate, and gives each concentration, or
+_cluster_, its count, mean and covariance, plus a summary of all positions and the count of the positions that belong to
+no cluster (the _noise_). The number of clusters does not have to be known. There are two implementations of the
+`PositionClusterer` interface:
+
+* `GridPositionClusterer` reads the positions once and does not store them. Its memory depends on the area they cover,
+  not on their number.
+* `DbscanPositionClusterer` keeps the positions in memory and measures the density around each of them.
+
+Averaging a single set of positions of any size is described in xref:averaging.adoc#streaming[Position averaging].
+
+== Positions and distances
+
+Position stem:[p_i] has ECEF coordinates stem:[\mathbf{r}_i] (WGS84, see xref:frames.adoc[]) and a weight
+stem:[w_i \ge 0] (1 when not given). Positions of zero weight are ignored. Densities are sums of weights, so they are
+numbers of positions when no weights are given.
+
+Cells and neighbourhoods are built in ECEF coordinates, so nothing is special about the poles or the ±180º meridian,
+where latitude and longitude are not continuous. Distances are straight lines between ECEF coordinates (_chords_), so
+differences of height take part in them. A chord stem:[c] of a distance stem:[d] along a circle of radius stem:[R] is
+
+[stem]
+++++
+c = 2 R \sin \frac{d}{2 R} \approx d - \frac{d^3}{24 R^2}
+++++
+
+so for the scales of a cluster both are the same for practical purposes: they differ by about 1 µm at 1 km and 1 mm at
+10 km.
+
+[#grid]
+== The grid of cells
+
+`GridPositionClusterer` is a design of this library. It takes from DBSCAN the idea that clusters are connected regions
+of high density (xref:reference.adoc#bib-ester1996[Ester et al., 1996], Section 3), and applies it to the cells of a
+grid instead of to the positions.
+
+=== Accumulate
+
+Each position goes to the cubic cell of side stem:[c] (`cellSize`) that contains its ECEF coordinates:
+
+[stem]
+++++
+\mathbf{k}(\mathbf{r}) = \left( \left\lfloor \frac{x}{c} \right\rfloor, \left\lfloor \frac{y}{c} \right\rfloor,
+\left\lfloor \frac{z}{c} \right\rfloor \right)
+++++
+
+Each occupied cell keeps a `PositionAccumulator`, whose size does not depend on the number of its positions, in a hash
+map. Cubes have the same size everywhere, unlike cells of latitude and longitude, which shrink towards the poles.
+
+=== Keep dense cells
+
+With stem:[W_{\mathbf{k}}] the sum of weights of cell stem:[\mathbf{k}], and stem:[m] the minimum count (`minCount`),
+an occupied cell is _dense_ when it and its 26 neighbours hold enough weight:
+
+[stem]
+++++
+\operatorname{dense}(\mathbf{k}) \iff W_{\mathbf{k}} > 0 \; \land \;
+\sum_{\mathbf{o} \in \{-1, 0, 1\}^3} W_{\mathbf{k} + \mathbf{o}} \ge m
+++++
+
+Counting the neighbourhood, and not the cell alone, avoids missing or splitting a cluster that straddles cell borders
+with too few positions in each cell:
+
+image::clustering/straddling-cluster.svg["Four cells around a corner with three positions each, all of them dense because of their neighbourhoods",width=640]
+
+=== Join neighbours
+
+Dense cells that touch, that is, whose keys differ by at most one in every coordinate, belong to the same cluster:
+
+[stem]
+++++
+\mathbf{k} \sim \mathbf{k}' \iff \operatorname{dense}(\mathbf{k}) \land \operatorname{dense}(\mathbf{k}') \land
+\max_j \lvert k_j - k'_j \rvert \le 1
+++++
+
+The clusters are the connected components of this relation, found with a union-find over the cells. Cells are visited in
+the order of their keys, so the result does not depend on the order of the positions, apart from rounding.
+
+image::clustering/grid-clusters.svg["Plane section of a grid with two groups of dense cells forming two clusters, the neighbourhood of one cell, and noise positions",width=640]
+
+=== Summarize
+
+The accumulators of the cells of a cluster are merged (see xref:averaging.adoc#merge[merging partial results]), which
+gives its count, mean and covariance without reading the positions again:
+
+[stem]
+++++
+\begin{gathered}
+A_{cluster} = \bigoplus_{\mathbf{k} \in cluster} A_{\mathbf{k}}, \qquad
+A_{global} = \bigoplus_{\text{all } \mathbf{k}} A_{\mathbf{k}} \\
+N_{noise} = \sum_{\mathbf{k} \text{ not dense}} N_{\mathbf{k}}
+\end{gathered}
+++++
+
+where stem:[\oplus] is the merge of accumulators and stem:[N_{\mathbf{k}}] the number of positions of a cell. The bounds
+of a cluster are those of the box of its cells. The global summary and the clusters come from the same single reading.
+
+The means and covariances are the *approximate* surface results of
+xref:averaging.adoc#one-pass-surface[`PositionAccumulator`], unless the refinement below is enabled.
+
+=== Exact refinement
+
+With `exactRefinement`, `cluster(Iterable)` and `clusterWeighted(Iterable)` read the source again, and compute each
+cluster, and the global summary, with a `PositionAverager` (`refinementMethod`, `GEODESIC` by default) over the positions
+whose cells belong to it, as in xref:averaging.adoc#source[exact results from a source]. The source must therefore give
+the same positions on every reading. With stem:[K] clusters and stem:[P] passes of the averager per summary, the source is
+read
+
+[stem]
+++++
+1 + (K + 1) \, P
+++++
+
+times, once to cluster and then once per pass of each summary (stem:[P] can differ between summaries with the `GEODESIC`
+method), which can be expensive for many clusters. Positions added one by one with `add` cannot be read again, so
+`cluster()` is never refined.
+
+=== Limits of the grid
+
+* Nothing smaller than a cell can be told apart, and two clusters closer than one cell are joined.
+* The shape of a cluster follows the layout of the cells.
+* A position in a cell that is not dense is noise, also when it is next to a cluster. On the other hand, a single position
+  in a cell next to a cluster can make its cell dense, and join the cluster.
+* There are no border positions: a whole cell is in a cluster, or in the noise.
+
+[#dbscan]
+== DBSCAN
+
+`DbscanPositionClusterer` implements DBSCAN (xref:reference.adoc#bib-ester1996[Ester et al., 1996]), which measures the
+density around each position. Its parameters are the radius stem:[\varepsilon] (`radius`, the paper's Eps) and the
+minimum count stem:[m] (`minCount`, MinPts), compared with a sum of weights.
+
+The stem:[\varepsilon]-neighbourhood of a position (Definition 1) is
+
+[stem]
+++++
+N_\varepsilon(p) = \{ q \in P : \lVert \mathbf{r}_q - \mathbf{r}_p \rVert \le \varepsilon \}
+++++
+
+and stem:[p] is a *core* position when its neighbourhood, itself included, holds enough weight (the core point condition
+of Definition 2):
+
+[stem]
+++++
+\operatorname{core}(p) \iff \sum_{q \in N_\varepsilon(p)} w_q \ge m
+++++
+
+A position stem:[q] is _directly density-reachable_ from stem:[p] (Definition 2), _density-reachable_ from it through a
+chain of such steps (Definition 3), and two positions are _density-connected_ when both are density-reachable from a
+third one (Definition 4):
+
+[stem]
+++++
+\begin{aligned}
+q \leftarrow p &\iff q \in N_\varepsilon(p) \land \operatorname{core}(p) \\
+q \Leftarrow p &\iff \exists p_1 = p, \ldots, p_n = q : p_{i+1} \leftarrow p_i \\
+q \leftrightarrow p &\iff \exists o : p \Leftarrow o \land q \Leftarrow o
+\end{aligned}
+++++
+
+A cluster (Definition 5) is a non-empty set stem:[C] of positions that is maximal and connected, and noise (Definition 6)
+is what is in no cluster:
+
+[stem]
+++++
+\begin{aligned}
+p \in C \land q \Leftarrow p &\implies q \in C \\
+p, q \in C &\implies p \leftrightarrow q \\
+\operatorname{noise} &= \{ p \in P : p \notin C_i \text{ for all } i \}
+\end{aligned}
+++++
+
+So every position is one of three kinds:
+
+* *core*, as above; core positions within stem:[\varepsilon] of each other are in the same cluster;
+* *border*, not core but within stem:[\varepsilon] of a core position, whose cluster it joins;
+* *noise*, otherwise.
+
+image::clustering/dbscan-points.svg["A group of positions with the radius around a core, a border and a noise position",width=640]
+
+A cluster is grown from a core position with every position density-reachable from it (Section 4.1, with Lemmas 1 and 2),
+with a queue and not recursion. A border position within the radius of core positions of two clusters joins the first
+one that is found, which is the only way the result depends on the order of the input (apart from rounding, when a sum of
+fractional weights equals stem:[m]).
+
+=== The radius query
+
+The positions are converted to ECEF points once, and indexed in a `KDTree3D` of irurueta-geometry. Each
+stem:[N_\varepsilon(p)] is then one `locateNear` query, so one query per position is made. With fewer than 3 positions,
+which the tree needs, the neighbourhoods are found with a plain scan. The query cost grows with the number of positions
+within the radius, so the time grows with the square of the number of positions when the radius covers most of them.
+
+The mean and covariance of each cluster, and of all positions, are *exact*: they are computed by a `PositionAverager`
+(`averagingMethod`, `GEODESIC` by default, and `geodesic`) from the positions themselves. The radius is always measured
+on the WGS84 ellipsoid. The bounds of a cluster are those of the box of its positions.
+
+== Grid or DBSCAN
+
+[cols="1,2,2",options="header"]
+|===
+| |`GridPositionClusterer` |`DbscanPositionClusterer`
+
+|Density |Of blocks of 3x3x3 cells |Around each position
+|Positions read |Once (again if refined) |Once
+|Positions stored |No |All
+|Memory |Proportional to occupied cells |Proportional to positions
+|Work |One accumulation per position, then at most 54 look-ups per occupied cell |One tree query per position
+|Cluster means and covariances |Approximate one-pass, or exact with refinement |Exact
+|Cluster shape |Follows the cell layout |Follows the positions
+|Smallest separation |About one cell |About the radius
+|Border positions |None |Yes
+|Dependence on input order |None (apart from rounding) |Only border positions
+|===
+
+The two can give different clusters for the same data and parameters, because the grid quantizes space:
+
+image::clustering/grid-vs-dbscan.svg["The same positions clustered by the grid, which joins two groups and takes two stray positions, and by DBSCAN, which separates the groups and leaves the strays as noise",width=640]
+
+For clusters well separated compared with the cell size, both find the same clusters, with the same counts, and means and
+covariances within the accuracy of the one-pass approximation.
+
+== Choosing the parameters
+
+`cellSize` or `radius` is the scale, in meters, at which two positions count as "together" (100 m by default for both). It
+should be several times larger than the errors of the positions, including the vertical ones, since cells are cubes and
+distances are three-dimensional, and smaller than the separation of the clusters to be told apart. A radius stem:[\varepsilon]
+and a cell size stem:[c] do not describe the same neighbourhood: the block of 27 cells around a cell is a cube of side
+stem:[3 c], while DBSCAN uses a ball:
+
+[stem]
+++++
+V_{grid} = (3 c)^3 = 27 c^3, \qquad V_{DBSCAN} = \frac{4}{3} \pi \varepsilon^3
+++++
+
+so the same `minCount` asks for a different density in each of them. `minCount` (10 by default) should be above what
+the noise puts in such a neighbourhood, and below what a cluster does. Section 4.2 of
+xref:reference.adoc#bib-ester1996[Ester et al., 1996] discusses how to determine both parameters of DBSCAN.
+
+== Memory estimate
+
+A grid cell takes about 300 bytes, plus some more while `cluster()` runs, and a position in DBSCAN about 300 bytes. With
+stem:[N_{cells}] occupied cells and stem:[N] positions:
+
+[stem]
+++++
+M_{grid} \approx 300 \, N_{cells} \text{ bytes}, \qquad M_{DBSCAN} \approx 300 \, N \text{ bytes}
+++++
+
+The number of occupied cells is at most the number of positions, and for positions spread over a surface of area stem:[A]
+it is of the order of
+
+[stem]
+++++
+N_{cells} \approx \frac{A}{c^2}
+++++
+
+so an area of 10 km by 10 km fully covered gives about a million cells of 10 m (about 300 MB), or ten thousand of 100 m
+(about 3 MB). `maxCells` makes the grid fail with `PositionClusteringException`, instead of exhausting the memory. DBSCAN
+is meant for up to about a million positions on an ordinary heap; beyond that, use the grid.
+
+When a hard cap on memory is needed whatever the data, an algorithm such as BIRCH
+(xref:reference.adoc#bib-zhang1996[Zhang, Ramakrishnan & Livny, 1996]), which keeps a tree of summaries of bounded size,
+would be needed. It is *not implemented*; it is a possible follow-up if the grid proves insufficient. Algorithms like
+k-means and its streaming variants (xref:reference.adoc#bib-sculley2010[Sculley, 2010]) were not considered suitable
+here, since the number of clusters must be known in advance and the result depends on the starting points.
+
+== Results
+
+`cluster` returns a `PositionClustering`:
+
+* `getClusters()`: clusters sorted by count, then by sum of weights, both descending.
+* `getNoiseCount()` and `getNoiseSumOfWeights()`.
+* `getGlobal()`: a `PositionCluster` of all positions, or `null` without positions.
+* `nearestCluster(position)`: the cluster whose mean is nearest in ECEF, found with a `KDTree3D` of the means:
+
+[stem]
+++++
+k^* = \arg\min_k \lVert \mathbf{r} - \bar{\mathbf{r}}_k \rVert
+++++
+
+Each `PositionCluster` has the count, sum of weights, mean position (NED and ECEF), covariance of the positions and of the
+mean, mean resultant length, ECEF bounds and `isExact()`, and can give a `PositionWithCovariance` for
+xref:averaging.adoc#confidence-regions[confidence regions]. A summary whose mean is undefined (for example positions
+spread around the whole Earth) reports its count and weights, and `null` for positions and covariances.
+
+== Usage
+
+=== The grid, in one pass
+
+[source,java]
+----
+// source is an Iterable<NEDPosition>, for example over the rows of a database query
+var clusterer = GridPositionClusterer.builder()
+        .cellSize(50.0)   // meters
+        .minCount(20.0)
+        .maxCells(1_000_000)
+        .build();
+var clustering = clusterer.cluster(source); // throws PositionClusteringException
+
+for (var cluster : clustering.getClusters()) {
+    var count = cluster.getCount();
+    var mean = cluster.getAveragePosition();   // null if undefined
+    var covariance = cluster.getCovariance();  // 3x3, m^2, NED axes at the mean
+}
+
+var global = clustering.getGlobal();
+var overallMean = global != null ? global.getAveragePosition() : null;
+var noise = clustering.getNoiseCount();
+----
+
+Positions can also be added one by one, and clustered at any time:
+
+[source,java]
+----
+var clusterer = new GridPositionClusterer();
+clusterer.add(new NEDPosition(Math.toRadians(41.3851), Math.toRadians(2.1734), 12.0));
+var clustering = clusterer.cluster();
+----
+
+The cell size cannot be changed while positions are accumulated (`IllegalStateException`); `reset()` removes them.
+
+=== DBSCAN, and switching between both
+
+[source,java]
+----
+// positions is a List<NEDPosition> held in memory, and large is true when it does not fit
+PositionClusterer clusterer = large
+        ? GridPositionClusterer.builder().cellSize(50.0).minCount(20.0).build()
+        : DbscanPositionClusterer.builder().radius(50.0).minCount(20.0).build();
+var clustering = clusterer.cluster(positions);
+
+var clusters = clustering.getClusters(); // the same result type for both
+----
+
+Weighted positions are given to `clusterWeighted`, as `WeightedPosition` elements.
+
+_API reference:_ `PositionClusterer` (link:{javadoc-base}/PositionClusterer.html[javadoc], link:{github-base}/PositionClusterer.java[source]) +
+`GridPositionClusterer` (link:{javadoc-base}/GridPositionClusterer.html[javadoc], link:{github-base}/GridPositionClusterer.java[source]) +
+`DbscanPositionClusterer` (link:{javadoc-base}/DbscanPositionClusterer.html[javadoc], link:{github-base}/DbscanPositionClusterer.java[source]) +
+`PositionClustering` (link:{javadoc-base}/PositionClustering.html[javadoc], link:{github-base}/PositionClustering.java[source]) +
+`PositionCluster` (link:{javadoc-base}/PositionCluster.html[javadoc], link:{github-base}/PositionCluster.java[source]) +
+`PositionClusteringException` (link:{javadoc-base}/PositionClusteringException.html[javadoc], link:{github-base}/PositionClusteringException.java[source])
+
+== References
+
+* xref:reference.adoc#bib-ester1996[Ester et al., 1996]
+* xref:reference.adoc#bib-zhang1996[Zhang, Ramakrishnan & Livny, 1996]
+* xref:reference.adoc#bib-sculley2010[Sculley, 2010]
+
+See xref:reference.adoc#bibliography[the full bibliography] for details.

@@ -1,6 +1,6 @@
 = Position averaging
 :description: Averaging latitude, longitude and height positions with weights and covariance in irurueta-navigation, using Euclidean ECEF, n-vector or geodesic (Fréchet/Karcher) means, and confidence regions of a position and its covariance.
-:keywords: position averaging, mean location, position covariance, n-vector, geodesic mean, Fréchet mean, Karcher mean, ECEF centroid, weighted mean, height bias, antimeridian, poles, confidence region, error ellipse, error ellipsoid, Mahalanobis distance, containment test
+:keywords: position averaging, mean location, position covariance, n-vector, geodesic mean, Fréchet mean, Karcher mean, ECEF centroid, weighted mean, height bias, antimeridian, poles, streaming, incremental mean, merge, one pass, confidence region, error ellipse, error ellipsoid, Mahalanobis distance, containment test
 
 NOTE: This documentation was generated with the assistance of AI. Please report any inaccuracies.
 
@@ -11,7 +11,9 @@ The `com.irurueta.navigation.averaging` package computes the average of several 
 height), with optional weights, together with the covariance of those positions. `PositionAverager` offers three
 strategies, selected with the `PositionAveragingMethod` enum: `ECEF`, `N_VECTOR` and `GEODESIC` (the default).
 `PositionWithCovariance` then gives the <<confidence-regions,confidence regions>> of a position and its covariance, and
-tests whether other positions are inside them.
+tests whether other positions are inside them. Data too large for memory are averaged with
+<<streaming,`PositionAccumulator` or a source that can be read again>>, and xref:clustering.adoc[clustering] finds where
+positions concentrate.
 
 == The problem
 
@@ -277,7 +279,326 @@ of gravity" mean, not the point minimizing distances on the surface.
 Euclidean mean and covariance in ECEF axes are wanted. It is a closed form, with the <<height-bias,height bias>>.
 |===
 
+[#streaming]
+== Averaging large data sets
+
+`PositionAverager` on a list copies the list. For data that do not fit in memory there are two other inputs, and
+neither of them stores a position: a `PositionAccumulator`, which takes positions one by one, and a source that
+`PositionAverager` can read again.
+
+=== Which approach for which data
+
+[cols="2,3,3",options="header"]
+|===
+|Data |Averaging |Clustering (see xref:clustering.adoc[])
+
+|Fits in memory (a list)
+|`PositionAverager` on the list: exact
+|`DbscanPositionClusterer`: no grid artifacts
+
+|Too large for memory, but can be read again (a database query)
+|`PositionAverager` over an `Iterable`: exact, same result as the list
+|`GridPositionClusterer`, with an optional exact refinement per cluster
+
+|Can be read only once, or arrives in parts to be merged
+|`PositionAccumulator`: exact for the `ECEF` mean and covariance and the `N_VECTOR` mean, approximate surface result
+|`GridPositionClusterer`
+|===
+
+What matters for averaging is whether the data can be read again, not whether it is a list: a list is a source that can
+be read again, and both inputs are processed by the same code.
+
+What each method needs from the data explains the table:
+
+[cols="1,2,2",options="header"]
+|===
+|Method |Mean |Covariance
+
+|`ECEF` |Running weighted mean: one reading |Running weighted covariance: the same reading
+|`N_VECTOR` |Running mean of the n-vectors and heights: one reading |Residuals are measured from the final mean
+|`GEODESIC` |One reading per iteration |Comes from the last iteration
+|===
+
+[#incremental-update]
+=== Incremental mean and covariance
+
+Plain sums lose precision. The textbook formula for a covariance subtracts two almost equal numbers:
+
+[stem]
+++++
+\Sigma = \frac{1}{W} \sum_i w_i \mathbf{r}_i \mathbf{r}_i^T - \mathbf{m} \mathbf{m}^T
+++++
+
+ECEF coordinates are about stem:[6 \cdot 10^6] m, so stem:[\mathbf{r}_i \mathbf{r}_i^T] is about
+stem:[4 \cdot 10^{13}] m², while the covariance of a cloud 10 m wide is a few hundred square meters. A `double`
+keeps about 16 significant digits, which leaves only a few of them in the difference. For 200000 positions around
+41.4ºN 2.2ºE (north and east standard deviations of 30 m and 10 m, height 100 m ± 1 m), the population variance of the
+ECEF stem:[x] coordinate computed with plain sums was 391.031 m², while its value computed with exact decimal
+arithmetic, and also with the incremental update below, was 391.064 m². The smaller the cloud is compared with its
+distance to the center of the Earth, the larger the relative error of plain sums.
+
+The accumulator therefore keeps the mean and the covariance about that mean, and updates both with each position
+(xref:reference.adoc#bib-welford1962[Welford, 1962], with weights as in
+xref:reference.adoc#bib-west1979[West, 1979]). With the offset from the previous mean stem:[\mathbf{d}], the new
+sum of weights stem:[W'] and stem:[\beta = w / W'], stem:[\alpha = 1 - \beta]:
+
+[stem]
+++++
+W' = W + w, \qquad \mathbf{d} = \mathbf{r} - \mathbf{m}, \qquad \mathbf{m}' = \mathbf{m} + \beta \, \mathbf{d}
+++++
+
+[stem]
+++++
+C' = \alpha \left( C + \beta \, \mathbf{d} \mathbf{d}^T \right)
+++++
+
+Here stem:[C] is the population covariance, so that stem:[W C] is the sum of squares of the residuals,
+stem:[S], and the update is the same as stem:[S' = S + w \, \mathbf{d} (\mathbf{r} - \mathbf{m}')^T]. The numbers
+involved are offsets from the mean, not coordinates, so the large terms never appear. The same update is applied to the
+ECEF coordinates, to the height, to the covariance between both and to the n-vectors (means only).
+
+The unbiased normalization needs stem:[W - \sum w_i^2 / W]. Subtracting it cancels when one weight dominates, so the
+accumulator keeps the ratios stem:[q = \sum w_i^2 / W^2] and stem:[u = 1 - q], each updated without subtraction:
+
+[stem]
+++++
+q' = \alpha^2 q + \beta^2, \qquad u' = \alpha^2 u + 2 \alpha \beta, \qquad D = W u
+++++
+
+With weights 1 and 10^-20^, for example, stem:[D] is stem:[2 \cdot 10^{-20}].
+
+[#merge]
+=== Merging partial results
+
+Two accumulators of parts stem:[a] and stem:[b] combine into the accumulator of the union (pairwise formula of
+xref:reference.adoc#bib-chan1983[Chan, Golub & LeVeque, 1983], here with weights). With
+stem:[\boldsymbol{\Delta} = \mathbf{m}_b - \mathbf{m}_a], stem:[W = W_a + W_b], stem:[\alpha = W_a / W] and
+stem:[\beta = W_b / W]:
+
+[stem]
+++++
+\mathbf{m} = \mathbf{m}_a + \beta \boldsymbol{\Delta}, \qquad
+C = \alpha C_a + \beta C_b + \alpha \beta \, \boldsymbol{\Delta} \boldsymbol{\Delta}^T
+++++
+
+[stem]
+++++
+\begin{gathered}
+q = \alpha^2 q_a + \beta^2 q_b, \qquad N = N_a + N_b \\
+u = \alpha^2 u_a + \beta^2 u_b + 2 \alpha \beta
+\end{gathered}
+++++
+
+where stem:[N] is the number of positions. The result does not depend on how the data were split because nothing is
+approximated. The residuals of part stem:[a] about the new mean are those about its own mean plus the constant
+stem:[\mathbf{m}_a - \mathbf{m} = -\beta \boldsymbol{\Delta}], and the residuals about its own mean add up to zero, so
+
+[stem]
+++++
+\sum_{i \in a} w_i (\mathbf{r}_i - \mathbf{m})(\mathbf{r}_i - \mathbf{m})^T
+= W_a C_a + W_a \beta^2 \boldsymbol{\Delta} \boldsymbol{\Delta}^T
+++++
+
+Adding the same for part stem:[b], whose offset is stem:[\alpha \boldsymbol{\Delta}], the two extra terms are
+
+[stem]
+++++
+(W_a \beta^2 + W_b \alpha^2) \boldsymbol{\Delta} \boldsymbol{\Delta}^T
+= W \alpha \beta \, \boldsymbol{\Delta} \boldsymbol{\Delta}^T
+++++
+
+Merging an empty accumulator changes nothing. The order
+and grouping of the parts only change the rounding.
+
+image::averaging/merging-accumulators.svg["Two parts of the data accumulated separately into fixed-size states, which are then merged into one state of the same size",width=640]
+
+[#one-pass-surface]
+=== One-pass surface mean and covariance
+
+`N_VECTOR` and `GEODESIC` need a second reading, or an iteration, for their covariance. From the running moments of one
+reading the accumulator also gives a result on the surface, `getAveragePosition()` and `getCovariance()`, which is
+*approximate*:
+
+* Latitude and longitude are those of the ECEF centroid stem:[\bar{\mathbf{r}}], and the height is the mean height
+  stem:[\bar{h}], which removes the <<height-bias,height bias>>.
+* The north and east block of the covariance is the one of the ECEF covariance rotated into the NED axes there, with
+  stem:[C_{ned}] the ECEF to NED rotation:
++
+[stem]
+++++
+\begin{gathered}
+\Sigma_r = C_{ned} \, \Sigma_e \, C_{ned}^T \\
+\Sigma_{NN} = \Sigma_{r,NN}, \quad \Sigma_{NE} = \Sigma_{r,NE}, \quad \Sigma_{EE} = \Sigma_{r,EE}
+\end{gathered}
+++++
+* The down variance is the variance of the heights, which is exact:
++
+[stem]
+++++
+\Sigma_{DD} = \frac{1}{D} \sum_i w_i (h_i - \bar{h})^2
+++++
+* The north-down and east-down terms come from the covariance between the ECEF coordinates and the height,
+  stem:[\mathbf{c}], accumulated on its own. Down points against the height, hence the sign:
++
+[stem]
+++++
+\begin{gathered}
+\mathbf{c} = \frac{1}{D} \sum_i w_i (\mathbf{r}_i - \bar{\mathbf{r}}) (h_i - \bar{h}) \\
+\begin{pmatrix} \Sigma_{ND} \\ \Sigma_{ED} \end{pmatrix}
+= -\begin{pmatrix} (C_{ned} \, \mathbf{c})_N \\ (C_{ned} \, \mathbf{c})_E \end{pmatrix}
+\end{gathered}
+++++
+
+*Why the cross terms need their own accumulation.* It is tempting to take the whole matrix from stem:[\Sigma_r], but
+the "down" coordinate of the rotated ECEF offsets is not the height. The surface falls away from the tangent plane at the
+mean by stem:[d^2 / 2R] at distance stem:[d], so approximately
+
+[stem]
+++++
+x_{D,i} \approx -(h_i - \bar{h}) + \frac{n_i^2 + e_i^2}{2 R} - \overline{\left( \frac{n^2 + e^2}{2 R} \right)}
+++++
+
+with north and east offsets stem:[n_i] and stem:[e_i]. The second term is noise added by the curvature of the Earth. For
+normally distributed positions with standard deviations stem:[\sigma_N] and stem:[\sigma_E], independent of the height,
+it adds to the down variance
+
+[stem]
+++++
+\operatorname{var}\left( \frac{n^2 + e^2}{2 R} \right) = \frac{\sigma_N^4 + \sigma_E^4}{2 R^2}
+++++
+
+which is 1 m² for a spread of 3 km by 1 km and about 10^4^ m² for 30 km by 10 km. It grows with the fourth power of the
+spread, so it swamps a height variance of a few square meters. The terms of the second degree of the offsets also
+disturb the cross terms whenever the positions are not symmetrically distributed. Accumulating the covariance with the
+height, and using the height variance directly, avoids both.
+
+image::averaging/curvature-down.svg["Positions at the same height on the curved surface have different down coordinates in the axes of their mean, which inflates the down variance of a rotated ECEF covariance",width=640]
+
+The difference with the `GEODESIC` method was measured for 200000 normally distributed positions around 41.4ºN 2.2ºE at
+100 m of height, with a north standard deviation three times the east one:
+
+[cols="1,1,1",options="header"]
+|===
+|East standard deviation |Mean |Horizontal covariance, relative
+
+|10 m |0.8 µm |3.1e-5
+|1 km |3.7 µm |3.1e-5
+|10 km |0.5 mm |9e-6
+|100 km |0.33 m |2.3e-3
+|===
+
+The surface results are meant for spreads up to about 100 km. The 3.1e-5 of the small spreads is the factor between
+distances at the height stem:[\bar{h}] of the positions, which the one-pass result measures, and distances on the
+ellipsoid, which `GEODESIC` measures:
+
+[stem]
+++++
+\left( 1 + \frac{\bar{h}}{R} \right)^2 - 1 \approx 3.1 \cdot 10^{-5} \quad \text{for } \bar{h} = 100 \text{ m}
+++++
+
+At larger spreads other effects add to it, partly cancelling it at 10 km and dominating it at 100 km.
+
+The exact results of the accumulator are the `ECEF` mean and covariance (`getCentroidPosition()`,
+`getEcefCovariance()`, `getCentroidCovariance()`), the `N_VECTOR` mean (`getNVectorAveragePosition()`), the count, the
+sum of weights and the mean resultant length. Accumulators always use the WGS84 ellipsoid. One takes about 200 bytes,
+whatever the number of positions.
+
+[#source]
+=== Exact results from a source that can be read again
+
+With `setPositionSource` or `setWeightedPositionSource`, `PositionAverager` reads an `Iterable` several times instead of
+keeping copies. Every reading gives a fresh iteration, called a _pass_, and `getPasses()` reports how many were made:
+
+[cols="2,1,4",options="header"]
+|===
+|Case |Passes |What each pass computes
+
+|A single position of non-zero weight, any method |1 |The position itself
+|`ECEF` |2 |Mean and covariance, then the largest distance to the mean
+|`N_VECTOR` |2 |Mean, then covariance and largest distance from it
+|`GEODESIC` |`getIterations()` + 1
+|First the n-vector mean, then one iteration per pass. The pass that converges gives the covariance and the largest
+distance
+|===
+
+In every case the first pass is an accumulation as above. A `GEODESIC` iteration needs only the running weighted mean
+stem:[\bar{\mathbf{v}}] of the tangent vectors and their second moments, which are updated with the same incremental
+rule, with the tangent residual stem:[\boldsymbol{\delta}_i] of <<covariance>>:
+
+[stem]
+++++
+\begin{gathered}
+\bar{\mathbf{v}}' = \bar{\mathbf{v}} + \beta (\mathbf{v}_i - \bar{\mathbf{v}}) \\
+M' = M + \beta \left( \boldsymbol{\delta}_i \boldsymbol{\delta}_i^T - M \right), \qquad
+\Sigma_n = \frac{W}{D} M
+\end{gathered}
+++++
+
+The source must return the same positions and weights, in the same order, on every pass. It is never copied, and it may
+reuse one `NEDPosition` or `WeightedPosition` instance. A pass with a different number of positions of non-zero weight
+or a different sum of weights throws `PositionAveragingException`; other changes are not detected. Positions are
+validated in `estimate()`. For the same positions in the same order, a source and a list give bit-identical results.
+
+*One-pass geodesic mean.* A recursive estimate of the geodesic mean for data read only once, moving the estimate along
+geodesics towards each new position, as in stochastic gradient descent on a manifold
+(xref:reference.adoc#bib-bonnabel2013[Bonnabel, 2013]), is *not implemented*. Use `PositionAccumulator`, or keep the
+data somewhere that can be read again.
+
+=== Accumulating and merging
+
+Positions read from an iterator, here rows of a query, in constant memory:
+
+[source,java]
+----
+// rows is an Iterator<NEDPosition>, for example over the rows of a database query
+var accumulator = new PositionAccumulator();
+while (rows.hasNext()) {
+    accumulator.add(rows.next()); // no reference is kept
+}
+
+var count = accumulator.getCount();
+var mean = accumulator.getAveragePosition();   // approximate surface mean; throws PositionAveragingException
+var covariance = accumulator.getCovariance();  // m^2, NED axes, approximate
+var ecefMean = accumulator.getCentroid();      // exact ECEF mean
+var nVectorMean = accumulator.getNVectorAveragePosition(); // exact N_VECTOR mean
+----
+
+Parts processed in parallel, or summaries computed per shard or per day, are merged:
+
+[source,java]
+----
+// positions is a List<NEDPosition>; a parallel stream builds one accumulator per thread and merges them
+var accumulator = positions.parallelStream()
+        .collect(PositionAccumulator::new, PositionAccumulator::add, PositionAccumulator::merge);
+
+// monday and tuesday are accumulators of two days
+var both = new PositionAccumulator(monday); // copy
+both.merge(tuesday);                        // tuesday is not modified
+----
+
+=== Averaging a source that can be read again
+
+[source,java]
+----
+// query returns a new Iterator<NEDPosition> over the same rows each time
+Iterable<NEDPosition> source = () -> query.get();
+
+var averager = PositionAverager.builder()
+        .positionSource(source) // or weightedPositionSource(Iterable<WeightedPosition>)
+        .build();
+averager.estimate(); // throws NotReadyException or PositionAveragingException
+
+var mean = averager.getAveragePosition();
+var covariance = averager.getCovariance();
+var passes = averager.getPasses(); // getIterations() + 1 for the default GEODESIC method
+----
+
 == Limits
+
+*Near the polar axis.* Latitude, longitude and height are obtained from ECEF coordinates with
+`ECEFtoNEDPositionConverter`, which within about 1 m of the polar axis (but not on it) can have a horizontal position
+error of about 15 cm near the surface of the Earth, and more at larger heights. It applies to ECEF inputs and to results
+converted from an ECEF centroid.
 
 *Undefined means.* Antipodal positions, or positions spread evenly around the Earth, have no meaningful mean.
 `estimate()` throws `PositionAveragingException`:
@@ -379,7 +700,9 @@ covariances, as a `PositionWithCovariance` (see <<confidence-regions>>).
 _API reference:_ `PositionAverager` (link:{javadoc-base}/PositionAverager.html[javadoc], link:{github-base}/PositionAverager.java[source]) +
 `PositionAveragingMethod` (link:{javadoc-base}/PositionAveragingMethod.html[javadoc], link:{github-base}/PositionAveragingMethod.java[source]) +
 `PositionAveragingException` (link:{javadoc-base}/PositionAveragingException.html[javadoc], link:{github-base}/PositionAveragingException.java[source]) +
-`PositionWithCovariance` (link:{javadoc-base}/PositionWithCovariance.html[javadoc], link:{github-base}/PositionWithCovariance.java[source])
+`PositionWithCovariance` (link:{javadoc-base}/PositionWithCovariance.html[javadoc], link:{github-base}/PositionWithCovariance.java[source]) +
+`PositionAccumulator` (link:{javadoc-base}/PositionAccumulator.html[javadoc], link:{github-base}/PositionAccumulator.java[source]) +
+`WeightedPosition` (link:{javadoc-base}/WeightedPosition.html[javadoc], link:{github-base}/WeightedPosition.java[source])
 
 [#confidence-regions]
 == Confidence regions
@@ -598,5 +921,9 @@ link:{github-base}/PositionWithCovariance.java[source]) +
 * xref:reference.adoc#bib-mardia2000[Mardia & Jupp, 2000]
 * xref:reference.adoc#bib-karney2013[Karney, 2013]
 * xref:reference.adoc#bib-groves2013[Groves, 2013]
+* xref:reference.adoc#bib-welford1962[Welford, 1962]
+* xref:reference.adoc#bib-west1979[West, 1979]
+* xref:reference.adoc#bib-chan1983[Chan, Golub & LeVeque, 1983]
+* xref:reference.adoc#bib-bonnabel2013[Bonnabel, 2013]
 
 See xref:reference.adoc#bibliography[the full bibliography] for details.

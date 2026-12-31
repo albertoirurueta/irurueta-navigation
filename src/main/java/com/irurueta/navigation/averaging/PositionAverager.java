@@ -23,7 +23,6 @@ import com.irurueta.navigation.NotReadyException;
 import com.irurueta.navigation.frames.ECEFPosition;
 import com.irurueta.navigation.frames.NEDPosition;
 import com.irurueta.navigation.frames.converters.ECEFtoNEDPositionConverter;
-import com.irurueta.navigation.frames.converters.ECEFtoNEDPositionCovarianceConverter;
 import com.irurueta.navigation.frames.converters.NEDtoECEFPositionConverter;
 import com.irurueta.navigation.frames.converters.NEDtoECEFPositionCovarianceConverter;
 import com.irurueta.navigation.geodesic.Geodesic;
@@ -31,7 +30,7 @@ import com.irurueta.units.Distance;
 import com.irurueta.units.DistanceUnit;
 
 import java.util.ArrayList;
-import java.util.Arrays;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.Consumer;
@@ -77,8 +76,62 @@ import java.util.stream.Stream;
  * WGS84.
  *
  * <p>
+ * <b>Accuracy of the results.</b> Results are those of the selected method, computed from all the positions: the mean
+ * of {@code ECEF} and {@code N_VECTOR} is obtained in closed form and is exact, within rounding error, and that of
+ * {@code GEODESIC} is iterative, stopping when the weighted mean of the horizontal residuals is shorter than
+ * {@link #getTolerance()}. There is one limit: latitude, longitude and height are obtained from ECEF coordinates with
+ * {@link ECEFtoNEDPositionConverter}, which close to the polar axis, but not on it (within about 1 m of it), can have a
+ * horizontal position error of about 15 cm near the surface of the Earth, and more at larger heights. It applies to the
+ * positions given with {@link #setEcefPositions(List)}, with any method, and to the mean position of the {@code ECEF}
+ * method when there is more than one position of non-zero weight, and therefore to what is computed from them, such as
+ * {@link #getAveragePosition()}, {@link #getMaxDistance()} and {@link #getCurvilinearCovariance()}. The mean of the
+ * {@code ECEF} method as returned by {@link #getAverageEcefPosition()} is not converted, so the limit does not apply to
+ * it unless the positions were given in ECEF coordinates.
+ *
+ * <p>
  * Positions with zero weight do not affect any result. When only one position has a non-zero weight, the mean is an
  * exact copy of it, the covariances are zero and no iterations are needed.
+ *
+ * <p>
+ * <b>Inputs.</b> Positions are given either as a list, which is copied ({@link #setPositions(List)},
+ * {@link #setEcefPositions(List)}), or as a source that can be read again, such as a database query
+ * ({@link #setPositionSource(Iterable)}, {@link #setWeightedPositionSource(Iterable)}). Both inputs are processed by
+ * the same code, so for the same positions and weights in the same order their results are bit-identical. The
+ * estimation reads the input several times, or passes, keeping only a fixed set of numbers, so it needs constant memory
+ * besides the input itself. {@link #getPasses()} reports the number of passes made:
+ *
+ * <table>
+ *     <caption>Passes over the positions</caption>
+ *     <tr><th>Case</th><th>Passes</th><th>What each pass computes</th></tr>
+ *     <tr>
+ *         <td>A single position of non-zero weight, any method</td>
+ *         <td>1</td>
+ *         <td>The position itself</td>
+ *     </tr>
+ *     <tr>
+ *         <td>{@code ECEF}</td>
+ *         <td>2</td>
+ *         <td>Mean and covariance; then the maximum distance from the mean</td>
+ *     </tr>
+ *     <tr>
+ *         <td>{@code N_VECTOR}</td>
+ *         <td>2</td>
+ *         <td>Mean; then the covariance and maximum distance from the mean</td>
+ *     </tr>
+ *     <tr>
+ *         <td>{@code GEODESIC}</td>
+ *         <td>{@code getIterations() + 1}</td>
+ *         <td>The n-vector mean; then one iteration per pass, the last of which gives the covariance and maximum
+ *         distance</td>
+ *     </tr>
+ * </table>
+ *
+ * <p>
+ * A source is never copied, and it must return a new iteration with the same positions and weights, in the same order,
+ * every time it is asked. It may return the same {@link NEDPosition} or {@link WeightedPosition} instance on every
+ * element, changing its contents, because no reference to them is kept. A pass whose number of positions of non-zero
+ * weight or sum of weights differs from those of the first one makes the estimation fail. Other changes of the
+ * positions between passes are not detected.
  *
  * <p>
  * All results are computed by {@link #estimate()}. They are not available before the first successful estimation,
@@ -129,11 +182,6 @@ public class PositionAverager {
     public static final int DEFAULT_MAX_ITERATIONS = 100;
 
     /**
-     * Mean resultant length of the n-vectors below which the mean is considered undefined.
-     */
-    private static final double MIN_MEAN_RESULTANT_LENGTH = 1e-12;
-
-    /**
      * Cosine of latitude below which a position is considered to be at a pole.
      */
     private static final double MIN_COS_LATITUDE = 1e-12;
@@ -144,6 +192,16 @@ public class PositionAverager {
     private static final int COMPONENTS = 3;
 
     /**
+     * Message of the exception raised for a negative or non-finite weight.
+     */
+    private static final String INVALID_WEIGHT_MESSAGE = "weights must be finite and non-negative";
+
+    /**
+     * Message of the exception raised for a null position.
+     */
+    private static final String NULL_POSITION_MESSAGE = "positions cannot contain null elements";
+
+    /**
      * Copies of the positions to be averaged, or null if not set.
      */
     private List<NEDPosition> positions;
@@ -152,6 +210,11 @@ public class PositionAverager {
      * Weights of the positions, or null to use unit weights.
      */
     private double[] weights;
+
+    /**
+     * Source of positions that can be read again, or null if not set.
+     */
+    private Iterable<WeightedPosition> source;
 
     /**
      * Averaging method.
@@ -207,7 +270,7 @@ public class PositionAverager {
     /**
      * Gets the positions to be averaged.
      *
-     * @return copies of the positions to be averaged, or null if not set.
+     * @return copies of the positions to be averaged, or null if not set or if a source is used.
      */
     public List<NEDPosition> getPositions() {
         return positions != null ? positions.stream().map(NEDPosition::new).toList() : null;
@@ -215,7 +278,7 @@ public class PositionAverager {
 
     /**
      * Sets the positions to be averaged. Latitudes and longitudes are expressed in radians and heights in meters.
-     * Positions are copied.
+     * Positions are copied. It replaces any position or source previously set.
      *
      * @param positions positions to be averaged.
      * @throws IllegalArgumentException if the list is null or empty, contains a null element, a coordinate is not
@@ -229,15 +292,7 @@ public class PositionAverager {
 
         final var copies = new ArrayList<NEDPosition>(positions.size());
         for (final var position : positions) {
-            if (position == null) {
-                throw new IllegalArgumentException("positions cannot contain null elements");
-            }
-            if (!isFinite(position)) {
-                throw new IllegalArgumentException("positions must have finite coordinates");
-            }
-            if (Math.abs(position.getLatitude()) > Math.PI / 2.0) {
-                throw new IllegalArgumentException("latitude of positions must be within [-PI/2, PI/2]");
-            }
+            checkPosition(position);
             copies.add(new NEDPosition(position));
         }
 
@@ -245,11 +300,13 @@ public class PositionAverager {
             throw new IllegalArgumentException("number of positions must match the number of weights");
         }
         this.positions = copies;
+        source = null;
     }
 
     /**
      * Sets the positions to be averaged from ECEF coordinates expressed in meters, which are converted using the WGS84
-     * ellipsoid. It replaces any position previously set.
+     * ellipsoid. It replaces any position or source previously set. The conversion is approximate close to the polar
+     * axis, as described in this class.
      *
      * @param positions ECEF positions to be averaged.
      * @throws IllegalArgumentException if the list is null or empty, contains a null element, a position is within
@@ -275,9 +332,44 @@ public class PositionAverager {
     }
 
     /**
+     * Sets a source of positions that can be read again, all with unit weight. Latitudes and longitudes are expressed
+     * in radians and heights in meters. It replaces any position, source and weight previously set.
+     *
+     * <p>
+     * The source is kept, not copied, and it is read by {@link #estimate()}, which validates its positions. It must
+     * return the same positions in the same order on every iteration, as described in the documentation of this class,
+     * and it may reuse one instance.
+     *
+     * @param source source of the positions to be averaged.
+     * @throws IllegalArgumentException if the source is null.
+     */
+    public void setPositionSource(final Iterable<NEDPosition> source) {
+        checkSource(source);
+        replaceBySource(() -> unitWeighted(source.iterator()));
+    }
+
+    /**
+     * Sets a source of weighted positions that can be read again. Latitudes and longitudes are expressed in radians
+     * and heights in meters. Only the ratios of the weights matter, and positions of zero weight do not affect any
+     * result. It replaces any position, source and weight previously set.
+     *
+     * <p>
+     * The source is kept, not copied, and it is read by {@link #estimate()}, which validates its elements. It must
+     * return the same positions and weights in the same order on every iteration, as described in the documentation of
+     * this class, and it may reuse instances of {@link NEDPosition}.
+     *
+     * @param source source of the weighted positions to be averaged.
+     * @throws IllegalArgumentException if the source is null.
+     */
+    public void setWeightedPositionSource(final Iterable<WeightedPosition> source) {
+        checkSource(source);
+        replaceBySource(source);
+    }
+
+    /**
      * Gets the weights of the positions.
      *
-     * @return a copy of the weights, or null if unit weights are used.
+     * @return a copy of the weights, or null if unit weights are used or if a source is used.
      */
     public double[] getWeights() {
         return weights != null ? weights.clone() : null;
@@ -288,19 +380,22 @@ public class PositionAverager {
      *
      * @param weights weights of the positions, or null to use unit weights.
      * @throws IllegalArgumentException if a weight is negative or not finite, the sum of weights is not positive and
-     *                                  finite, or positions are set and their number differs from the length of the
-     *                                  weights.
+     *                                  finite, positions are set and their number differs from the length of the
+     *                                  weights, or a source is set and the weights are not null.
      */
     public void setWeights(final double[] weights) {
         if (weights == null) {
             this.weights = null;
             return;
         }
+        if (source != null) {
+            throw new IllegalArgumentException("weights of a source are given by its weighted positions");
+        }
 
         var sum = 0.0;
         for (final var weight : weights) {
             if (!Double.isFinite(weight) || weight < 0.0) {
-                throw new IllegalArgumentException("weights must be finite and non-negative");
+                throw new IllegalArgumentException(INVALID_WEIGHT_MESSAGE);
             }
             sum += weight;
         }
@@ -423,24 +518,29 @@ public class PositionAverager {
     }
 
     /**
-     * Indicates whether an estimation can be computed, which requires positions to be set.
+     * Indicates whether an estimation can be computed, which requires positions or a source to be set. The contents of
+     * a source are only checked by {@link #estimate()}.
      *
-     * @return true if positions have been set, false otherwise.
+     * @return true if positions or a source have been set, false otherwise.
      */
     public boolean isReady() {
-        return positions != null;
+        return positions != null || source != null;
     }
 
     /**
      * Computes the average position and its covariance with the current settings. Previous results are discarded, so a
-     * failure leaves no results.
+     * failure leaves no results. The accuracy of the results is described in this class.
      *
-     * @throws NotReadyException          if positions have not been set.
+     * @throws NotReadyException          if neither positions nor a source have been set.
+     * @throws IllegalArgumentException   if a source returns a null element, a position with a coordinate that is not
+     *                                    finite or a latitude outside [-PI/2, PI/2], a weight that is negative or not
+     *                                    finite, or weights whose sum is not finite.
      * @throws PositionAveragingException if the mean is undefined (the centroid of the {@code ECEF} method is within
      *                                    43 km of the center of the Earth or cannot be converted to finite coordinates,
      *                                    or the mean resultant length of the n-vectors of the other methods vanishes),
-     *                                    or if the {@code GEODESIC} method does not converge within the maximum number
-     *                                    of iterations.
+     *                                    if the {@code GEODESIC} method does not converge within the maximum number of
+     *                                    iterations, or if a source has no position of non-zero weight or does not
+     *                                    return the same number of positions and sum of weights on every pass.
      */
     public void estimate() throws NotReadyException, PositionAveragingException {
         if (!isReady()) {
@@ -448,21 +548,39 @@ public class PositionAverager {
         }
         result = null;
 
-        final var samples = effectiveSamples();
-        if (samples.positions().size() == 1) {
-            result = estimateSingle(samples);
+        final var samples = source != null ? source : listSamples();
+
+        // first pass, common to every method
+        final var accumulator = new PositionAccumulator();
+        accumulator.setUnbiasedCovariance(unbiasedCovariance);
+        NEDPosition first = null;
+        for (final var sample : samples) {
+            checkSample(sample);
+            accumulator.add(sample.position(), sample.weight());
+            if (first == null && sample.weight() > 0.0) {
+                first = new NEDPosition(sample.position());
+            }
+        }
+        if (accumulator.isEmpty()) {
+            throw new PositionAveragingException("there are no positions with non-zero weight");
+        }
+        if (accumulator.getCount() == 1) {
+            result = estimateSingle(first);
             return;
         }
 
         result = switch (method) {
-            case ECEF -> estimateEcef(samples);
-            case N_VECTOR -> estimateNVector(samples);
-            case GEODESIC -> estimateGeodesic(samples);
+            case ECEF -> estimateEcef(samples, accumulator);
+            case N_VECTOR -> estimateNVector(samples, accumulator);
+            case GEODESIC -> estimateGeodesic(samples, accumulator);
         };
     }
 
     /**
-     * Gets the average position, with latitude and longitude expressed in radians and height in meters.
+     * Gets the average position, with latitude and longitude expressed in radians and height in meters. It is exact,
+     * within rounding error, for the {@code ECEF} and {@code N_VECTOR} methods, and iterative to the tolerance for the
+     * {@code GEODESIC} one. That of the {@code ECEF} method is subject to the limit near the polar axis described in
+     * this class.
      *
      * @return a new instance containing the average position, or null if not available.
      */
@@ -471,7 +589,8 @@ public class PositionAverager {
     }
 
     /**
-     * Gets the average position, with latitude and longitude expressed in radians and height in meters.
+     * Gets the average position, with the accuracy described in {@link #getAveragePosition()}. Latitude and longitude
+     * are expressed in radians and height in meters.
      *
      * @param result instance where the average position is stored, which is not modified if not available.
      * @return true if the average position was available, false otherwise.
@@ -485,7 +604,9 @@ public class PositionAverager {
     }
 
     /**
-     * Gets the average position expressed in ECEF coordinates, in meters.
+     * Gets the average position expressed in ECEF coordinates, in meters. It is exact, within rounding error, for the
+     * {@code ECEF} and {@code N_VECTOR} methods, and iterative to the tolerance for the {@code GEODESIC} one. For
+     * positions given in ECEF coordinates, see the limit near the polar axis described in this class.
      *
      * @return a new instance containing the average position, or null if not available.
      */
@@ -494,7 +615,8 @@ public class PositionAverager {
     }
 
     /**
-     * Gets the average position expressed in ECEF coordinates, in meters.
+     * Gets the average position expressed in ECEF coordinates, in meters, with the accuracy described in
+     * {@link #getAverageEcefPosition()}.
      *
      * @param result instance where the average position is stored, which is not modified if not available.
      * @return true if the average position was available, false otherwise.
@@ -509,7 +631,7 @@ public class PositionAverager {
 
     /**
      * Gets the mean resultant length of the n-vectors of the positions, within [0, 1]. It is close to 1 for clustered
-     * positions and close to 0 when the mean is ill-defined.
+     * positions and close to 0 when the mean is ill-defined. It is exact, within rounding error.
      *
      * @return the mean resultant length, or NaN if not available.
      */
@@ -518,7 +640,7 @@ public class PositionAverager {
     }
 
     /**
-     * Gets the number of iterations of the last estimation.
+     * Gets the number of iterations of the last estimation. This count is exact.
      *
      * @return the number of iterations, which is 0 if not available, for methods other than
      * {@link PositionAveragingMethod#GEODESIC} and when there is only one effective position.
@@ -528,8 +650,19 @@ public class PositionAverager {
     }
 
     /**
+     * Gets the number of times the positions, or their source, were read by the last estimation, as described in the
+     * documentation of this class. This count is exact.
+     *
+     * @return the number of passes, which is 0 if not available.
+     */
+    public int getPasses() {
+        return result != null ? result.passes() : 0;
+    }
+
+    /**
      * Gets the largest geodesic distance, on the surface of the ellipsoid, from the average position to any position
-     * with non-zero weight.
+     * with non-zero weight. It is exact, within rounding error, for the reported average position, and therefore has
+     * the accuracy of that position.
      *
      * @return the distance expressed in meters (m), or NaN if not available.
      */
@@ -539,7 +672,7 @@ public class PositionAverager {
 
     /**
      * Gets the largest geodesic distance, on the surface of the ellipsoid, from the average position to any position
-     * with non-zero weight.
+     * with non-zero weight, with the accuracy described in {@link #getMaxDistance()}.
      *
      * @return a new distance expressed in meters, or null if not available.
      */
@@ -555,7 +688,8 @@ public class PositionAverager {
      * (Pennec 2006, Definition 6), whose residuals are north and east geodesic offsets and the down offsets of the
      * heights. It is not centered again, so for {@code N_VECTOR}, whose horizontal residuals do not necessarily average
      * to zero, it is the second moment about the reported mean. For the {@code ECEF} method it is the covariance of the
-     * centered ECEF residuals rotated into the NED axes.
+     * centered ECEF residuals rotated into the NED axes. It is exact, within rounding error, for the {@code ECEF}
+     * method; for the other methods it is taken about the reported mean, whose accuracy is described in this class.
      *
      * @return a new 3x3 matrix, or null if not available.
      */
@@ -564,7 +698,7 @@ public class PositionAverager {
     }
 
     /**
-     * Gets the covariance of the positions, as described in {@link #getCovariance()}.
+     * Gets the covariance of the positions, with the meaning and accuracy described in {@link #getCovariance()}.
      *
      * @param result instance where the covariance is stored, which is resized if needed and is not modified if not
      *               available.
@@ -580,7 +714,7 @@ public class PositionAverager {
 
     /**
      * Gets the covariance of the positions expressed in square meters in ECEF (x, y, z) axes. It is
-     * {@link #getCovariance()} rotated from the NED axes at the average position.
+     * {@link #getCovariance()} rotated from the NED axes at the average position, with the same accuracy.
      *
      * @return a new 3x3 matrix, or null if not available.
      */
@@ -598,7 +732,7 @@ public class PositionAverager {
     /**
      * Gets the covariance of the average position, expressed in square meters in the NED axes at the average position.
      * It is the covariance of the positions multiplied by {@code sum(w^2) / W^2} ({@code 1 / N} for unit weights), and
-     * it is only valid for independent positions.
+     * it is only valid for independent positions. It is as accurate as {@link #getCovariance()}.
      *
      * @return a new 3x3 matrix, or null if not available.
      */
@@ -611,7 +745,8 @@ public class PositionAverager {
      * in (rad^2, rad^2, m^2). Latitude and longitude are in radians and height in meters, positive upwards. It is
      * obtained from the NED covariance using the meridian and transverse radii of curvature at the average
      * position (Groves 2013, equations (2.105) and (2.106)) and the average height, using the ellipsoid set when the
-     * estimation was computed.
+     * estimation was computed. It is a first order (linearized) conversion of {@link #getCovariance()} at the average
+     * position, so it is approximate for positions spread widely or close to a pole.
      *
      * @return a new 3x3 matrix, or null if not available.
      * @throws PositionAveragingException if the average position is at a pole, where the longitude is undefined.
@@ -652,7 +787,8 @@ public class PositionAverager {
 
     /**
      * Gets the 3D accuracy of the positions obtained from {@link #getCovariance()}. A singular covariance (for example
-     * when all positions have the same height, or there are too few of them) gives a smallest accuracy of 0.
+     * when all positions have the same height, or there are too few of them) gives a smallest accuracy of 0. It is
+     * derived from that covariance, and has its accuracy.
      *
      * @return a new accuracy, or null if not available.
      * @throws NonSymmetricPositiveDefiniteMatrixException if the covariance is not symmetric and positive
@@ -665,7 +801,8 @@ public class PositionAverager {
 
     /**
      * Gets the horizontal accuracy of the positions obtained from the north and east block of
-     * {@link #getCovariance()}. A singular covariance gives a smallest accuracy of 0.
+     * {@link #getCovariance()}. A singular covariance gives a smallest accuracy of 0. It is derived from that
+     * covariance, and has its accuracy.
      *
      * @return a new accuracy, or null if not available.
      * @throws NonSymmetricPositiveDefiniteMatrixException if the covariance is not symmetric and positive
@@ -677,7 +814,8 @@ public class PositionAverager {
 
     /**
      * Gets the average position together with the covariance of the positions, as given by {@link #getCovariance()}.
-     * Its confidence regions answer the question "is this position consistent with the cloud of positions?".
+     * Its confidence regions answer the question "is this position consistent with the cloud of positions?". Position
+     * and covariance have the accuracy of {@link #getAveragePosition()} and {@link #getCovariance()}.
      *
      * <p>
      * The value has NED axes at the average position and the ellipsoid used in the estimation. For the {@code ECEF}
@@ -698,7 +836,8 @@ public class PositionAverager {
     /**
      * Gets the average position together with its own covariance, as given by {@link #getAverageCovariance()}, which is
      * only valid for independent positions. Its confidence regions answer the question "is this position consistent
-     * with the estimated average?".
+     * with the estimated average?". Position and covariance have the accuracy of {@link #getAveragePosition()} and
+     * {@link #getAverageCovariance()}.
      *
      * <p>
      * The value has NED axes at the average position and the ellipsoid used in the estimation. For the {@code ECEF}
@@ -728,135 +867,175 @@ public class PositionAverager {
     }
 
     /**
-     * Gets the positions with non-zero weight, together with their weights normalized to add up to one, which prevents
-     * overflows with large weights.
+     * Checks that a source is provided.
      *
-     * @return the positions taking part in the estimation.
+     * @param source source to be checked.
+     * @throws IllegalArgumentException if it is null.
      */
-    private Samples effectiveSamples() {
-        var total = 0.0;
-        for (var i = 0; i < positions.size(); i++) {
-            total += weightAt(i);
+    private static void checkSource(final Iterable<?> source) {
+        if (source == null) {
+            throw new IllegalArgumentException("source cannot be null");
         }
-
-        final var effectivePositions = new ArrayList<NEDPosition>(positions.size());
-        final var normalized = new double[positions.size()];
-        for (var i = 0; i < positions.size(); i++) {
-            final var weight = weightAt(i) / total;
-            if (weight > 0.0) {
-                normalized[effectivePositions.size()] = weight;
-                effectivePositions.add(positions.get(i));
-            }
-        }
-        return new Samples(effectivePositions, Arrays.copyOf(normalized, effectivePositions.size()));
     }
 
     /**
-     * Gets the weight of a position.
+     * Checks that a position is valid.
      *
-     * @param index index of the position.
-     * @return its weight.
+     * @param position position to be checked.
+     * @throws IllegalArgumentException if it is null, a coordinate is not finite or its latitude is outside
+     *                                  [-PI/2, PI/2].
      */
-    private double weightAt(final int index) {
-        return weights != null ? weights[index] : 1.0;
+    private static void checkPosition(final NEDPosition position) {
+        if (position == null) {
+            throw new IllegalArgumentException(NULL_POSITION_MESSAGE);
+        }
+        if (!isFinite(position)) {
+            throw new IllegalArgumentException("positions must have finite coordinates");
+        }
+        if (Math.abs(position.getLatitude()) > Math.PI / 2.0) {
+            throw new IllegalArgumentException("latitude of positions must be within [-PI/2, PI/2]");
+        }
+    }
+
+    /**
+     * Checks that an element of an input is valid.
+     *
+     * @param sample element to be checked.
+     * @throws IllegalArgumentException if it is null, its position is not valid, or its weight is negative or not
+     *                                  finite.
+     */
+    private static void checkSample(final WeightedPosition sample) {
+        if (sample == null) {
+            throw new IllegalArgumentException(NULL_POSITION_MESSAGE);
+        }
+        checkPosition(sample.position());
+        if (!Double.isFinite(sample.weight()) || sample.weight() < 0.0) {
+            throw new IllegalArgumentException(INVALID_WEIGHT_MESSAGE);
+        }
+    }
+
+    /**
+     * Gives unit weight to the positions of an iteration.
+     *
+     * @param positions iteration of positions.
+     * @return the iteration of weighted positions.
+     */
+    private static Iterator<WeightedPosition> unitWeighted(final Iterator<NEDPosition> positions) {
+        return new Iterator<>() {
+            @Override
+            public boolean hasNext() {
+                return positions.hasNext();
+            }
+
+            @Override
+            public WeightedPosition next() {
+                return new WeightedPosition(positions.next(), 1.0);
+            }
+        };
+    }
+
+    /**
+     * Sets a source, removing positions and weights.
+     *
+     * @param source source of weighted positions.
+     */
+    private void replaceBySource(final Iterable<WeightedPosition> source) {
+        this.source = source;
+        positions = null;
+        weights = null;
+    }
+
+    /**
+     * Presents the list of positions and its weights as a source, so that both inputs are processed by the same code.
+     *
+     * @return a source backed by the list.
+     */
+    private Iterable<WeightedPosition> listSamples() {
+        final var list = positions;
+        final var listWeights = weights;
+        return () -> new Iterator<>() {
+            private int index;
+
+            @Override
+            public boolean hasNext() {
+                return index < list.size();
+            }
+
+            @Override
+            public WeightedPosition next() {
+                final var sample = new WeightedPosition(list.get(index),
+                        listWeights != null ? listWeights[index] : 1.0);
+                index++;
+                return sample;
+            }
+        };
     }
 
     /**
      * Computes the results when there is only one effective position.
      *
-     * @param samples the only position.
+     * @param position copy of the only position.
      * @return the results.
      */
-    private Result estimateSingle(final Samples samples) {
-        final var position = new NEDPosition(samples.positions().getFirst());
-        return new Result(position, toEcef(position), Matrix.diagonal(new double[COMPONENTS]), 1.0, 0.0, 0,
+    private Result estimateSingle(final NEDPosition position) {
+        return new Result(position, toEcef(position), Matrix.diagonal(new double[COMPONENTS]), 1.0, 0.0, 0, 1,
                 1.0, geodesic);
     }
 
     /**
      * Computes the results with the Euclidean mean in ECEF coordinates.
      *
-     * @param samples positions to be averaged.
+     * @param samples     positions to be averaged.
+     * @param accumulator accumulation of the first pass.
      * @return the results.
-     * @throws PositionAveragingException if the centroid is too close to the center of the Earth.
+     * @throws PositionAveragingException if the centroid is too close to the center of the Earth, or the input changes
+     *                                    between passes.
      */
-    private Result estimateEcef(final Samples samples) throws PositionAveragingException {
-        final var size = samples.positions().size();
-        final var x = new double[size];
-        final var y = new double[size];
-        final var z = new double[size];
-        final var ecefPosition = new ECEFPosition();
-        for (var i = 0; i < size; i++) {
-            NEDtoECEFPositionConverter.convertNEDtoECEF(samples.positions().get(i), ecefPosition);
-            x[i] = ecefPosition.getX();
-            y[i] = ecefPosition.getY();
-            z[i] = ecefPosition.getZ();
-        }
-
-        final var sampleWeights = samples.weights();
-        final var centroid = new ECEFPosition(WeightedStatistics.mean(x, sampleWeights),
-                WeightedStatistics.mean(y, sampleWeights), WeightedStatistics.mean(z, sampleWeights));
-        final var mean = new NEDPosition();
-        ECEFtoNEDPositionConverter.convertECEFtoNED(centroid, mean);
-        if (centroid.getNorm() < ECEFtoNEDPositionConverter.MIN_DISTANCE_TO_EARTH_CENTER || !isFinite(mean)) {
-            throw new PositionAveragingException("mean is undefined: centroid is too close to the center of the Earth");
-        }
-
-        for (var i = 0; i < size; i++) {
-            x[i] -= centroid.getX();
-            y[i] -= centroid.getY();
-            z[i] -= centroid.getZ();
-        }
-        final var covariance = WeightedStatistics.covariance(x, y, z, sampleWeights, unbiasedCovariance);
-        ECEFtoNEDPositionCovarianceConverter.convertCovarianceECEFtoNED(mean.getLatitude(), mean.getLongitude(),
-                covariance, covariance);
-
-        final var maxDistance = residuals(mean, samples.positions(), new double[size], new double[size]);
-        return new Result(mean, centroid, covariance, meanResultantLength(nVectorSum(samples)), maxDistance, 0,
-                WeightedStatistics.meanFactor(sampleWeights), geodesic);
+    private Result estimateEcef(final Iterable<WeightedPosition> samples, final PositionAccumulator accumulator)
+            throws PositionAveragingException {
+        final var mean = accumulator.getCentroidPosition();
+        final var covariance = accumulator.getCentroidCovariance();
+        final var residuals = residuals(mean, samples, accumulator);
+        return new Result(mean, accumulator.getCentroid(), covariance, accumulator.getMeanResultantLength(),
+                residuals.maxDistance, 0, 2, accumulator.meanFactor(), geodesic);
     }
 
     /**
-     * Computes the results with the mean of n-vectors.
+     * Computes the results with the mean of n-vectors (Gade 2010, equation (17)).
      *
-     * @param samples positions to be averaged.
+     * @param samples     positions to be averaged.
+     * @param accumulator accumulation of the first pass.
      * @return the results.
-     * @throws PositionAveragingException if the mean is undefined.
+     * @throws PositionAveragingException if the mean is undefined, or the input changes between passes.
      */
-    private Result estimateNVector(final Samples samples) throws PositionAveragingException {
-        final var sum = nVectorSum(samples);
-        final var mean = nVectorMean(samples, sum);
-        final var size = samples.positions().size();
-        final var north = new double[size];
-        final var east = new double[size];
-        final var maxDistance = residuals(mean, samples.positions(), north, east);
-        return surfaceResult(samples, mean, north, east, meanResultantLength(sum), maxDistance, 0);
+    private Result estimateNVector(final Iterable<WeightedPosition> samples, final PositionAccumulator accumulator)
+            throws PositionAveragingException {
+        final var mean = accumulator.getNVectorAveragePosition();
+        final var residuals = residuals(mean, samples, accumulator);
+        return surfaceResult(mean, residuals, accumulator, 0, 2);
     }
 
     /**
      * Computes the results with the geodesic mean, using Algorithm A1 of Buss and Fillmore.
      *
-     * @param samples positions to be averaged.
+     * @param samples     positions to be averaged.
+     * @param accumulator accumulation of the first pass.
      * @return the results.
-     * @throws PositionAveragingException if the mean is undefined or iterations do not converge.
+     * @throws PositionAveragingException if the mean is undefined, iterations do not converge, or the input changes
+     *                                    between passes.
      */
-    private Result estimateGeodesic(final Samples samples) throws PositionAveragingException {
-        final var sum = nVectorSum(samples);
-        final var mean = nVectorMean(samples, sum);
-        final var size = samples.positions().size();
-        final var north = new double[size];
-        final var east = new double[size];
+    private Result estimateGeodesic(final Iterable<WeightedPosition> samples, final PositionAccumulator accumulator)
+            throws PositionAveragingException {
+        final var mean = accumulator.getNVectorAveragePosition();
         for (var i = 1; i <= maxIterations; i++) {
-            final var maxDistance = residuals(mean, samples.positions(), north, east);
-            final var meanNorth = WeightedStatistics.mean(north, samples.weights());
-            final var meanEast = WeightedStatistics.mean(east, samples.weights());
-            final var step = Math.hypot(meanNorth, meanEast);
+            final var residuals = residuals(mean, samples, accumulator);
+            final var step = Math.hypot(residuals.meanNorth, residuals.meanEast);
             if (step < tolerance) {
-                return surfaceResult(samples, mean, north, east, meanResultantLength(sum), maxDistance, i);
+                return surfaceResult(mean, residuals, accumulator, i, i + 1);
             }
 
             final var destination = geodesic.destination(mean.getLatitude(), mean.getLongitude(),
-                    Math.atan2(meanEast, meanNorth), step);
+                    Math.atan2(residuals.meanEast, residuals.meanNorth), step);
             mean.setLatitude(destination.getEndLatitude());
             mean.setLongitude(destination.getEndLongitude());
         }
@@ -864,96 +1043,56 @@ public class PositionAverager {
     }
 
     /**
-     * Computes the weighted sum of the n-vectors, the unit normals to the ellipsoid at each position.
+     * Reads the positions once, accumulating their offsets from a mean position: north and east along geodesics of the
+     * ellipsoid, and down from the difference of heights.
      *
-     * @param samples positions with weights adding up to one.
-     * @return the three components of the sum.
+     * @param mean        position where the tangent space is located.
+     * @param samples     positions whose offsets are computed.
+     * @param accumulator accumulation of the first pass, used to check that the input has not changed.
+     * @return the accumulated offsets.
+     * @throws PositionAveragingException if the number of positions of non-zero weight or their sum of weights differ
+     *                                    from those of the first pass.
      */
-    private static double[] nVectorSum(final Samples samples) {
-        final var sum = new double[COMPONENTS];
-        for (var i = 0; i < samples.positions().size(); i++) {
-            final var position = samples.positions().get(i);
-            final var weight = samples.weights()[i];
-            final var cosLatitude = Math.cos(position.getLatitude());
-            sum[0] += weight * cosLatitude * Math.cos(position.getLongitude());
-            sum[1] += weight * cosLatitude * Math.sin(position.getLongitude());
-            sum[2] += weight * Math.sin(position.getLatitude());
+    private Residuals residuals(final NEDPosition mean, final Iterable<WeightedPosition> samples,
+                                final PositionAccumulator accumulator) throws PositionAveragingException {
+        final var result = new Residuals();
+        for (final var sample : samples) {
+            checkSample(sample);
+            if (sample.weight() > 0.0) {
+                final var position = sample.position();
+                final var data = geodesic.inverse(mean, position);
+                final var distance = data.getDistanceMeters();
+                final var azimuth = data.getInitialAzimuth();
+                result.add(distance * Math.cos(azimuth), distance * Math.sin(azimuth),
+                        mean.getHeight() - position.getHeight(), sample.weight());
+                result.maxDistance = Math.max(result.maxDistance, distance);
+            }
         }
-        return sum;
-    }
-
-    /**
-     * Computes the mean resultant length of the n-vectors.
-     *
-     * @param sum weighted sum of the n-vectors, with weights adding up to one.
-     * @return the length of the sum, not larger than one.
-     */
-    private static double meanResultantLength(final double[] sum) {
-        return Math.min(1.0, Math.hypot(Math.hypot(sum[0], sum[1]), sum[2]));
-    }
-
-    /**
-     * Computes the mean position from the n-vectors (Gade 2010, equation (17)), with the weighted mean height.
-     *
-     * @param samples positions to be averaged.
-     * @param sum     weighted sum of their n-vectors.
-     * @return the mean position.
-     * @throws PositionAveragingException if the mean resultant length vanishes.
-     */
-    private static NEDPosition nVectorMean(final Samples samples, final double[] sum)
-            throws PositionAveragingException {
-        if (meanResultantLength(sum) < MIN_MEAN_RESULTANT_LENGTH) {
-            throw new PositionAveragingException("mean is undefined: positions cancel each other");
+        // weights are added in the same order as in the first pass, so sums must be identical
+        if (result.count != accumulator.getCount()
+                || Double.compare(result.sumOfWeights, accumulator.getSumOfWeights()) != 0) {
+            throw new PositionAveragingException("positions changed between passes");
         }
-
-        final var heights = samples.positions().stream().mapToDouble(NEDPosition::getHeight).toArray();
-        return new NEDPosition(Math.atan2(sum[2], Math.hypot(sum[0], sum[1])), Math.atan2(sum[1], sum[0]),
-                WeightedStatistics.mean(heights, samples.weights()));
+        return result;
     }
 
     /**
-     * Computes the north and east offsets of positions from a mean position, along geodesics of the ellipsoid.
+     * Builds the results of the methods working on the surface of the ellipsoid. The covariance is the second moment of
+     * the offsets about the mean, which are not centered again.
      *
-     * @param mean    position where the tangent space is located.
-     * @param samples positions whose offsets are computed.
-     * @param north   array where north offsets in meters are stored.
-     * @param east    array where east offsets in meters are stored.
-     * @return the largest geodesic distance from the mean, in meters.
-     */
-    private double residuals(final NEDPosition mean, final List<NEDPosition> samples, final double[] north,
-                             final double[] east) {
-        var maxDistance = 0.0;
-        for (var i = 0; i < samples.size(); i++) {
-            final var data = geodesic.inverse(mean, samples.get(i));
-            final var distance = data.getDistanceMeters();
-            final var azimuth = data.getInitialAzimuth();
-            north[i] = distance * Math.cos(azimuth);
-            east[i] = distance * Math.sin(azimuth);
-            maxDistance = Math.max(maxDistance, distance);
-        }
-        return maxDistance;
-    }
-
-    /**
-     * Builds the results of the methods working on the surface of the ellipsoid.
-     *
-     * @param samples             positions that have been averaged.
-     * @param mean                mean position.
-     * @param north               north offsets of the positions from the mean, in meters.
-     * @param east                east offsets of the positions from the mean, in meters.
-     * @param meanResultantLength mean resultant length of the n-vectors.
-     * @param maxDistance         largest geodesic distance from the mean, in meters.
-     * @param iterations          number of iterations.
+     * @param mean        mean position.
+     * @param residuals   offsets of the positions from the mean.
+     * @param accumulator accumulation of the first pass.
+     * @param iterations  number of iterations.
+     * @param passes      number of passes.
      * @return the results.
      */
-    private Result surfaceResult(final Samples samples, final NEDPosition mean, final double[] north,
-                                 final double[] east, final double meanResultantLength, final double maxDistance,
-                                 final int iterations) {
-        final var down = samples.positions().stream()
-                .mapToDouble(position -> mean.getHeight() - position.getHeight()).toArray();
-        final var covariance = WeightedStatistics.covariance(north, east, down, samples.weights(), unbiasedCovariance);
-        return new Result(mean, toEcef(mean), covariance, meanResultantLength, maxDistance, iterations,
-                WeightedStatistics.meanFactor(samples.weights()), geodesic);
+    private Result surfaceResult(final NEDPosition mean, final Residuals residuals,
+                                 final PositionAccumulator accumulator, final int iterations, final int passes) {
+        final var normalization = accumulator.normalization();
+        final var scale = normalization > 0.0 ? accumulator.getSumOfWeights() / normalization : 0.0;
+        return new Result(mean, toEcef(mean), residuals.covariance(scale), accumulator.getMeanResultantLength(),
+                residuals.maxDistance, iterations, passes, accumulator.meanFactor(), geodesic);
     }
 
     /**
@@ -975,14 +1114,9 @@ public class PositionAverager {
     public static final class Builder {
 
         /**
-         * Sets the positions, or null if not provided.
+         * Sets the positions or their source, or null if not provided.
          */
-        private Consumer<PositionAverager> positions;
-
-        /**
-         * Sets the ECEF positions, or null if not provided.
-         */
-        private Consumer<PositionAverager> ecefPositions;
+        private Consumer<PositionAverager> input;
 
         /**
          * Sets the weights, or null if not provided.
@@ -1021,29 +1155,53 @@ public class PositionAverager {
         }
 
         /**
-         * Sets the positions to be averaged. It replaces any positions previously provided to this builder.
+         * Sets the positions to be averaged. It replaces any positions or source previously provided to this builder.
          *
          * @param positions positions to be averaged.
          * @return this builder.
          * @see PositionAverager#setPositions(List)
          */
         public Builder positions(final List<NEDPosition> positions) {
-            this.positions = averager -> averager.setPositions(positions);
-            ecefPositions = null;
+            input = averager -> averager.setPositions(positions);
             return this;
         }
 
         /**
-         * Sets the positions to be averaged from ECEF coordinates. It replaces any positions previously provided to
-         * this builder.
+         * Sets the positions to be averaged from ECEF coordinates. It replaces any positions or source previously
+         * provided to this builder.
          *
          * @param positions ECEF positions to be averaged.
          * @return this builder.
          * @see PositionAverager#setEcefPositions(List)
          */
         public Builder ecefPositions(final List<ECEFPosition> positions) {
-            ecefPositions = averager -> averager.setEcefPositions(positions);
-            this.positions = null;
+            input = averager -> averager.setEcefPositions(positions);
+            return this;
+        }
+
+        /**
+         * Sets a source of positions that can be read again. It replaces any positions or source previously provided
+         * to this builder. Weights cannot be provided together with a source.
+         *
+         * @param source source of the positions to be averaged.
+         * @return this builder.
+         * @see PositionAverager#setPositionSource(Iterable)
+         */
+        public Builder positionSource(final Iterable<NEDPosition> source) {
+            input = averager -> averager.setPositionSource(source);
+            return this;
+        }
+
+        /**
+         * Sets a source of weighted positions that can be read again. It replaces any positions or source previously
+         * provided to this builder. Weights cannot be provided together with a source.
+         *
+         * @param source source of the weighted positions to be averaged.
+         * @return this builder.
+         * @see PositionAverager#setWeightedPositionSource(Iterable)
+         */
+        public Builder weightedPositionSource(final Iterable<WeightedPosition> source) {
+            input = averager -> averager.setWeightedPositionSource(source);
             return this;
         }
 
@@ -1128,8 +1286,7 @@ public class PositionAverager {
          */
         public PositionAverager build() {
             final var averager = new PositionAverager();
-            Stream.of(positions, ecefPositions, weights, method, geodesic, tolerance, maxIterations,
-                            unbiasedCovariance)
+            Stream.of(input, weights, method, geodesic, tolerance, maxIterations, unbiasedCovariance)
                     .filter(Objects::nonNull)
                     .forEach(setting -> setting.accept(averager));
             return averager;
@@ -1137,12 +1294,104 @@ public class PositionAverager {
     }
 
     /**
-     * Positions taking part in an estimation.
-     *
-     * @param positions positions with non-zero weight.
-     * @param weights   their weights, adding up to one.
+     * Running weighted moments of the offsets of positions from a mean position, updated as in West (1979).
      */
-    private record Samples(List<NEDPosition> positions, double[] weights) {
+    private static final class Residuals {
+
+        /**
+         * Number of positions.
+         */
+        private long count;
+
+        /**
+         * Sum of weights.
+         */
+        private double sumOfWeights;
+
+        /**
+         * Weighted mean of the north offsets, in meters.
+         */
+        private double meanNorth;
+
+        /**
+         * Weighted mean of the east offsets, in meters.
+         */
+        private double meanEast;
+
+        /**
+         * Weighted mean of the squared north offsets.
+         */
+        private double northNorth;
+
+        /**
+         * Weighted mean of the products of north and east offsets.
+         */
+        private double northEast;
+
+        /**
+         * Weighted mean of the products of north and down offsets.
+         */
+        private double northDown;
+
+        /**
+         * Weighted mean of the squared east offsets.
+         */
+        private double eastEast;
+
+        /**
+         * Weighted mean of the products of east and down offsets.
+         */
+        private double eastDown;
+
+        /**
+         * Weighted mean of the squared down offsets.
+         */
+        private double downDown;
+
+        /**
+         * Largest geodesic distance from the mean position, in meters.
+         */
+        private double maxDistance;
+
+        /**
+         * Adds the offsets of a position.
+         *
+         * @param north  north offset, in meters.
+         * @param east   east offset, in meters.
+         * @param down   down offset, in meters.
+         * @param weight positive weight of the position.
+         */
+        private void add(final double north, final double east, final double down, final double weight) {
+            count++;
+            sumOfWeights += weight;
+            final var beta = weight / sumOfWeights;
+            meanNorth += beta * (north - meanNorth);
+            meanEast += beta * (east - meanEast);
+            northNorth += beta * (north * north - northNorth);
+            northEast += beta * (north * east - northEast);
+            northDown += beta * (north * down - northDown);
+            eastEast += beta * (east * east - eastEast);
+            eastDown += beta * (east * down - eastDown);
+            downDown += beta * (down * down - downDown);
+        }
+
+        /**
+         * Gets the second moment of the offsets multiplied by a factor.
+         *
+         * @param scale factor turning the population normalization into the requested one.
+         * @return a new exactly symmetric 3x3 matrix.
+         */
+        private Matrix covariance(final double scale) {
+            final var result = Matrix.diagonal(
+                    new double[]{scale * northNorth, scale * eastEast, scale * downDown});
+            result.setElementAt(0, 1, scale * northEast);
+            result.setElementAt(1, 0, scale * northEast);
+            result.setElementAt(0, 2, scale * northDown);
+            result.setElementAt(2, 0, scale * northDown);
+            result.setElementAt(1, 2, scale * eastDown);
+            result.setElementAt(2, 1, scale * eastDown);
+            return result;
+        }
     }
 
     /**
@@ -1154,11 +1403,12 @@ public class PositionAverager {
      * @param meanResultantLength mean resultant length of the n-vectors.
      * @param maxDistance         largest geodesic distance from the average position, in meters.
      * @param iterations          number of iterations.
+     * @param passes              number of passes over the positions.
      * @param meanFactor          factor turning the covariance into the one of the mean.
      * @param geodesic            ellipsoid used in the estimation.
      */
     private record Result(NEDPosition position, ECEFPosition ecefPosition, Matrix covariance,
-                          double meanResultantLength, double maxDistance, int iterations, double meanFactor,
-                          Geodesic geodesic) {
+                          double meanResultantLength, double maxDistance, int iterations, int passes,
+                          double meanFactor, Geodesic geodesic) {
     }
 }

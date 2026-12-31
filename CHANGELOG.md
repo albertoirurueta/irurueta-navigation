@@ -9,6 +9,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- `PositionAccumulator`, which averages positions one by one in constant memory and merges partial results, with exact
+  `ECEF` mean and covariance and `N_VECTOR` mean, and an approximate surface mean and covariance.
+- `WeightedPosition`, a position and its weight.
+- `PositionAverager.setPositionSource(...)` and `setWeightedPositionSource(...)` (and the matching builder methods),
+  which average a source that can be read again without copying it, and `getPasses()`.
+- `com.irurueta.navigation.clustering` package, which groups positions into clusters, each with its count, mean and
+  covariance, plus a global summary and the noise:
+  - `GridPositionClusterer`, which reads the positions once and does not store them, with an optional exact refinement.
+  - `DbscanPositionClusterer`, DBSCAN over a k-d tree for positions held in memory.
+  - `PositionClusterer`, `PositionClustering`, `PositionCluster` and `PositionClusteringException`.
 - `com.irurueta.navigation.averaging` package, which computes the weighted average of several positions (latitude,
   longitude, height) and its covariance:
   - `PositionAverager`, with a `builder()`, which accepts `NEDPosition` or `ECEFPosition` inputs and returns the mean
@@ -61,6 +71,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- `PositionAverager` results can differ in their last bits from those of earlier builds: lists and sources are now
+  processed by the same code.
 - Updated dependencies `irurueta-units` from 1.4.1 to 1.4.2, `irurueta-algebra` from 1.4.1 to 1.8.0-SNAPSHOT,
   `irurueta-geometry` from 1.6.2 to 1.7.0-SNAPSHOT and `irurueta-numerical` from 1.7.1 to 1.9.0-SNAPSHOT. The Central
   Portal snapshots repository is now declared in `pom.xml` to resolve the SNAPSHOT versions.
@@ -235,6 +247,8 @@ calculations do not change for valid inputs.
 
 ### Fixed
 
+- The unbiased covariance of `PositionAverager` with very unequal weights was wrong: for example, weights 1 and 1e-20
+  gave half the correct divisor.
 - `Geodesic.WGS84.inverse(...)` no longer returns NaN distance and azimuths for some points up to about 1e-13 radians
   apart. The shared instance was created before its tolerance for really short lines was initialized. Instances
   created with `new Geodesic(...)` were not affected. `PositionAverager` could return a NaN covariance and maximum

@@ -1,0 +1,36 @@
+<svg viewBox="0 0 480 370" xmlns="http://www.w3.org/2000/svg" font-family="Helvetica, Arial, sans-serif">
+  <rect x="0" y="0" width="480" height="370" fill="#ffffff"/>
+  <text x="10" y="20" fill="#4a5568" font-size="12">A cluster centred on a cell corner, found thanks to the neighbourhood rule</text>
+  <rect x="170" y="110" width="70" height="70" fill="#bee3f8" stroke="none" stroke-width="1"/>
+  <rect x="170" y="180" width="70" height="70" fill="#bee3f8" stroke="none" stroke-width="1"/>
+  <rect x="240" y="110" width="70" height="70" fill="#bee3f8" stroke="none" stroke-width="1"/>
+  <rect x="240" y="180" width="70" height="70" fill="#bee3f8" stroke="none" stroke-width="1"/>
+  <line x1="100" y1="40" x2="100" y2="320" stroke="#a0aec0" stroke-width="1"/>
+  <line x1="100" y1="40" x2="380" y2="40" stroke="#a0aec0" stroke-width="1"/>
+  <line x1="170" y1="40" x2="170" y2="320" stroke="#a0aec0" stroke-width="1"/>
+  <line x1="100" y1="110" x2="380" y2="110" stroke="#a0aec0" stroke-width="1"/>
+  <line x1="240" y1="40" x2="240" y2="320" stroke="#a0aec0" stroke-width="1"/>
+  <line x1="100" y1="180" x2="380" y2="180" stroke="#a0aec0" stroke-width="1"/>
+  <line x1="310" y1="40" x2="310" y2="320" stroke="#a0aec0" stroke-width="1"/>
+  <line x1="100" y1="250" x2="380" y2="250" stroke="#a0aec0" stroke-width="1"/>
+  <line x1="380" y1="40" x2="380" y2="320" stroke="#a0aec0" stroke-width="1"/>
+  <line x1="100" y1="320" x2="380" y2="320" stroke="#a0aec0" stroke-width="1"/>
+  <circle cx="230" cy="168" r="4" fill="#2b6cb0"/>
+  <circle cx="212" cy="171" r="4" fill="#2b6cb0"/>
+  <circle cx="226" cy="150" r="4" fill="#2b6cb0"/>
+  <circle cx="230" cy="192" r="4" fill="#2b6cb0"/>
+  <circle cx="212" cy="189" r="4" fill="#2b6cb0"/>
+  <circle cx="226" cy="210" r="4" fill="#2b6cb0"/>
+  <circle cx="250" cy="168" r="4" fill="#2b6cb0"/>
+  <circle cx="268" cy="171" r="4" fill="#2b6cb0"/>
+  <circle cx="254" cy="150" r="4" fill="#2b6cb0"/>
+  <circle cx="250" cy="192" r="4" fill="#2b6cb0"/>
+  <circle cx="268" cy="189" r="4" fill="#2b6cb0"/>
+  <circle cx="254" cy="210" r="4" fill="#2b6cb0"/>
+  <text x="175" y="125" fill="#4a5568" font-size="13" text-anchor="start" font-weight="bold">3</text>
+  <text x="175" y="243" fill="#4a5568" font-size="13" text-anchor="start" font-weight="bold">3</text>
+  <text x="305" y="125" fill="#4a5568" font-size="13" text-anchor="end" font-weight="bold">3</text>
+  <text x="305" y="243" fill="#4a5568" font-size="13" text-anchor="end" font-weight="bold">3</text>
+  <text x="240" y="340" fill="#4a5568" font-size="11.5" text-anchor="middle">Each cell holds 3 positions, fewer than a minimum count of 10.</text>
+  <text x="240" y="357" fill="#718096" font-size="10.5" text-anchor="middle">Each of the four neighbourhoods holds all 12, so the four cells are dense and form one cluster.</text>
+</svg>
