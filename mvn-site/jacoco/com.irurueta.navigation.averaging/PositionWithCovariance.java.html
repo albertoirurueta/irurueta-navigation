@@ -1,0 +1,1227 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>PositionWithCovariance.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">com.irurueta:irurueta-navigation</a> &gt; <a href="index.source.html" class="el_package">com.irurueta.navigation.averaging</a> &gt; <span class="el_source">PositionWithCovariance.java</span></div><h1>PositionWithCovariance.java</h1><pre class="source lang-java linenums">/*
+ * Copyright (C) 2026 Alberto Irurueta Carro (alberto@irurueta.com)
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.irurueta.navigation.averaging;
+
+import com.irurueta.algebra.Matrix;
+import com.irurueta.algebra.NonSymmetricPositiveDefiniteMatrixException;
+import com.irurueta.algebra.WrongSizeException;
+import com.irurueta.navigation.Accuracy2D;
+import com.irurueta.navigation.Accuracy3D;
+import com.irurueta.navigation.frames.CoordinateTransformation;
+import com.irurueta.navigation.frames.ECEFPosition;
+import com.irurueta.navigation.frames.FrameType;
+import com.irurueta.navigation.frames.NEDPosition;
+import com.irurueta.navigation.frames.converters.ECEFtoNEDPositionConverter;
+import com.irurueta.navigation.frames.converters.ECEFtoNEDPositionCovarianceConverter;
+import com.irurueta.navigation.frames.converters.NEDtoECEFPositionConverter;
+import com.irurueta.navigation.frames.converters.NEDtoECEFPositionCovarianceConverter;
+import com.irurueta.navigation.geodesic.Geodesic;
+import com.irurueta.units.Angle;
+import com.irurueta.units.AngleConverter;
+import com.irurueta.units.AngleUnit;
+import com.irurueta.units.Distance;
+import com.irurueta.units.DistanceUnit;
+
+import java.util.Arrays;
+import java.util.List;
+import java.util.stream.IntStream;
+
+/**
+ * A position together with the covariance of its error, or of a cloud of positions around it.
+ *
+ * &lt;p&gt;
+ * The position can be given as a {@link NEDPosition}, and then the covariance is resolved in the local NED (north,
+ * east, down) axes at that position, or as an {@link ECEFPosition}, and then it is resolved in ECEF (x, y, z) axes.
+ * Both representations of the position and of the covariance are always available, and {@link #toNed()} and
+ * {@link #toEcef()} change the frame of the axes. The frame only changes how the residual of a tested position from
+ * this one is computed. Lengths, directions and standard deviations do not depend on it.
+ *
+ * &lt;p&gt;
+ * Covariances are 3x3 matrices expressed in square meters (m&amp;sup2;), positions use the WGS84 ellipsoid, and regions
+ * assume a Gaussian distribution: the region having a confidence {@code p} in {@code n} dimensions is scaled by
+ * {@code k = sqrt(chi2inv(p, n))} standard deviations, with {@code n = 3} for the ellipsoid and {@code n = 2} for the
+ * horizontal ellipse.
+ *
+ * &lt;p&gt;
+ * A position can be tested against the region of a confidence around this one, in 3 dimensions with
+ * {@link #contains(NEDPosition, double)} or in the horizontal plane with
+ * {@link #containsHorizontally(NEDPosition, double)}. The test uses the squared Mahalanobis distance
+ * {@code d' S^-1 d} of the residual {@code d} of the tested position from this one, which approximately follows a
+ * chi-square distribution having as many degrees of freedom as dimensions (Pennec, X., &quot;Intrinsic Statistics on
+ * Riemannian Manifolds: Basic Tools for Geometric Measurements,&quot; Journal of Mathematical Imaging and Vision, vol. 25,
+ * no. 1, pp. 127-154, 2006, Definition 7 and Theorem 7).
+ *
+ * &lt;p&gt;
+ * The covariance given to this class decides which question the test answers. With the covariance of a cloud of
+ * positions (or of the error of a single measurement) it answers &quot;is this position consistent with the cloud?&quot;. With
+ * the covariance of the estimated average it answers &quot;is this position consistent with the estimated average?&quot;.
+ *
+ * &lt;p&gt;
+ * A singular covariance is accepted. Directions whose variance is not larger than 1e-14 times the largest one have no
+ * spread: a tested position is only inside a region when its residual along them is not larger than the larger of
+ * 1e-6 m and 1e-7 times the largest standard deviation, and otherwise its distance is infinite. With a zero covariance
+ * only this position itself is inside. The number of degrees of freedom is still the number of dimensions, so the
+ * fraction of the positions of a singular distribution that are inside a region is larger than its confidence.
+ *
+ * &lt;p&gt;
+ * Positions, both the one given to this class and the tested ones, must have finite coordinates and a finite distance
+ * to the center of the Earth of at least 43 km. Coordinates above about 1e154 m are rejected, because that distance
+ * overflows.
+ *
+ * &lt;p&gt;
+ * Instances are immutable: everything is copied when it is given and when it is returned.
+ */
+public final class PositionWithCovariance {
+
+    /**
+     * Number of dimensions of a position.
+     */
+    private static final int DIMENSIONS = 3;
+
+    /**
+     * Number of dimensions of the horizontal plane.
+     */
+    private static final int HORIZONTAL_DIMENSIONS = 2;
+
+    /**
+     * Smallest number of positions of the boundary of a region.
+     */
+    private static final int MIN_BOUNDARY_POSITIONS = 3;
+
+    /**
+     * Largest component of a unit vector accepted along a horizontal axis without spread. It is the square root of the
+     * relative threshold below which a variance is considered to have no spread.
+     */
+    private static final double AZIMUTH_TOLERANCE = 1e-7;
+
+    /**
+     * Smallest residual accepted along a direction without spread (m), which is above the rounding error of ECEF
+     * conversions.
+     */
+    private static final double MIN_RESIDUAL_TOLERANCE = 1e-6;
+
+    /**
+     * Largest residual accepted along a direction without spread, relative to the largest standard deviation. It is the
+     * square root of the relative threshold below which a variance is considered to have no spread.
+     */
+    private static final double RELATIVE_RESIDUAL_TOLERANCE = 1e-7;
+
+    /**
+     * Message of the exception thrown when a tested position is null.
+     */
+    private static final String POSITION_REQUIRED = &quot;position is required&quot;;
+
+    /**
+     * Position resolved on the NED frame.
+     */
+    private final NEDPosition nedPosition;
+
+    /**
+     * Position resolved on the ECEF frame.
+     */
+    private final ECEFPosition ecefPosition;
+
+    /**
+     * Covariance in the NED axes at the position (m&amp;sup2;).
+     */
+    private final Matrix nedCovariance;
+
+    /**
+     * Covariance in ECEF axes (m&amp;sup2;).
+     */
+    private final Matrix ecefCovariance;
+
+    /**
+     * Frame of the axes.
+     */
+    private final FrameType frameType;
+
+    /**
+     * Ellipsoid used to compute distances along its surface.
+     */
+    private final Geodesic geodesic;
+
+    /**
+     * Principal axes of the NED covariance.
+     */
+    private final PrincipalAxes axes;
+
+    /**
+     * Principal axes of the north and east block of the NED covariance.
+     */
+    private final PrincipalAxes horizontalAxes;
+
+    /**
+     * Creates a position whose covariance is resolved in the local NED axes, using the WGS84 geodesic.
+     *
+     * @param position   position resolved on the NED frame.
+     * @param covariance 3x3 covariance in the NED axes at the position (m&amp;sup2;).
+     * @throws IllegalArgumentException if an argument is null, a coordinate is not finite, the latitude is not within
+     *                                  [-&amp;pi;/2, &amp;pi;/2], the position is within 43 km of the center of the Earth, or
+     *                                  the covariance is not a 3x3, finite, symmetric and positive semi-definite
+     *                                  matrix.
+     */
+    public PositionWithCovariance(final NEDPosition position, final Matrix covariance) {
+<span class="fc" id="L178">        this(position, covariance, Geodesic.WGS84);</span>
+<span class="fc" id="L179">    }</span>
+
+    /**
+     * Creates a position whose covariance is resolved in the local NED axes.
+     *
+     * @param position   position resolved on the NED frame.
+     * @param covariance 3x3 covariance in the NED axes at the position (m&amp;sup2;).
+     * @param geodesic   ellipsoid used to compute distances along its surface.
+     * @throws IllegalArgumentException if an argument is null, a coordinate is not finite, the latitude is not within
+     *                                  [-&amp;pi;/2, &amp;pi;/2], the position is within 43 km of the center of the Earth, or
+     *                                  the covariance is not a 3x3, finite, symmetric and positive semi-definite
+     *                                  matrix.
+     */
+<span class="fc" id="L192">    public PositionWithCovariance(final NEDPosition position, final Matrix covariance, final Geodesic geodesic) {</span>
+<span class="fc" id="L193">        checkNotNull(position, covariance, geodesic);</span>
+<span class="fc" id="L194">        checkNedCoordinates(position);</span>
+
+<span class="fc" id="L196">        nedPosition = new NEDPosition(position);</span>
+<span class="fc" id="L197">        nedCovariance = validatedCopy(covariance);</span>
+<span class="fc" id="L198">        ecefPosition = new ECEFPosition();</span>
+        // overwritten by the conversion
+<span class="fc" id="L200">        ecefCovariance = new Matrix(nedCovariance);</span>
+<span class="fc" id="L201">        NEDtoECEFPositionCovarianceConverter.convertNEDtoECEF(nedPosition, nedCovariance, ecefPosition,</span>
+                ecefCovariance);
+
+<span class="fc" id="L204">        frameType = FrameType.LOCAL_NAVIGATION_FRAME;</span>
+<span class="fc" id="L205">        this.geodesic = geodesic;</span>
+<span class="fc" id="L206">        axes = PrincipalAxes.of3D(nedCovariance);</span>
+<span class="fc" id="L207">        horizontalAxes = horizontalAxesOf(nedCovariance);</span>
+<span class="fc" id="L208">    }</span>
+
+    /**
+     * Creates a position whose covariance is resolved in ECEF axes, using the WGS84 geodesic.
+     *
+     * @param position   position resolved on the ECEF frame.
+     * @param covariance 3x3 covariance in ECEF axes (m&amp;sup2;).
+     * @throws IllegalArgumentException if an argument is null, a coordinate is not finite, the position is within 43 km
+     *                                  of the center of the Earth, or the covariance is not a 3x3, finite, symmetric
+     *                                  and positive semi-definite matrix.
+     */
+    public PositionWithCovariance(final ECEFPosition position, final Matrix covariance) {
+<span class="fc" id="L220">        this(position, covariance, Geodesic.WGS84);</span>
+<span class="fc" id="L221">    }</span>
+
+    /**
+     * Creates a position whose covariance is resolved in ECEF axes.
+     *
+     * @param position   position resolved on the ECEF frame.
+     * @param covariance 3x3 covariance in ECEF axes (m&amp;sup2;).
+     * @param geodesic   ellipsoid used to compute distances along its surface.
+     * @throws IllegalArgumentException if an argument is null, a coordinate is not finite, the position is within 43 km
+     *                                  of the center of the Earth, or the covariance is not a 3x3, finite, symmetric
+     *                                  and positive semi-definite matrix.
+     */
+<span class="fc" id="L233">    public PositionWithCovariance(final ECEFPosition position, final Matrix covariance, final Geodesic geodesic) {</span>
+<span class="fc" id="L234">        checkNotNull(position, covariance, geodesic);</span>
+<span class="fc" id="L235">        checkCoordinates(position.getX(), position.getY(), position.getZ());</span>
+
+<span class="fc" id="L237">        ecefPosition = new ECEFPosition(position);</span>
+<span class="fc" id="L238">        ecefCovariance = validatedCopy(covariance);</span>
+<span class="fc" id="L239">        nedPosition = new NEDPosition();</span>
+        // overwritten by the conversion
+<span class="fc" id="L241">        nedCovariance = new Matrix(ecefCovariance);</span>
+<span class="fc" id="L242">        ECEFtoNEDPositionCovarianceConverter.convertECEFtoNED(ecefPosition, ecefCovariance, nedPosition,</span>
+                nedCovariance);
+
+<span class="fc" id="L245">        frameType = FrameType.EARTH_CENTERED_EARTH_FIXED_FRAME;</span>
+<span class="fc" id="L246">        this.geodesic = geodesic;</span>
+<span class="fc" id="L247">        axes = PrincipalAxes.of3D(nedCovariance);</span>
+<span class="fc" id="L248">        horizontalAxes = horizontalAxesOf(nedCovariance);</span>
+<span class="fc" id="L249">    }</span>
+
+    /**
+     * Creates the same value with the axes of another frame. Nothing is validated or copied, because instances are
+     * immutable.
+     *
+     * @param source    value to take everything but the frame from.
+     * @param frameType frame of the axes.
+     */
+<span class="fc" id="L258">    private PositionWithCovariance(final PositionWithCovariance source, final FrameType frameType) {</span>
+<span class="fc" id="L259">        nedPosition = source.nedPosition;</span>
+<span class="fc" id="L260">        ecefPosition = source.ecefPosition;</span>
+<span class="fc" id="L261">        nedCovariance = source.nedCovariance;</span>
+<span class="fc" id="L262">        ecefCovariance = source.ecefCovariance;</span>
+<span class="fc" id="L263">        this.frameType = frameType;</span>
+<span class="fc" id="L264">        geodesic = source.geodesic;</span>
+<span class="fc" id="L265">        axes = source.axes;</span>
+<span class="fc" id="L266">        horizontalAxes = source.horizontalAxes;</span>
+<span class="fc" id="L267">    }</span>
+
+    /**
+     * Gets the frame of the axes.
+     *
+     * @return {@link FrameType#LOCAL_NAVIGATION_FRAME} or {@link FrameType#EARTH_CENTERED_EARTH_FIXED_FRAME}.
+     */
+    public FrameType getFrameType() {
+<span class="fc" id="L275">        return frameType;</span>
+    }
+
+    /**
+     * Gets the ellipsoid used to compute distances along its surface.
+     *
+     * @return the geodesic.
+     */
+    public Geodesic getGeodesic() {
+<span class="fc" id="L284">        return geodesic;</span>
+    }
+
+    /**
+     * Gets the position resolved on the NED frame.
+     *
+     * @return a new position.
+     */
+    public NEDPosition getNedPosition() {
+<span class="fc" id="L293">        return new NEDPosition(nedPosition);</span>
+    }
+
+    /**
+     * Gets the position resolved on the ECEF frame.
+     *
+     * @return a new position.
+     */
+    public ECEFPosition getEcefPosition() {
+<span class="fc" id="L302">        return new ECEFPosition(ecefPosition);</span>
+    }
+
+    /**
+     * Gets the covariance in the axes of the frame given by {@link #getFrameType()}.
+     *
+     * @return a new 3x3 matrix (m&amp;sup2;).
+     */
+    public Matrix getCovariance() {
+<span class="fc bfc" id="L311" title="All 2 branches covered.">        return frameType == FrameType.LOCAL_NAVIGATION_FRAME ? getNedCovariance() : getEcefCovariance();</span>
+    }
+
+    /**
+     * Gets the covariance in the NED axes at the position.
+     *
+     * @return a new 3x3 matrix (m&amp;sup2;).
+     */
+    public Matrix getNedCovariance() {
+<span class="fc" id="L320">        return new Matrix(nedCovariance);</span>
+    }
+
+    /**
+     * Gets the covariance in ECEF axes.
+     *
+     * @return a new 3x3 matrix (m&amp;sup2;).
+     */
+    public Matrix getEcefCovariance() {
+<span class="fc" id="L329">        return new Matrix(ecefCovariance);</span>
+    }
+
+    /**
+     * Gets this value with ECEF axes.
+     *
+     * @return this instance if it already has ECEF axes, otherwise a new one with the same position, covariance and
+     * geodesic.
+     */
+    public PositionWithCovariance toEcef() {
+<span class="fc" id="L339">        return withFrameType(FrameType.EARTH_CENTERED_EARTH_FIXED_FRAME);</span>
+    }
+
+    /**
+     * Gets this value with the local NED axes.
+     *
+     * @return this instance if it already has NED axes, otherwise a new one with the same position, covariance and
+     * geodesic.
+     */
+    public PositionWithCovariance toNed() {
+<span class="fc" id="L349">        return withFrameType(FrameType.LOCAL_NAVIGATION_FRAME);</span>
+    }
+
+    /**
+     * Gets the 3D accuracy for a confidence, built from the covariance in NED axes, so the rotation of its ellipsoid is
+     * expressed in those axes.
+     *
+     * @param confidence confidence of the 3D region, within (0, 1).
+     * @return a new accuracy.
+     * @throws IllegalArgumentException if confidence is NaN or not within (0, 1).
+     */
+    public Accuracy3D getAccuracy3D(final double confidence) {
+<span class="fc" id="L361">        checkConfidence(confidence);</span>
+        try {
+<span class="fc" id="L363">            return new Accuracy3D(getNedCovariance(), confidence);</span>
+<span class="nc" id="L364">        } catch (final NonSymmetricPositiveDefiniteMatrixException e) {</span>
+            // never happens, the covariance has been validated
+<span class="nc" id="L366">            throw new IllegalStateException(e);</span>
+        }
+    }
+
+    /**
+     * Gets the horizontal (2D) accuracy for a confidence, built from the north and east block of the covariance.
+     *
+     * @param confidence confidence of the 2D region, within (0, 1).
+     * @return a new accuracy.
+     * @throws IllegalArgumentException if confidence is NaN or not within (0, 1).
+     */
+    public Accuracy2D getHorizontalAccuracy(final double confidence) {
+<span class="fc" id="L378">        checkConfidence(confidence);</span>
+        try {
+<span class="fc" id="L380">            return new Accuracy2D(horizontalBlock(nedCovariance), confidence);</span>
+<span class="nc" id="L381">        } catch (final NonSymmetricPositiveDefiniteMatrixException e) {</span>
+            // never happens, the covariance has been validated
+<span class="nc" id="L383">            throw new IllegalStateException(e);</span>
+        }
+    }
+
+    /**
+     * Gets the lengths of the three semi-axes of the ellipsoid of a confidence. They are the same in NED and in ECEF
+     * axes.
+     *
+     * @param confidence confidence of the 3D region, within (0, 1).
+     * @return a new array with the lengths in meters, in descending order. An axis without spread has a length of 0.
+     * @throws IllegalArgumentException if confidence is NaN or not within (0, 1).
+     */
+    public double[] getSemiAxesLengths(final double confidence) {
+<span class="fc" id="L396">        final var factor = PrincipalAxes.factor(confidence, DIMENSIONS);</span>
+<span class="fc" id="L397">        return Arrays.stream(axes.standardDeviations()).map(deviation -&gt; factor * deviation).toArray();</span>
+    }
+
+    /**
+     * Gets the lengths of the three semi-axes of the ellipsoid of a confidence as distances.
+     *
+     * @param confidence confidence of the 3D region, within (0, 1).
+     * @return a new array with the lengths, in descending order.
+     * @throws IllegalArgumentException if confidence is NaN or not within (0, 1).
+     */
+    public Distance[] getSemiAxesLengthsAsDistances(final double confidence) {
+<span class="fc" id="L408">        return Arrays.stream(getSemiAxesLengths(confidence))</span>
+<span class="fc" id="L409">                .mapToObj(PositionWithCovariance::meters)</span>
+<span class="fc" id="L410">                .toArray(Distance[]::new);</span>
+    }
+
+    /**
+     * Gets the unit directions of the semi-axes of the ellipsoid in the NED axes at the position.
+     *
+     * &lt;p&gt;
+     * The sign of each direction is arbitrary, and the directions are not unique for axes of equal length. The three
+     * directions can form a left-handed system.
+     *
+     * @return a new 3x3 matrix with one direction per column, in the order of {@link #getSemiAxesLengths(double)}. Its
+     * rows are the north, east and down components.
+     */
+    public Matrix getNedSemiAxesDirections() {
+<span class="fc" id="L424">        return axes.directions();</span>
+    }
+
+    /**
+     * Gets the unit directions of the semi-axes of the ellipsoid in ECEF axes. They are the directions of
+     * {@link #getNedSemiAxesDirections()} rotated into ECEF axes.
+     *
+     * &lt;p&gt;
+     * The sign of each direction is arbitrary, and the directions are not unique for axes of equal length. The three
+     * directions can form a left-handed system.
+     *
+     * @return a new 3x3 matrix with one direction per column, in the order of {@link #getSemiAxesLengths(double)}. Its
+     * rows are the x, y and z components.
+     */
+    public Matrix getEcefSemiAxesDirections() {
+<span class="fc" id="L439">        final var rotation = CoordinateTransformation.nedToEcefMatrix(nedPosition.getLatitude(),</span>
+<span class="fc" id="L440">                nedPosition.getLongitude());</span>
+        try {
+<span class="fc" id="L442">            return rotation.multiplyAndReturnNew(axes.directions());</span>
+<span class="nc" id="L443">        } catch (final WrongSizeException e) {</span>
+            // never happens
+<span class="nc" id="L445">            throw new IllegalStateException(e);</span>
+        }
+    }
+
+    /**
+     * Gets the length of the semi-major axis of the horizontal ellipse of a confidence.
+     *
+     * @param confidence confidence of the 2D region, within (0, 1).
+     * @return the length in meters.
+     * @throws IllegalArgumentException if confidence is NaN or not within (0, 1).
+     */
+    public double getHorizontalSemiMajorAxis(final double confidence) {
+<span class="fc" id="L457">        return PrincipalAxes.factor(confidence, HORIZONTAL_DIMENSIONS) * horizontalAxes.standardDeviations()[0];</span>
+    }
+
+    /**
+     * Gets the length of the semi-major axis of the horizontal ellipse of a confidence as a distance.
+     *
+     * @param confidence confidence of the 2D region, within (0, 1).
+     * @return the length.
+     * @throws IllegalArgumentException if confidence is NaN or not within (0, 1).
+     */
+    public Distance getHorizontalSemiMajorAxisAsDistance(final double confidence) {
+<span class="fc" id="L468">        return meters(getHorizontalSemiMajorAxis(confidence));</span>
+    }
+
+    /**
+     * Gets the length of the semi-minor axis of the horizontal ellipse of a confidence.
+     *
+     * @param confidence confidence of the 2D region, within (0, 1).
+     * @return the length in meters, 0 if the horizontal covariance is singular.
+     * @throws IllegalArgumentException if confidence is NaN or not within (0, 1).
+     */
+    public double getHorizontalSemiMinorAxis(final double confidence) {
+<span class="fc" id="L479">        return PrincipalAxes.factor(confidence, HORIZONTAL_DIMENSIONS) * horizontalAxes.standardDeviations()[1];</span>
+    }
+
+    /**
+     * Gets the length of the semi-minor axis of the horizontal ellipse of a confidence as a distance.
+     *
+     * @param confidence confidence of the 2D region, within (0, 1).
+     * @return the length.
+     * @throws IllegalArgumentException if confidence is NaN or not within (0, 1).
+     */
+    public Distance getHorizontalSemiMinorAxisAsDistance(final double confidence) {
+<span class="fc" id="L490">        return meters(getHorizontalSemiMinorAxis(confidence));</span>
+    }
+
+    /**
+     * Gets the azimuth of the major axis of the horizontal ellipse, which does not depend on the confidence. The
+     * opposite azimuth describes the same axis. It is arbitrary when both horizontal semi-axes are equal.
+     *
+     * @return the azimuth in radians, clockwise from north, within [0, &amp;pi;).
+     */
+    public double getMajorAxisAzimuth() {
+<span class="fc" id="L500">        final var directions = horizontalAxes.directions();</span>
+<span class="fc" id="L501">        var azimuth = Math.atan2(directions.getElementAt(1, 0), directions.getElementAt(0, 0));</span>
+<span class="fc bfc" id="L502" title="All 2 branches covered.">        if (azimuth &lt; 0.0) {</span>
+<span class="fc" id="L503">            azimuth += Math.PI;</span>
+        }
+        // rounding can lead to exactly pi, which is the same axis as 0
+<span class="pc bpc" id="L506" title="1 of 2 branches missed.">        return azimuth &lt; Math.PI ? azimuth : 0.0;</span>
+    }
+
+    /**
+     * Gets the azimuth of the major axis of the horizontal ellipse as an angle.
+     *
+     * @return the azimuth, clockwise from north, within [0, &amp;pi;) radians.
+     */
+    public Angle getMajorAxisAzimuthAngle() {
+<span class="fc" id="L515">        return new Angle(getMajorAxisAzimuth(), AngleUnit.RADIANS);</span>
+    }
+
+    /**
+     * Gets the standard deviation (one sigma) along the north axis.
+     *
+     * @return the standard deviation in meters.
+     */
+    public double getNorthStandardDeviation() {
+<span class="fc" id="L524">        return standardDeviation(nedCovariance, 0);</span>
+    }
+
+    /**
+     * Gets the standard deviation (one sigma) along the north axis as a distance.
+     *
+     * @return the standard deviation.
+     */
+    public Distance getNorthStandardDeviationAsDistance() {
+<span class="fc" id="L533">        return meters(getNorthStandardDeviation());</span>
+    }
+
+    /**
+     * Gets the standard deviation (one sigma) along the east axis.
+     *
+     * @return the standard deviation in meters.
+     */
+    public double getEastStandardDeviation() {
+<span class="fc" id="L542">        return standardDeviation(nedCovariance, 1);</span>
+    }
+
+    /**
+     * Gets the standard deviation (one sigma) along the east axis as a distance.
+     *
+     * @return the standard deviation.
+     */
+    public Distance getEastStandardDeviationAsDistance() {
+<span class="fc" id="L551">        return meters(getEastStandardDeviation());</span>
+    }
+
+    /**
+     * Gets the standard deviation (one sigma) along the down axis.
+     *
+     * @return the standard deviation in meters.
+     */
+    public double getDownStandardDeviation() {
+<span class="fc" id="L560">        return standardDeviation(nedCovariance, 2);</span>
+    }
+
+    /**
+     * Gets the standard deviation (one sigma) along the down axis as a distance.
+     *
+     * @return the standard deviation.
+     */
+    public Distance getDownStandardDeviationAsDistance() {
+<span class="fc" id="L569">        return meters(getDownStandardDeviation());</span>
+    }
+
+    /**
+     * Gets the standard deviation (one sigma) along the ECEF x axis.
+     *
+     * @return the standard deviation in meters.
+     */
+    public double getXStandardDeviation() {
+<span class="fc" id="L578">        return standardDeviation(ecefCovariance, 0);</span>
+    }
+
+    /**
+     * Gets the standard deviation (one sigma) along the ECEF x axis as a distance.
+     *
+     * @return the standard deviation.
+     */
+    public Distance getXStandardDeviationAsDistance() {
+<span class="fc" id="L587">        return meters(getXStandardDeviation());</span>
+    }
+
+    /**
+     * Gets the standard deviation (one sigma) along the ECEF y axis.
+     *
+     * @return the standard deviation in meters.
+     */
+    public double getYStandardDeviation() {
+<span class="fc" id="L596">        return standardDeviation(ecefCovariance, 1);</span>
+    }
+
+    /**
+     * Gets the standard deviation (one sigma) along the ECEF y axis as a distance.
+     *
+     * @return the standard deviation.
+     */
+    public Distance getYStandardDeviationAsDistance() {
+<span class="fc" id="L605">        return meters(getYStandardDeviation());</span>
+    }
+
+    /**
+     * Gets the standard deviation (one sigma) along the ECEF z axis.
+     *
+     * @return the standard deviation in meters.
+     */
+    public double getZStandardDeviation() {
+<span class="fc" id="L614">        return standardDeviation(ecefCovariance, 2);</span>
+    }
+
+    /**
+     * Gets the standard deviation (one sigma) along the ECEF z axis as a distance.
+     *
+     * @return the standard deviation.
+     */
+    public Distance getZStandardDeviationAsDistance() {
+<span class="fc" id="L623">        return meters(getZStandardDeviation());</span>
+    }
+
+    /**
+     * Gets the radius of the horizontal confidence ellipse along an azimuth: the distance from this position to the
+     * boundary of the 2D region of a confidence in that direction, {@code k / sqrt(u' S^-1 u)}, where
+     * {@code u = (cos(azimuth), sin(azimuth))}, {@code S} is the north and east block of the covariance and {@code k}
+     * is the factor for 2 dimensions. Its largest and smallest values are the semi-axes of
+     * {@link #getHorizontalAccuracy(double)}.
+     *
+     * &lt;p&gt;
+     * It differs from {@link #getAzimuthInterval(double, double)}: the radius describes the region that contains both
+     * coordinates at once with the requested confidence, while the interval only bounds the displacement projected on
+     * the azimuth, whatever the displacement across it is.
+     *
+     * &lt;p&gt;
+     * The distance is measured on the surface of the ellipsoid, at zero height.
+     *
+     * @param azimuth    azimuth in radians, clockwise from north.
+     * @param confidence confidence of the 2D region, within (0, 1).
+     * @return the radius in meters, which is 0 if there is no spread along the azimuth.
+     * @throws IllegalArgumentException if azimuth is not finite, or confidence is NaN or not within (0, 1).
+     */
+    public double getRadius(final double azimuth, final double confidence) {
+<span class="fc" id="L647">        checkAzimuth(azimuth);</span>
+<span class="fc" id="L648">        final var factor = PrincipalAxes.factor(confidence, HORIZONTAL_DIMENSIONS);</span>
+<span class="fc" id="L649">        final var direction = new double[]{Math.cos(azimuth), Math.sin(azimuth)};</span>
+        // the squared distance of a unit vector is infinite when the azimuth has no spread
+<span class="fc" id="L651">        return factor / Math.sqrt(horizontalAxes.squaredDistance(direction, AZIMUTH_TOLERANCE));</span>
+    }
+
+    /**
+     * Gets the radius of the horizontal confidence ellipse along an azimuth, as a distance. See
+     * {@link #getRadius(double, double)}.
+     *
+     * @param azimuth    azimuth, clockwise from north.
+     * @param confidence confidence of the 2D region, within (0, 1).
+     * @return the radius on the surface of the ellipsoid, at zero height.
+     * @throws IllegalArgumentException if azimuth is null or not finite, or confidence is NaN or not within (0, 1).
+     */
+    public Distance getRadius(final Angle azimuth, final double confidence) {
+<span class="fc" id="L664">        return meters(getRadius(radians(azimuth), confidence));</span>
+    }
+
+    /**
+     * Gets the confidence interval of the displacement along an azimuth: half the length of the interval, centered at
+     * this position, containing with a confidence the displacement projected on that azimuth,
+     * {@code k sqrt(u' S u)}, where {@code u = (cos(azimuth), sin(azimuth))}, {@code S} is the north and east block of
+     * the covariance and {@code k} is the factor for 1 dimension.
+     *
+     * &lt;p&gt;
+     * It differs from {@link #getRadius(double, double)}, which gives the boundary of the 2D region along the azimuth.
+     *
+     * &lt;p&gt;
+     * The distance is measured on the surface of the ellipsoid, at zero height.
+     *
+     * @param azimuth    azimuth in radians, clockwise from north.
+     * @param confidence confidence of the 1D interval, within (0, 1).
+     * @return the half length of the interval in meters.
+     * @throws IllegalArgumentException if azimuth is not finite, or confidence is NaN or not within (0, 1).
+     */
+    public double getAzimuthInterval(final double azimuth, final double confidence) {
+<span class="fc" id="L685">        checkAzimuth(azimuth);</span>
+<span class="fc" id="L686">        final var factor = PrincipalAxes.factor(confidence, 1);</span>
+<span class="fc" id="L687">        final var north = Math.cos(azimuth);</span>
+<span class="fc" id="L688">        final var east = Math.sin(azimuth);</span>
+<span class="fc" id="L689">        final var variance = north * north * nedCovariance.getElementAt(0, 0)</span>
+<span class="fc" id="L690">                + 2.0 * north * east * nedCovariance.getElementAt(0, 1)</span>
+<span class="fc" id="L691">                + east * east * nedCovariance.getElementAt(1, 1);</span>
+        // rounding can leave a slightly negative variance for a singular covariance
+<span class="fc" id="L693">        return factor * Math.sqrt(Math.max(0.0, variance));</span>
+    }
+
+    /**
+     * Gets the confidence interval of the displacement along an azimuth, as a distance. See
+     * {@link #getAzimuthInterval(double, double)}.
+     *
+     * @param azimuth    azimuth, clockwise from north.
+     * @param confidence confidence of the 1D interval, within (0, 1).
+     * @return the half length of the interval on the surface of the ellipsoid, at zero height.
+     * @throws IllegalArgumentException if azimuth is null or not finite, or confidence is NaN or not within (0, 1).
+     */
+    public Distance getAzimuthInterval(final Angle azimuth, final double confidence) {
+<span class="fc" id="L706">        return meters(getAzimuthInterval(radians(azimuth), confidence));</span>
+    }
+
+    /**
+     * Gets positions on the boundary of the horizontal region of a confidence, which can be used to draw it or to
+     * compute its area or perimeter with {@link Geodesic}.
+     *
+     * &lt;p&gt;
+     * Positions are sampled at equal steps of the angle of the ellipse parameter, starting at the end of the major axis
+     * given by {@link #getMajorAxisAzimuth()} and going counter-clockwise, without repeating the first one. When both
+     * semi-axes have spread, each one lies at {@link #getRadius(double, double)} of its azimuth from this position,
+     * measured on the surface of the ellipsoid, at zero height. All of them have the height of this position. For a
+     * singular horizontal covariance, they lie on the segment of the major axis, where those inside it are closer
+     * than the radius, or on this position if there is no spread.
+     *
+     * @param confidence        confidence of the 2D region, within (0, 1).
+     * @param numberOfPositions number of positions, at least 3.
+     * @return an unmodifiable list of new positions.
+     * @throws IllegalArgumentException if confidence is NaN or not within (0, 1), or numberOfPositions is less than 3.
+     */
+    public List&lt;NEDPosition&gt; getBoundary(final double confidence, final int numberOfPositions) {
+<span class="fc bfc" id="L727" title="All 2 branches covered.">        if (numberOfPositions &lt; MIN_BOUNDARY_POSITIONS) {</span>
+<span class="fc" id="L728">            throw new IllegalArgumentException(&quot;at least 3 positions are required&quot;);</span>
+        }
+
+<span class="fc" id="L731">        final var semiMajorAxis = getHorizontalSemiMajorAxis(confidence);</span>
+<span class="fc" id="L732">        final var semiMinorAxis = getHorizontalSemiMinorAxis(confidence);</span>
+<span class="fc" id="L733">        final var majorAxisAzimuth = getMajorAxisAzimuth();</span>
+<span class="fc" id="L734">        final var cos = Math.cos(majorAxisAzimuth);</span>
+<span class="fc" id="L735">        final var sin = Math.sin(majorAxisAzimuth);</span>
+
+<span class="fc" id="L737">        return IntStream.range(0, numberOfPositions).mapToObj(i -&gt; {</span>
+<span class="fc" id="L738">            final var t = 2.0 * Math.PI * i / numberOfPositions;</span>
+<span class="fc" id="L739">            final var alongMajor = semiMajorAxis * Math.cos(t);</span>
+            // the minor axis is at -90 degrees of the major one, so that positions go counter-clockwise
+<span class="fc" id="L741">            final var alongMinor = semiMinorAxis * Math.sin(t);</span>
+<span class="fc" id="L742">            final var north = alongMajor * cos + alongMinor * sin;</span>
+<span class="fc" id="L743">            final var east = alongMajor * sin - alongMinor * cos;</span>
+<span class="fc" id="L744">            return destination(Math.atan2(east, north), Math.hypot(north, east));</span>
+<span class="fc" id="L745">        }).toList();</span>
+    }
+
+    /**
+     * Determines whether a position is inside the ellipsoid of a confidence around this one (3 dimensions): whether
+     * its squared Mahalanobis distance is not larger than {@code chi2inv(confidence, 3)}.
+     *
+     * @param position   position resolved on the NED frame.
+     * @param confidence confidence of the 3D region, within (0, 1).
+     * @return true if the position is inside the region or on its boundary.
+     * @throws IllegalArgumentException if position is null, a coordinate is not finite, the latitude is not within
+     *                                  [-&amp;pi;/2, &amp;pi;/2], the position is within 43 km of the center of the Earth, or
+     *                                  confidence is NaN or not within (0, 1).
+     */
+    public boolean contains(final NEDPosition position, final double confidence) {
+<span class="fc" id="L760">        return isInside(getSquaredMahalanobisDistance(position), confidence, DIMENSIONS);</span>
+    }
+
+    /**
+     * Determines whether a position is inside the ellipsoid of a confidence around this one (3 dimensions): whether
+     * its squared Mahalanobis distance is not larger than {@code chi2inv(confidence, 3)}.
+     *
+     * @param position   position resolved on the ECEF frame.
+     * @param confidence confidence of the 3D region, within (0, 1).
+     * @return true if the position is inside the region or on its boundary.
+     * @throws IllegalArgumentException if position is null, a coordinate is not finite, the position is within 43 km of
+     *                                  the center of the Earth, or confidence is NaN or not within (0, 1).
+     */
+    public boolean contains(final ECEFPosition position, final double confidence) {
+<span class="fc" id="L774">        return isInside(getSquaredMahalanobisDistance(position), confidence, DIMENSIONS);</span>
+    }
+
+    /**
+     * Determines whether a position is inside the horizontal ellipse of a confidence around this one (2 dimensions),
+     * whatever its height is: whether its horizontal squared Mahalanobis distance is not larger than
+     * {@code chi2inv(confidence, 2)}.
+     *
+     * @param position   position resolved on the NED frame.
+     * @param confidence confidence of the 2D region, within (0, 1).
+     * @return true if the position is inside the region or on its boundary.
+     * @throws IllegalArgumentException if position is null, a coordinate is not finite, the latitude is not within
+     *                                  [-&amp;pi;/2, &amp;pi;/2], the position is within 43 km of the center of the Earth, or
+     *                                  confidence is NaN or not within (0, 1).
+     */
+    public boolean containsHorizontally(final NEDPosition position, final double confidence) {
+<span class="fc" id="L790">        return isInside(getHorizontalSquaredMahalanobisDistance(position), confidence, HORIZONTAL_DIMENSIONS);</span>
+    }
+
+    /**
+     * Determines whether a position is inside the horizontal ellipse of a confidence around this one (2 dimensions),
+     * whatever its height is: whether its horizontal squared Mahalanobis distance is not larger than
+     * {@code chi2inv(confidence, 2)}.
+     *
+     * @param position   position resolved on the ECEF frame.
+     * @param confidence confidence of the 2D region, within (0, 1).
+     * @return true if the position is inside the region or on its boundary.
+     * @throws IllegalArgumentException if position is null, a coordinate is not finite, the position is within 43 km of
+     *                                  the center of the Earth, or confidence is NaN or not within (0, 1).
+     */
+    public boolean containsHorizontally(final ECEFPosition position, final double confidence) {
+<span class="fc" id="L805">        return isInside(getHorizontalSquaredMahalanobisDistance(position), confidence, HORIZONTAL_DIMENSIONS);</span>
+    }
+
+    /**
+     * Gets the squared Mahalanobis distance of the residual of a position from this one (3 dimensions). It can be
+     * used to rank positions.
+     *
+     * &lt;p&gt;
+     * With NED axes the residual is obtained from the distance and azimuth of the geodesic from this position, and
+     * from the difference of heights. With ECEF axes it is the Cartesian difference of both positions.
+     *
+     * @param position position resolved on the NED frame.
+     * @return the squared distance, or {@link Double#POSITIVE_INFINITY} if the residual leaves the directions with
+     * spread.
+     * @throws IllegalArgumentException if position is null, a coordinate is not finite, the latitude is not within
+     *                                  [-&amp;pi;/2, &amp;pi;/2], or the position is within 43 km of the center of the Earth.
+     */
+    public double getSquaredMahalanobisDistance(final NEDPosition position) {
+<span class="fc" id="L823">        return squaredDistance(residual(position));</span>
+    }
+
+    /**
+     * Gets the squared Mahalanobis distance of the residual of a position from this one (3 dimensions). It can be
+     * used to rank positions.
+     *
+     * &lt;p&gt;
+     * With NED axes the residual is obtained from the distance and azimuth of the geodesic from this position, and
+     * from the difference of heights. With ECEF axes it is the Cartesian difference of both positions.
+     *
+     * @param position position resolved on the ECEF frame.
+     * @return the squared distance, or {@link Double#POSITIVE_INFINITY} if the residual leaves the directions with
+     * spread.
+     * @throws IllegalArgumentException if position is null, a coordinate is not finite, or the position is within 43 km
+     *                                  of the center of the Earth.
+     */
+    public double getSquaredMahalanobisDistance(final ECEFPosition position) {
+<span class="fc" id="L841">        return squaredDistance(residual(position));</span>
+    }
+
+    /**
+     * Gets the squared Mahalanobis distance of the horizontal (north and east) residual of a position from this one
+     * (2 dimensions). It can be used to rank positions.
+     *
+     * &lt;p&gt;
+     * With NED axes the residual is obtained from the distance and azimuth of the geodesic from this position, and
+     * from the difference of heights. With ECEF axes it is the Cartesian difference of both positions.
+     *
+     * @param position position resolved on the NED frame.
+     * @return the squared distance, or {@link Double#POSITIVE_INFINITY} if the residual leaves the directions with
+     * spread.
+     * @throws IllegalArgumentException if position is null, a coordinate is not finite, the latitude is not within
+     *                                  [-&amp;pi;/2, &amp;pi;/2], or the position is within 43 km of the center of the Earth.
+     */
+    public double getHorizontalSquaredMahalanobisDistance(final NEDPosition position) {
+<span class="fc" id="L859">        return horizontalSquaredDistance(residual(position));</span>
+    }
+
+    /**
+     * Gets the squared Mahalanobis distance of the horizontal (north and east) residual of a position from this one
+     * (2 dimensions). It can be used to rank positions.
+     *
+     * &lt;p&gt;
+     * With NED axes the residual is obtained from the distance and azimuth of the geodesic from this position, and
+     * from the difference of heights. With ECEF axes it is the Cartesian difference of both positions.
+     *
+     * @param position position resolved on the ECEF frame.
+     * @return the squared distance, or {@link Double#POSITIVE_INFINITY} if the residual leaves the directions with
+     * spread.
+     * @throws IllegalArgumentException if position is null, a coordinate is not finite, or the position is within 43 km
+     *                                  of the center of the Earth.
+     */
+    public double getHorizontalSquaredMahalanobisDistance(final ECEFPosition position) {
+<span class="fc" id="L877">        return horizontalSquaredDistance(residual(position));</span>
+    }
+
+    /**
+     * Gets the confidence of the ellipsoid having a position exactly on its boundary (3 dimensions):
+     * {@code chi2cdf(d2, 3)}, where {@code d2} is the squared Mahalanobis distance of the position.
+     *
+     * @param position position resolved on the NED frame.
+     * @return the confidence, within [0, 1], which is 1 for an infinite distance.
+     * @throws IllegalArgumentException if position is null, a coordinate is not finite, the latitude is not within
+     *                                  [-&amp;pi;/2, &amp;pi;/2], or the position is within 43 km of the center of the Earth.
+     */
+    public double getConfidenceLevel(final NEDPosition position) {
+<span class="fc" id="L890">        return PrincipalAxes.confidence(getSquaredMahalanobisDistance(position), DIMENSIONS);</span>
+    }
+
+    /**
+     * Gets the confidence of the ellipsoid having a position exactly on its boundary (3 dimensions):
+     * {@code chi2cdf(d2, 3)}, where {@code d2} is the squared Mahalanobis distance of the position.
+     *
+     * @param position position resolved on the ECEF frame.
+     * @return the confidence, within [0, 1], which is 1 for an infinite distance.
+     * @throws IllegalArgumentException if position is null, a coordinate is not finite, or the position is within 43 km
+     *                                  of the center of the Earth.
+     */
+    public double getConfidenceLevel(final ECEFPosition position) {
+<span class="fc" id="L903">        return PrincipalAxes.confidence(getSquaredMahalanobisDistance(position), DIMENSIONS);</span>
+    }
+
+    /**
+     * Gets the confidence of the horizontal ellipse having a position exactly on its boundary (2 dimensions):
+     * {@code chi2cdf(d2, 2)}, where {@code d2} is the horizontal squared Mahalanobis distance of the position.
+     *
+     * @param position position resolved on the NED frame.
+     * @return the confidence, within [0, 1], which is 1 for an infinite distance.
+     * @throws IllegalArgumentException if position is null, a coordinate is not finite, the latitude is not within
+     *                                  [-&amp;pi;/2, &amp;pi;/2], or the position is within 43 km of the center of the Earth.
+     */
+    public double getHorizontalConfidenceLevel(final NEDPosition position) {
+<span class="fc" id="L916">        return PrincipalAxes.confidence(getHorizontalSquaredMahalanobisDistance(position), HORIZONTAL_DIMENSIONS);</span>
+    }
+
+    /**
+     * Gets the confidence of the horizontal ellipse having a position exactly on its boundary (2 dimensions):
+     * {@code chi2cdf(d2, 2)}, where {@code d2} is the horizontal squared Mahalanobis distance of the position.
+     *
+     * @param position position resolved on the ECEF frame.
+     * @return the confidence, within [0, 1], which is 1 for an infinite distance.
+     * @throws IllegalArgumentException if position is null, a coordinate is not finite, or the position is within 43 km
+     *                                  of the center of the Earth.
+     */
+    public double getHorizontalConfidenceLevel(final ECEFPosition position) {
+<span class="fc" id="L929">        return PrincipalAxes.confidence(getHorizontalSquaredMahalanobisDistance(position), HORIZONTAL_DIMENSIONS);</span>
+    }
+
+    /**
+     * Gets this value with the axes of the requested frame.
+     *
+     * @param requested requested frame.
+     * @return this instance if it already has the requested frame, otherwise a new one.
+     */
+    private PositionWithCovariance withFrameType(final FrameType requested) {
+<span class="fc bfc" id="L939" title="All 2 branches covered.">        return frameType == requested ? this : new PositionWithCovariance(this, requested);</span>
+    }
+
+    /**
+     * Computes the residual of a position from this one, resolved in the NED axes at this position.
+     *
+     * @param position position resolved on the NED frame.
+     * @return the north, east and down residuals (m).
+     * @throws IllegalArgumentException if the position is not valid.
+     */
+    private double[] residual(final NEDPosition position) {
+<span class="fc bfc" id="L950" title="All 2 branches covered.">        if (position == null) {</span>
+<span class="fc" id="L951">            throw new IllegalArgumentException(POSITION_REQUIRED);</span>
+        }
+<span class="fc" id="L953">        checkNedCoordinates(position);</span>
+
+<span class="fc" id="L955">        final var ecef = new ECEFPosition();</span>
+<span class="fc" id="L956">        NEDtoECEFPositionConverter.convertNEDtoECEF(position, ecef);</span>
+<span class="fc" id="L957">        checkDistanceToEarthCenter(ecef);</span>
+
+<span class="fc" id="L959">        return residual(position, ecef);</span>
+    }
+
+    /**
+     * Computes the residual of a position from this one, resolved in the NED axes at this position.
+     *
+     * @param position position resolved on the ECEF frame.
+     * @return the north, east and down residuals (m).
+     * @throws IllegalArgumentException if the position is not valid.
+     */
+    private double[] residual(final ECEFPosition position) {
+<span class="fc bfc" id="L970" title="All 2 branches covered.">        if (position == null) {</span>
+<span class="fc" id="L971">            throw new IllegalArgumentException(POSITION_REQUIRED);</span>
+        }
+<span class="fc" id="L973">        checkCoordinates(position.getX(), position.getY(), position.getZ());</span>
+<span class="fc" id="L974">        checkDistanceToEarthCenter(position);</span>
+
+<span class="fc" id="L976">        final var ned = new NEDPosition();</span>
+<span class="fc" id="L977">        ECEFtoNEDPositionConverter.convertECEFtoNED(position, ned);</span>
+
+<span class="fc" id="L979">        return residual(ned, position);</span>
+    }
+
+    /**
+     * Computes the residual of a valid position from this one, as the covariance of the frame is expressed.
+     *
+     * @param ned  position resolved on the NED frame.
+     * @param ecef the same position resolved on the ECEF frame.
+     * @return the north, east and down residuals (m).
+     */
+    private double[] residual(final NEDPosition ned, final ECEFPosition ecef) {
+<span class="fc bfc" id="L990" title="All 2 branches covered.">        if (frameType == FrameType.LOCAL_NAVIGATION_FRAME) {</span>
+<span class="fc" id="L991">            final var data = geodesic.inverse(nedPosition, ned);</span>
+<span class="fc" id="L992">            final var distance = data.getDistanceMeters();</span>
+<span class="fc" id="L993">            final var azimuth = data.getInitialAzimuth();</span>
+<span class="fc" id="L994">            return new double[]{distance * Math.cos(azimuth), distance * Math.sin(azimuth),</span>
+<span class="fc" id="L995">                    nedPosition.getHeight() - ned.getHeight()};</span>
+        }
+
+<span class="fc" id="L998">        final var rotation = CoordinateTransformation.ecefToNedMatrix(nedPosition.getLatitude(),</span>
+<span class="fc" id="L999">                nedPosition.getLongitude());</span>
+<span class="fc" id="L1000">        final var difference = new double[]{ecef.getX() - ecefPosition.getX(), ecef.getY() - ecefPosition.getY(),</span>
+<span class="fc" id="L1001">                ecef.getZ() - ecefPosition.getZ()};</span>
+<span class="fc" id="L1002">        final var result = new double[DIMENSIONS];</span>
+<span class="fc bfc" id="L1003" title="All 2 branches covered.">        for (var i = 0; i &lt; DIMENSIONS; i++) {</span>
+<span class="fc bfc" id="L1004" title="All 2 branches covered.">            for (var j = 0; j &lt; DIMENSIONS; j++) {</span>
+<span class="fc" id="L1005">                result[i] += rotation.getElementAt(i, j) * difference[j];</span>
+            }
+        }
+<span class="fc" id="L1008">        return result;</span>
+    }
+
+    /**
+     * Computes the squared Mahalanobis distance of a residual.
+     *
+     * @param residual north, east and down residuals (m).
+     * @return the squared distance, possibly infinite.
+     */
+    private double squaredDistance(final double[] residual) {
+<span class="fc" id="L1018">        return axes.squaredDistance(residual, residualTolerance(axes));</span>
+    }
+
+    /**
+     * Computes the horizontal squared Mahalanobis distance of a residual.
+     *
+     * @param residual north, east and down residuals (m).
+     * @return the squared distance of the north and east residuals, possibly infinite.
+     */
+    private double horizontalSquaredDistance(final double[] residual) {
+<span class="fc" id="L1028">        final var horizontal = Arrays.copyOf(residual, HORIZONTAL_DIMENSIONS);</span>
+<span class="fc" id="L1029">        return horizontalAxes.squaredDistance(horizontal, residualTolerance(horizontalAxes));</span>
+    }
+
+    /**
+     * Computes the position reached from this one along a geodesic.
+     *
+     * @param azimuth  initial azimuth (rad).
+     * @param distance distance on the surface of the ellipsoid (m).
+     * @return the reached position, at the height of this one.
+     */
+    private NEDPosition destination(final double azimuth, final double distance) {
+<span class="fc" id="L1040">        final var data = geodesic.destination(nedPosition.getLatitude(), nedPosition.getLongitude(), azimuth,</span>
+                distance);
+<span class="fc" id="L1042">        return new NEDPosition(data.getEndLatitude(), data.getEndLongitude(), nedPosition.getHeight());</span>
+    }
+
+    /**
+     * Checks that an azimuth is finite.
+     *
+     * @param azimuth azimuth to be checked (rad).
+     * @throws IllegalArgumentException if azimuth is NaN or infinite.
+     */
+    private static void checkAzimuth(final double azimuth) {
+<span class="fc bfc" id="L1052" title="All 2 branches covered.">        if (!Double.isFinite(azimuth)) {</span>
+<span class="fc" id="L1053">            throw new IllegalArgumentException(&quot;azimuth must be finite&quot;);</span>
+        }
+<span class="fc" id="L1055">    }</span>
+
+    /**
+     * Converts an azimuth into radians.
+     *
+     * @param azimuth azimuth to be converted.
+     * @return the azimuth in radians.
+     * @throws IllegalArgumentException if azimuth is null.
+     */
+    private static double radians(final Angle azimuth) {
+<span class="fc bfc" id="L1065" title="All 2 branches covered.">        if (azimuth == null) {</span>
+<span class="fc" id="L1066">            throw new IllegalArgumentException(&quot;azimuth is required&quot;);</span>
+        }
+<span class="fc" id="L1068">        return AngleConverter.convert(azimuth.getValue().doubleValue(), azimuth.getUnit(), AngleUnit.RADIANS);</span>
+    }
+
+    /**
+     * Checks that no constructor argument is null.
+     *
+     * @param position   position.
+     * @param covariance covariance.
+     * @param geodesic   geodesic.
+     * @throws IllegalArgumentException if any argument is null.
+     */
+    private static void checkNotNull(final Object position, final Matrix covariance, final Geodesic geodesic) {
+<span class="fc bfc" id="L1080" title="All 6 branches covered.">        if (position == null || covariance == null || geodesic == null) {</span>
+<span class="fc" id="L1081">            throw new IllegalArgumentException(&quot;position, covariance and geodesic are required&quot;);</span>
+        }
+<span class="fc" id="L1083">    }</span>
+
+    /**
+     * Checks that the coordinates of a position are finite.
+     *
+     * @param coordinates coordinates to be checked.
+     * @throws IllegalArgumentException if any coordinate is NaN or infinite.
+     */
+    private static void checkCoordinates(final double... coordinates) {
+<span class="fc bfc" id="L1092" title="All 2 branches covered.">        if (!Arrays.stream(coordinates).allMatch(Double::isFinite)) {</span>
+<span class="fc" id="L1093">            throw new IllegalArgumentException(&quot;coordinates must be finite&quot;);</span>
+        }
+<span class="fc" id="L1095">    }</span>
+
+    /**
+     * Checks the coordinates of a position resolved on the NED frame.
+     *
+     * @param position position to be checked.
+     * @throws IllegalArgumentException if any coordinate is not finite, or the latitude is not within
+     *                                  [-&amp;pi;/2, &amp;pi;/2].
+     */
+    private static void checkNedCoordinates(final NEDPosition position) {
+<span class="fc" id="L1105">        checkCoordinates(position.getLatitude(), position.getLongitude(), position.getHeight());</span>
+<span class="fc bfc" id="L1106" title="All 2 branches covered.">        if (Math.abs(position.getLatitude()) &gt; Math.PI / 2.0) {</span>
+<span class="fc" id="L1107">            throw new IllegalArgumentException(&quot;latitude must be within [-pi/2, pi/2]&quot;);</span>
+        }
+<span class="fc" id="L1109">    }</span>
+
+    /**
+     * Checks that a position is not too close to the center of the Earth, and that its distance to the center is
+     * finite. Coordinates above about 1e154 m are finite, but their distance overflows.
+     *
+     * @param position position having finite coordinates.
+     * @throws IllegalArgumentException if the position is within 43 km of the center of the Earth, or its distance to
+     *                                  it is not finite.
+     */
+    private static void checkDistanceToEarthCenter(final ECEFPosition position) {
+<span class="fc" id="L1120">        final var norm = position.getNorm();</span>
+<span class="fc bfc" id="L1121" title="All 4 branches covered.">        if (!Double.isFinite(norm) || norm &lt; ECEFtoNEDPositionConverter.MIN_DISTANCE_TO_EARTH_CENTER) {</span>
+<span class="fc" id="L1122">            throw new IllegalArgumentException(</span>
+                    &quot;distance of the position to the center of the Earth must be finite and at least 43 km&quot;);
+        }
+<span class="fc" id="L1125">    }</span>
+
+    /**
+     * Determines whether a squared Mahalanobis distance is within the region of a confidence.
+     *
+     * @param squaredDistance squared Mahalanobis distance, possibly infinite.
+     * @param confidence      confidence of the region, within (0, 1).
+     * @param dimensions      number of dimensions of the region.
+     * @return true if it is inside or on the boundary.
+     * @throws IllegalArgumentException if confidence is NaN or not within (0, 1).
+     */
+    private static boolean isInside(final double squaredDistance, final double confidence, final int dimensions) {
+<span class="fc" id="L1137">        final var factor = PrincipalAxes.factor(confidence, dimensions);</span>
+<span class="fc bfc" id="L1138" title="All 2 branches covered.">        return squaredDistance &lt;= factor * factor;</span>
+    }
+
+    /**
+     * Computes the largest residual accepted along the directions without spread.
+     *
+     * @param principalAxes principal axes of the covariance.
+     * @return the tolerance (m).
+     */
+    private static double residualTolerance(final PrincipalAxes principalAxes) {
+<span class="fc" id="L1148">        return Math.max(MIN_RESIDUAL_TOLERANCE,</span>
+<span class="fc" id="L1149">                RELATIVE_RESIDUAL_TOLERANCE * principalAxes.standardDeviations()[0]);</span>
+    }
+
+    /**
+     * Checks a confidence, excluding 1, which accuracies accept.
+     *
+     * @param confidence confidence to be checked.
+     * @throws IllegalArgumentException if confidence is NaN or not within (0, 1).
+     */
+    private static void checkConfidence(final double confidence) {
+        // computing the factor validates the confidence, whatever the number of dimensions is
+<span class="fc" id="L1160">        PrincipalAxes.factor(confidence, DIMENSIONS);</span>
+<span class="fc" id="L1161">    }</span>
+
+    /**
+     * Validates a covariance and copies it, making it exactly symmetric.
+     *
+     * @param covariance covariance to be copied.
+     * @return the symmetrized copy.
+     * @throws IllegalArgumentException if the covariance is not a valid 3x3 covariance.
+     */
+    private static Matrix validatedCopy(final Matrix covariance) {
+<span class="fc bfc" id="L1171" title="All 4 branches covered.">        if (covariance.getRows() != DIMENSIONS || !PrincipalAxes.isValidCovariance(covariance)) {</span>
+<span class="fc" id="L1172">            throw new IllegalArgumentException(</span>
+                    &quot;covariance must be a 3x3, finite, symmetric and positive semi-definite matrix&quot;);
+        }
+
+<span class="fc" id="L1176">        final var result = new Matrix(covariance);</span>
+        try {
+<span class="fc" id="L1178">            result.symmetrize();</span>
+<span class="nc" id="L1179">        } catch (final WrongSizeException e) {</span>
+            // never happens
+<span class="nc" id="L1181">            throw new IllegalStateException(e);</span>
+<span class="fc" id="L1182">        }</span>
+<span class="fc" id="L1183">        return result;</span>
+    }
+
+    /**
+     * Gets the north and east block of a NED covariance.
+     *
+     * @param covariance 3x3 NED covariance.
+     * @return a new 2x2 matrix.
+     */
+    private static Matrix horizontalBlock(final Matrix covariance) {
+<span class="fc" id="L1193">        return covariance.getSubmatrix(0, 0, HORIZONTAL_DIMENSIONS - 1, HORIZONTAL_DIMENSIONS - 1);</span>
+    }
+
+    /**
+     * Computes the principal axes of the north and east block of a NED covariance.
+     *
+     * @param covariance 3x3 NED covariance.
+     * @return the horizontal principal axes.
+     */
+    private static PrincipalAxes horizontalAxesOf(final Matrix covariance) {
+<span class="fc" id="L1203">        return PrincipalAxes.of2D(horizontalBlock(covariance));</span>
+    }
+
+    /**
+     * Computes the standard deviation along an axis.
+     *
+     * @param covariance covariance resolved in the axes.
+     * @param axis       index of the axis.
+     * @return the standard deviation, taking as zero a variance that rounding left slightly negative.
+     */
+    private static double standardDeviation(final Matrix covariance, final int axis) {
+<span class="fc" id="L1214">        return Math.sqrt(Math.max(0.0, covariance.getElementAt(axis, axis)));</span>
+    }
+
+    /**
+     * Creates a distance expressed in meters.
+     *
+     * @param value value in meters.
+     * @return the distance.
+     */
+    private static Distance meters(final double value) {
+<span class="fc" id="L1224">        return new Distance(value, DistanceUnit.METER);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

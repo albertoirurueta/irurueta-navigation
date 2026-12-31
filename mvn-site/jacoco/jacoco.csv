@@ -1,0 +1,153 @@
+GROUP,PACKAGE,CLASS,INSTRUCTION_MISSED,INSTRUCTION_COVERED,BRANCH_MISSED,BRANCH_COVERED,LINE_MISSED,LINE_COVERED,COMPLEXITY_MISSED,COMPLEXITY_COVERED,METHOD_MISSED,METHOD_COVERED
+com.irurueta:irurueta-navigation,com.irurueta.navigation.utils,LocationUtils,17,387,10,56,1,88,8,34,0,9
+com.irurueta:irurueta-navigation,com.irurueta.navigation.utils,LocationUtils.BearingDistance,0,42,0,0,0,12,0,10,0,10
+com.irurueta:irurueta-navigation,com.irurueta.navigation.geodesic,GeodesicLine,17,1264,17,77,1,194,17,59,0,29
+com.irurueta:irurueta-navigation,com.irurueta.navigation.geodesic,PolygonArea.Builder,0,51,0,0,0,18,0,6,0,6
+com.irurueta:irurueta-navigation,com.irurueta.navigation.geodesic,Geodesic.InverseData,0,20,0,0,0,4,0,1,0,1
+com.irurueta:irurueta-navigation,com.irurueta.navigation.geodesic,GnomonicData,0,110,0,0,0,37,0,18,0,18
+com.irurueta:irurueta-navigation,com.irurueta.navigation.geodesic,GeoMath,5,409,2,46,0,91,2,41,0,17
+com.irurueta:irurueta-navigation,com.irurueta.navigation.geodesic,Gnomonic,20,198,7,9,2,44,7,7,0,6
+com.irurueta:irurueta-navigation,com.irurueta.navigation.geodesic,PolygonArea,49,762,12,90,7,138,11,64,0,24
+com.irurueta:irurueta-navigation,com.irurueta.navigation.geodesic,Geodesic.LengthsV,0,18,0,0,0,3,0,1,0,1
+com.irurueta:irurueta-navigation,com.irurueta.navigation.geodesic,PolygonResult,0,33,0,0,0,14,0,7,0,7
+com.irurueta:irurueta-navigation,com.irurueta.navigation.geodesic,GeodesicData,0,226,0,0,0,62,0,44,0,44
+com.irurueta:irurueta-navigation,com.irurueta.navigation.geodesic,Geodesic.Lambda12V,0,36,0,0,0,3,0,1,0,1
+com.irurueta:irurueta-navigation,com.irurueta.navigation.geodesic,Accumulator,0,92,0,2,0,28,0,8,0,7
+com.irurueta:irurueta-navigation,com.irurueta.navigation.geodesic,Geodesic,63,4558,31,233,9,634,30,182,0,80
+com.irurueta:irurueta-navigation,com.irurueta.navigation.geodesic,GeodesicOutput,0,122,0,6,0,23,0,7,0,4
+com.irurueta:irurueta-navigation,com.irurueta.navigation.geodesic,Pair,0,23,0,0,0,10,0,5,0,5
+com.irurueta:irurueta-navigation,com.irurueta.navigation.geodesic,Geodesic.InverseStartV,0,21,0,0,0,3,0,1,0,1
+com.irurueta:irurueta-navigation,com.irurueta.navigation.clustering,PositionClustering,0,188,0,22,0,41,0,20,0,9
+com.irurueta:irurueta-navigation,com.irurueta.navigation.clustering,ClusteringUtils,0,32,0,6,0,9,0,7,0,4
+com.irurueta:irurueta-navigation,com.irurueta.navigation.clustering,GridPositionClusterer.Group,0,133,0,4,0,14,0,6,0,4
+com.irurueta:irurueta-navigation,com.irurueta.navigation.clustering,GridPositionClusterer,6,755,0,66,2,165,0,73,0,40
+com.irurueta:irurueta-navigation,com.irurueta.navigation.clustering,GridPositionClusterer.FilteredSource,0,22,0,0,0,7,0,2,0,2
+com.irurueta:irurueta-navigation,com.irurueta.navigation.clustering,GridPositionClusterer.Grouping,0,15,0,0,0,1,0,1,0,1
+com.irurueta:irurueta-navigation,com.irurueta.navigation.clustering,PositionClusteringException,0,16,0,0,0,8,0,4,0,4
+com.irurueta:irurueta-navigation,com.irurueta.navigation.clustering,GridPositionClusterer.Builder,0,108,0,0,0,17,0,14,0,14
+com.irurueta:irurueta-navigation,com.irurueta.navigation.clustering,GridPositionClusterer.FilteredSource.new Iterator() {...},4,80,1,19,1,15,1,12,0,3
+com.irurueta:irurueta-navigation,com.irurueta.navigation.clustering,PositionCluster,0,215,0,16,0,37,0,25,0,17
+com.irurueta:irurueta-navigation,com.irurueta.navigation.clustering,GridPositionClusterer.CellKey,0,55,0,4,0,6,0,5,0,3
+com.irurueta:irurueta-navigation,com.irurueta.navigation.clustering,ClusteringUtils.new Iterator() {...},0,19,0,0,0,3,0,3,0,3
+com.irurueta:irurueta-navigation,com.irurueta.navigation.clustering,DbscanPositionClusterer.Builder,0,82,0,2,0,20,0,13,0,12
+com.irurueta:irurueta-navigation,com.irurueta.navigation.clustering,DbscanPositionClusterer,6,610,0,52,2,137,0,45,0,19
+com.irurueta:irurueta-navigation,com.irurueta.navigation.clustering,PositionCluster.Average,0,18,0,0,0,1,0,1,0,1
+com.irurueta:irurueta-navigation,com.irurueta.navigation.averaging,PositionAverager.new Iterator() {...},0,47,0,4,0,6,0,5,0,3
+com.irurueta:irurueta-navigation,com.irurueta.navigation.averaging,PositionAverager.new Iterator() {...},0,19,0,0,0,3,0,3,0,3
+com.irurueta:irurueta-navigation,com.irurueta.navigation.averaging,PositionAverager,1,1158,1,148,0,229,1,130,0,56
+com.irurueta:irurueta-navigation,com.irurueta.navigation.averaging,WeightedPosition,0,9,0,0,0,1,0,1,0,1
+com.irurueta:irurueta-navigation,com.irurueta.navigation.averaging,PositionAverager.Result,0,30,0,0,0,1,0,1,0,1
+com.irurueta:irurueta-navigation,com.irurueta.navigation.averaging,PositionAverager.Residuals,0,193,0,0,0,20,0,2,0,2
+com.irurueta:irurueta-navigation,com.irurueta.navigation.averaging,PrincipalAxes,6,306,0,26,2,59,0,28,0,15
+com.irurueta:irurueta-navigation,com.irurueta.navigation.averaging,PositionAccumulator,6,1281,2,72,1,218,2,70,0,35
+com.irurueta:irurueta-navigation,com.irurueta.navigation.averaging,PositionAverager.Builder,0,153,0,0,0,25,0,22,0,22
+com.irurueta:irurueta-navigation,com.irurueta.navigation.averaging,PositionAveragingMethod,0,21,0,0,0,4,0,1,0,1
+com.irurueta:irurueta-navigation,com.irurueta.navigation.averaging,PositionWithCovariance,25,1061,1,43,8,196,1,100,0,79
+com.irurueta:irurueta-navigation,com.irurueta.navigation.averaging,PositionAveragingException,0,16,0,0,0,8,0,4,0,4
+com.irurueta:irurueta-navigation,com.irurueta.navigation,LockedException,0,16,0,0,0,8,0,4,0,4
+com.irurueta:irurueta-navigation,com.irurueta.navigation,BuildInfo,6,109,0,4,2,28,0,12,0,10
+com.irurueta:irurueta-navigation,com.irurueta.navigation,Accuracy2D,0,45,0,0,0,15,0,6,0,6
+com.irurueta:irurueta-navigation,com.irurueta.navigation,Accuracy3D,0,58,0,0,0,17,0,8,0,8
+com.irurueta:irurueta-navigation,com.irurueta.navigation,NavigationException,0,16,0,0,0,8,0,4,0,4
+com.irurueta:irurueta-navigation,com.irurueta.navigation,Accuracy,0,76,0,0,0,21,0,15,0,15
+com.irurueta:irurueta-navigation,com.irurueta.navigation,NotReadyException,0,16,0,0,0,8,0,4,0,4
+com.irurueta:irurueta-navigation,com.irurueta.navigation.gnss,GNSSBiasesGenerator,0,229,0,2,0,41,0,6,0,5
+com.irurueta:irurueta-navigation,com.irurueta.navigation.gnss,GNSSMeasurement.Builder,0,188,0,8,0,37,0,30,0,26
+com.irurueta:irurueta-navigation,com.irurueta.navigation.gnss,GNSSConfig,0,1368,17,41,0,328,17,118,0,106
+com.irurueta:irurueta-navigation,com.irurueta.navigation.gnss,GNSSConfig.Builder,0,358,0,0,0,57,0,66,0,66
+com.irurueta:irurueta-navigation,com.irurueta.navigation.gnss,GNSSMeasurementsGenerator,8,823,2,10,4,147,2,27,0,23
+com.irurueta:irurueta-navigation,com.irurueta.navigation.gnss,GNSSKalmanEpochEstimator,8,756,4,18,2,149,4,14,0,7
+com.irurueta:irurueta-navigation,com.irurueta.navigation.gnss,GNSSKalmanFilteredEstimator.Builder,1,68,0,6,1,17,0,12,0,9
+com.irurueta:irurueta-navigation,com.irurueta.navigation.gnss,ECEFPositionAndVelocity,0,563,6,14,0,136,6,59,0,55
+com.irurueta:irurueta-navigation,com.irurueta.navigation.gnss,GNSSKalmanFilteredEstimator,13,483,7,57,4,123,7,56,0,31
+com.irurueta:irurueta-navigation,com.irurueta.navigation.gnss,GNSSKalmanConfig,0,584,9,17,0,144,9,54,0,50
+com.irurueta:irurueta-navigation,com.irurueta.navigation.gnss,GNSSConfig.Builder.Setting,0,93,0,0,0,16,0,1,0,1
+com.irurueta:irurueta-navigation,com.irurueta.navigation.gnss,GNSSException,0,16,0,0,0,8,0,4,0,4
+com.irurueta:irurueta-navigation,com.irurueta.navigation.gnss,SatelliteECEFPositionAndVelocityGenerator,0,210,0,2,0,41,0,5,0,4
+com.irurueta:irurueta-navigation,com.irurueta.navigation.gnss,GNSSKalmanInitializer,1,92,0,0,1,24,0,2,0,2
+com.irurueta:irurueta-navigation,com.irurueta.navigation.gnss,GNSSMeasurement,0,743,8,16,0,173,8,72,0,68
+com.irurueta:irurueta-navigation,com.irurueta.navigation.gnss,GNSSKalmanState,0,211,5,31,0,56,5,29,0,16
+com.irurueta:irurueta-navigation,com.irurueta.navigation.gnss,GNSSEstimation,4,923,10,26,3,213,10,82,0,74
+com.irurueta:irurueta-navigation,com.irurueta.navigation.gnss,ECEFPositionAndVelocity.Builder,0,106,0,4,0,20,0,17,0,15
+com.irurueta:irurueta-navigation,com.irurueta.navigation.gnss,GNSSLeastSquaresPositionAndVelocityEstimator,14,1257,1,43,7,291,1,43,0,22
+com.irurueta:irurueta-navigation,com.irurueta.navigation.gnss,GNSSLeastSquaresPositionAndVelocityEstimator.Builder,1,85,0,8,1,21,0,15,0,11
+com.irurueta:irurueta-navigation,com.irurueta.navigation.gnss,GNSSEstimation.Builder,0,188,0,8,0,37,0,30,0,26
+com.irurueta:irurueta-navigation,com.irurueta.navigation.lateration,RobustLateration3DSolver.Builder,0,33,0,0,0,8,0,7,0,7
+com.irurueta:irurueta-navigation,com.irurueta.navigation.lateration,PROSACRobustLateration3DSolver.new PROSACRobustEstimatorListener() {...},0,15,0,0,0,3,0,3,0,3
+com.irurueta:irurueta-navigation,com.irurueta.navigation.lateration,PROMedSRobustLateration2DSolver.new PROMedSRobustEstimatorListener() {...},4,11,0,0,1,2,1,2,1,2
+com.irurueta:irurueta-navigation,com.irurueta.navigation.lateration,LMedSRobustLateration2DSolver,0,83,0,4,0,23,0,11,0,9
+com.irurueta:irurueta-navigation,com.irurueta.navigation.lateration,LMedSRobustLateration3DSolver,0,83,0,4,0,23,0,11,0,9
+com.irurueta:irurueta-navigation,com.irurueta.navigation.lateration,NonLinearLeastSquaresLaterationSolver.Builder,0,90,0,6,0,20,0,13,0,10
+com.irurueta:irurueta-navigation,com.irurueta.navigation.lateration,RobustLaterationSolver.Builder.Setting,0,99,0,0,0,17,0,1,0,1
+com.irurueta:irurueta-navigation,com.irurueta.navigation.lateration,MSACRobustLateration2DSolver.new MSACRobustEstimatorListener() {...},0,11,0,0,0,2,0,2,0,2
+com.irurueta:irurueta-navigation,com.irurueta.navigation.lateration,LaterationSolverType,0,21,0,0,0,4,0,1,0,1
+com.irurueta:irurueta-navigation,com.irurueta.navigation.lateration,HomogeneousLinearLeastSquaresLateration3DSolver,0,69,0,4,0,24,0,13,0,11
+com.irurueta:irurueta-navigation,com.irurueta.navigation.lateration,RANSACRobustLateration3DSolver.new RANSACRobustEstimatorListener() {...},0,11,0,0,0,2,0,2,0,2
+com.irurueta:irurueta-navigation,com.irurueta.navigation.lateration,NonLinearLeastSquaresLateration2DSolver,0,98,0,6,0,34,0,16,0,13
+com.irurueta:irurueta-navigation,com.irurueta.navigation.lateration,RobustLaterationSolver.RobustListener,0,45,0,4,0,12,0,10,0,8
+com.irurueta:irurueta-navigation,com.irurueta.navigation.lateration,MSACRobustLateration2DSolver,0,83,0,4,0,23,0,11,0,9
+com.irurueta:irurueta-navigation,com.irurueta.navigation.lateration,InhomogeneousLinearLeastSquaresLaterationSolver,0,153,0,8,0,31,0,11,0,7
+com.irurueta:irurueta-navigation,com.irurueta.navigation.lateration,PROMedSRobustLateration2DSolver,0,138,0,16,0,36,0,21,0,13
+com.irurueta:irurueta-navigation,com.irurueta.navigation.lateration,NonLinearLeastSquaresLaterationSolver.new LevenbergMarquardtMultiDimensionFunctionEvaluator() {...},0,120,0,10,0,22,0,9,0,4
+com.irurueta:irurueta-navigation,com.irurueta.navigation.lateration,RobustLateration2DSolver,0,212,0,13,0,62,0,27,0,19
+com.irurueta:irurueta-navigation,com.irurueta.navigation.lateration,HomogeneousLinearLeastSquaresLateration2DSolver,0,69,0,4,0,24,0,13,0,11
+com.irurueta:irurueta-navigation,com.irurueta.navigation.lateration,RANSACRobustLateration2DSolver,0,157,0,16,0,37,0,21,0,13
+com.irurueta:irurueta-navigation,com.irurueta.navigation.lateration,RANSACRobustLateration2DSolver.new RANSACRobustEstimatorListener() {...},0,11,0,0,0,2,0,2,0,2
+com.irurueta:irurueta-navigation,com.irurueta.navigation.lateration,NonLinearLeastSquaresLateration3DSolver,0,98,0,6,0,34,0,16,0,13
+com.irurueta:irurueta-navigation,com.irurueta.navigation.lateration,HomogeneousLinearLeastSquaresLateration3DSolver.Builder,0,16,0,0,0,3,0,4,0,4
+com.irurueta:irurueta-navigation,com.irurueta.navigation.lateration,InhomogeneousLinearLeastSquaresLateration2DSolver.Builder,0,16,0,0,0,3,0,4,0,4
+com.irurueta:irurueta-navigation,com.irurueta.navigation.lateration,HomogeneousLinearLeastSquaresLaterationSolver,0,194,0,10,0,44,0,12,0,7
+com.irurueta:irurueta-navigation,com.irurueta.navigation.lateration,PROMedSRobustLateration3DSolver.new PROMedSRobustEstimatorListener() {...},4,11,0,0,1,2,1,2,1,2
+com.irurueta:irurueta-navigation,com.irurueta.navigation.lateration,LaterationException,0,16,0,0,0,8,0,4,0,4
+com.irurueta:irurueta-navigation,com.irurueta.navigation.lateration,PROSACRobustLateration3DSolver,0,209,0,28,0,49,0,31,0,17
+com.irurueta:irurueta-navigation,com.irurueta.navigation.lateration,LMedSRobustLateration2DSolver.new LMedSRobustEstimatorListener() {...},0,4,0,0,0,1,0,1,0,1
+com.irurueta:irurueta-navigation,com.irurueta.navigation.lateration,RobustLateration3DSolver.RobustListener3D,0,29,0,0,0,4,0,3,0,3
+com.irurueta:irurueta-navigation,com.irurueta.navigation.lateration,NonLinearLeastSquaresLateration3DSolver.Builder,0,27,0,0,0,5,0,6,0,6
+com.irurueta:irurueta-navigation,com.irurueta.navigation.lateration,LaterationConversions,0,198,0,32,0,37,0,25,0,9
+com.irurueta:irurueta-navigation,com.irurueta.navigation.lateration,RANSACRobustLateration3DSolver,0,157,0,16,0,37,0,21,0,13
+com.irurueta:irurueta-navigation,com.irurueta.navigation.lateration,RobustLaterationSolver.Builder,1,271,0,8,1,47,0,45,0,41
+com.irurueta:irurueta-navigation,com.irurueta.navigation.lateration,PROMedSRobustLateration3DSolver,0,138,0,16,0,36,0,21,0,13
+com.irurueta:irurueta-navigation,com.irurueta.navigation.lateration,RobustLaterationSolver,16,691,4,82,6,192,4,88,0,49
+com.irurueta:irurueta-navigation,com.irurueta.navigation.lateration,NonLinearLeastSquaresLateration2DSolver.Builder,0,27,0,0,0,5,0,6,0,6
+com.irurueta:irurueta-navigation,com.irurueta.navigation.lateration,MSACRobustLateration3DSolver,0,83,0,4,0,23,0,11,0,9
+com.irurueta:irurueta-navigation,com.irurueta.navigation.lateration,RobustLateration3DSolver,0,212,0,13,0,62,0,27,0,19
+com.irurueta:irurueta-navigation,com.irurueta.navigation.lateration,InhomogeneousLinearLeastSquaresLateration2DSolver,0,69,0,4,0,24,0,13,0,11
+com.irurueta:irurueta-navigation,com.irurueta.navigation.lateration,InhomogeneousLinearLeastSquaresLateration3DSolver,0,69,0,4,0,24,0,13,0,11
+com.irurueta:irurueta-navigation,com.irurueta.navigation.lateration,LaterationSolver,0,168,3,21,0,53,3,25,0,16
+com.irurueta:irurueta-navigation,com.irurueta.navigation.lateration,NonLinearLeastSquaresLaterationSolver,1,261,0,24,1,69,0,28,0,16
+com.irurueta:irurueta-navigation,com.irurueta.navigation.lateration,HomogeneousLinearLeastSquaresLateration2DSolver.Builder,0,16,0,0,0,3,0,4,0,4
+com.irurueta:irurueta-navigation,com.irurueta.navigation.lateration,RobustLateration2DSolver.RobustListener2D,0,29,0,0,0,4,0,3,0,3
+com.irurueta:irurueta-navigation,com.irurueta.navigation.lateration,PROSACRobustLateration2DSolver,0,209,0,28,0,49,0,31,0,17
+com.irurueta:irurueta-navigation,com.irurueta.navigation.lateration,RobustLateration2DSolver.Builder,0,33,0,0,0,8,0,7,0,7
+com.irurueta:irurueta-navigation,com.irurueta.navigation.lateration,PROSACRobustLateration2DSolver.new PROSACRobustEstimatorListener() {...},0,15,0,0,0,3,0,3,0,3
+com.irurueta:irurueta-navigation,com.irurueta.navigation.lateration,InhomogeneousLinearLeastSquaresLateration3DSolver.Builder,0,16,0,0,0,3,0,4,0,4
+com.irurueta:irurueta-navigation,com.irurueta.navigation.lateration,LaterationSolver.Builder,1,55,0,4,1,16,0,10,0,8
+com.irurueta:irurueta-navigation,com.irurueta.navigation.lateration,MSACRobustLateration3DSolver.new MSACRobustEstimatorListener() {...},0,11,0,0,0,2,0,2,0,2
+com.irurueta:irurueta-navigation,com.irurueta.navigation.lateration,LMedSRobustLateration3DSolver.new LMedSRobustEstimatorListener() {...},0,4,0,0,0,1,0,1,0,1
+com.irurueta:irurueta-navigation,com.irurueta.navigation.frames.converters,NEDtoECEFPositionConverter,0,76,0,0,0,18,0,5,0,5
+com.irurueta:irurueta-navigation,com.irurueta.navigation.frames.converters,NEDtoECEFFrameConverter,1,176,0,0,1,49,0,7,0,7
+com.irurueta:irurueta-navigation,com.irurueta.navigation.frames.converters,ECEFtoNEDPositionVelocityConverter,0,120,0,0,0,21,0,5,0,5
+com.irurueta:irurueta-navigation,com.irurueta.navigation.frames.converters,ECItoECEFFrameConverter,1,182,0,0,1,43,0,11,0,11
+com.irurueta:irurueta-navigation,com.irurueta.navigation.frames.converters,NEDtoECEFPositionCovarianceConverter,0,90,0,8,0,28,0,11,0,7
+com.irurueta:irurueta-navigation,com.irurueta.navigation.frames.converters,ECEFtoNEDPositionConverter,0,204,0,2,0,37,0,6,0,5
+com.irurueta:irurueta-navigation,com.irurueta.navigation.frames.converters,ECEFtoNEDFrameConverter,1,135,0,0,1,40,0,7,0,7
+com.irurueta:irurueta-navigation,com.irurueta.navigation.frames.converters,ECEFtoECIFrameConverter,1,182,0,0,1,44,0,11,0,11
+com.irurueta:irurueta-navigation,com.irurueta.navigation.frames.converters,FrameToLocalTangentPlaneTransformationConverter,11,220,3,3,3,58,3,13,0,13
+com.irurueta:irurueta-navigation,com.irurueta.navigation.frames.converters,ECEFtoNEDPositionCovarianceConverter,0,33,0,0,0,11,0,4,0,4
+com.irurueta:irurueta-navigation,com.irurueta.navigation.frames.converters,NEDtoECEFPositionVelocityConverter,0,126,0,0,0,23,0,5,0,5
+com.irurueta:irurueta-navigation,com.irurueta.navigation.frames,FrameType,0,33,0,0,0,6,0,1,0,1
+com.irurueta:irurueta-navigation,com.irurueta.navigation.frames,ECEFPosition,4,407,4,16,3,106,4,46,0,40
+com.irurueta:irurueta-navigation,com.irurueta.navigation.frames,ECIorECEFFrame,3,617,5,17,2,147,5,65,0,59
+com.irurueta:irurueta-navigation,com.irurueta.navigation.frames,NEDFrame,5,704,6,22,3,175,6,76,0,68
+com.irurueta:irurueta-navigation,com.irurueta.navigation.frames,ECIFrame,0,97,0,6,0,31,0,13,0,10
+com.irurueta:irurueta-navigation,com.irurueta.navigation.frames,ECEFFrame,0,219,0,6,0,56,0,22,0,19
+com.irurueta:irurueta-navigation,com.irurueta.navigation.frames,InvalidSourceAndDestinationFrameTypeException,0,16,0,0,0,8,0,4,0,4
+com.irurueta:irurueta-navigation,com.irurueta.navigation.frames,ECIFrame.Builder,0,9,0,0,0,3,0,3,0,3
+com.irurueta:irurueta-navigation,com.irurueta.navigation.frames,NEDPosition,0,268,2,12,0,67,2,34,0,29
+com.irurueta:irurueta-navigation,com.irurueta.navigation.frames,ECEFFrame.Builder,0,58,0,0,0,9,0,10,0,10
+com.irurueta:irurueta-navigation,com.irurueta.navigation.frames,ECIorECEFFrame.Builder,1,133,0,8,1,29,0,19,0,15
+com.irurueta:irurueta-navigation,com.irurueta.navigation.frames,NEDVelocity,0,304,3,11,0,72,3,36,0,32
+com.irurueta:irurueta-navigation,com.irurueta.navigation.frames,NEDFrame.Builder,1,150,0,8,1,29,0,22,0,18
+com.irurueta:irurueta-navigation,com.irurueta.navigation.frames,CoordinateTransformation,34,1288,6,28,23,312,6,101,0,90
+com.irurueta:irurueta-navigation,com.irurueta.navigation.frames,FrameException,0,16,0,0,0,8,0,4,0,4
+com.irurueta:irurueta-navigation,com.irurueta.navigation.frames,ECEFVelocity,4,375,4,16,3,99,4,43,0,37

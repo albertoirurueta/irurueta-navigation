@@ -1,0 +1,394 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>RobustLateration3DSolver.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">com.irurueta:irurueta-navigation</a> &gt; <a href="index.source.html" class="el_package">com.irurueta.navigation.lateration</a> &gt; <span class="el_source">RobustLateration3DSolver.java</span></div><h1>RobustLateration3DSolver.java</h1><pre class="source lang-java linenums">/*
+ * Copyright (C) 2018 Alberto Irurueta Carro (alberto@irurueta.com)
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.irurueta.navigation.lateration;
+
+import com.irurueta.geometry.Point3D;
+import com.irurueta.geometry.Sphere;
+import com.irurueta.navigation.LockedException;
+import com.irurueta.numerical.robust.RobustEstimatorMethod;
+
+import java.util.List;
+
+/**
+ * This is an abstract class to robustly solve the lateration problem by
+ * finding the best pairs of 3D positions and distances among the provided
+ * ones.
+ * Implementations of this class should be able to detect and discard outliers
+ * in order to find the best solution.
+ */
+@SuppressWarnings(&quot;DuplicatedCode&quot;)
+public abstract class RobustLateration3DSolver extends RobustLaterationSolver&lt;Point3D&gt; {
+
+    /**
+     * Inhomogeneous linear lateration solver internally used by a robust algorithm.
+     */
+    protected InhomogeneousLinearLeastSquaresLateration3DSolver inhomogeneousLinearSolver;
+
+    /**
+     * Homogeneous linear lateration solver internally used by a robust algorithm.
+     */
+    protected HomogeneousLinearLeastSquaresLateration3DSolver homogeneousLinearSolver;
+
+    /**
+     * Non-linear lateration solver internally used to refine solution
+     * found by robust algorithm.
+     */
+    protected NonLinearLeastSquaresLateration3DSolver nonLinearSolver;
+
+    /**
+     * Positions for linear inner solver used during robust estimation.
+     */
+    protected Point3D[] innerPositions;
+
+    /**
+     * Distances for linear inner solver used during robust estimation.
+     */
+    protected double[] innerDistances;
+
+    /**
+     * Standard deviations for non-linear inner solver used during robust estimation.
+     */
+    protected double[] innerDistanceStandardDeviations;
+
+    /**
+     * Constructor.
+     */
+<span class="fc" id="L69">    protected RobustLateration3DSolver() {</span>
+<span class="fc" id="L70">        init();</span>
+<span class="fc" id="L71">    }</span>
+
+    /**
+     * Constructor.
+     *
+     * @param listener listener to be notified of events such as when estimation
+     *                 starts, ends or its progress significantly changes.
+     */
+    protected RobustLateration3DSolver(final RobustLaterationSolverListener&lt;Point3D&gt; listener) {
+<span class="fc" id="L80">        super(listener);</span>
+<span class="fc" id="L81">        init();</span>
+<span class="fc" id="L82">    }</span>
+
+    /**
+     * Constructor.
+     *
+     * @param positions known positions of static nodes.
+     * @param distances euclidean distances from static nodes to mobile node to be
+     *                  estimated.
+     * @throws IllegalArgumentException if either positions or distances are null,
+     *                                  don't have the same length or their length is smaller than required (4 points).
+     */
+    protected RobustLateration3DSolver(final Point3D[] positions, final double[] distances) {
+<span class="fc" id="L94">        super(positions, distances);</span>
+<span class="fc" id="L95">        init();</span>
+<span class="fc" id="L96">    }</span>
+
+    /**
+     * Constructor.
+     *
+     * @param positions known positions of static nodes.
+     * @param distances euclidean distances from static nodes to mobile node to be
+     *                  estimated.
+     * @param listener  listener to be notified of events such as when estimation starts,
+     *                  ends or its progress significantly changes.
+     * @throws IllegalArgumentException if either positions or distances are null,
+     *                                  don't have the same length or their length is smaller than required (4 points).
+     */
+    protected RobustLateration3DSolver(final Point3D[] positions, final double[] distances,
+                                       final RobustLaterationSolverListener&lt;Point3D&gt; listener) {
+<span class="fc" id="L111">        super(positions, distances, listener);</span>
+<span class="fc" id="L112">        init();</span>
+<span class="fc" id="L113">    }</span>
+
+    /**
+     * Gets number of dimensions of provided points.
+     *
+     * @return always returns 2 dimensions.
+     */
+    @Override
+    public int getNumberOfDimensions() {
+<span class="fc" id="L122">        return Point3D.POINT3D_INHOMOGENEOUS_COORDINATES_LENGTH;</span>
+    }
+
+    /**
+     * Minimum required number of positions and distances.
+     * At least 3 positions will be required.
+     *
+     * @return minimum required number of positions and distances.
+     */
+    @Override
+    public int getMinRequiredPositionsAndDistances() {
+<span class="fc" id="L133">        return Point3D.POINT3D_INHOMOGENEOUS_COORDINATES_LENGTH + 1;</span>
+    }
+
+    /**
+     * Sets size of subsets to be checked during robust estimation.
+     * This has to be at least {@link #getMinRequiredPositionsAndDistances()}.
+     *
+     * @param preliminarySubsetSize size of subsets to be checked during robust estimation.
+     * @throws LockedException          if instance is busy solving the lateration problem.
+     * @throws IllegalArgumentException if provided value is less than {@link #getMinRequiredPositionsAndDistances()}.
+     */
+    @Override
+    public void setPreliminarySubsetSize(final int preliminarySubsetSize) throws LockedException {
+<span class="fc" id="L146">        super.setPreliminarySubsetSize(preliminarySubsetSize);</span>
+
+<span class="fc" id="L148">        innerPositions = new Point3D[preliminarySubsetSize];</span>
+<span class="fc" id="L149">        innerDistances = new double[preliminarySubsetSize];</span>
+<span class="fc" id="L150">        innerDistanceStandardDeviations = new double[preliminarySubsetSize];</span>
+<span class="fc" id="L151">    }</span>
+
+    /**
+     * Gets spheres defined by provided positions and distances.
+     *
+     * @return spheres defined by provided positions and distances.
+     */
+    public Sphere[] getSpheres() {
+<span class="fc bfc" id="L159" title="All 2 branches covered.">        if (positions == null) {</span>
+<span class="fc" id="L160">            return null;</span>
+        }
+
+<span class="fc" id="L163">        return LaterationConversions.toSpheres(positions, distances);</span>
+    }
+
+    /**
+     * Sets spheres defining positions and Euclidean distances.
+     *
+     * @param spheres spheres defining positions and distances.
+     * @throws IllegalArgumentException if sphere is null or length of array of spheres
+     *                                  is less than 4.
+     * @throws LockedException          if instance is busy solving the lateration problem.
+     */
+    public void setSpheres(final Sphere[] spheres) throws LockedException {
+<span class="fc bfc" id="L175" title="All 2 branches covered.">        if (isLocked()) {</span>
+<span class="fc" id="L176">            throw new LockedException();</span>
+        }
+<span class="fc" id="L178">        internalSetSpheres(spheres);</span>
+<span class="fc" id="L179">    }</span>
+
+    /**
+     * Sets spheres defining positions and Euclidean distances along with the standard
+     * deviations of provided spheres radii.
+     *
+     * @param spheres                  spheres defining positions and distances.
+     * @param radiusStandardDeviations standard deviations of spheres radii.
+     * @throws IllegalArgumentException if spheres is null, length of arrays is less than
+     *                                  4 or don't have the same length.
+     * @throws LockedException          if instance is busy solving the lateration problem.
+     */
+    public void setSpheresAndStandardDeviations(
+            final Sphere[] spheres, final double[] radiusStandardDeviations) throws LockedException {
+<span class="fc bfc" id="L193" title="All 2 branches covered.">        if (isLocked()) {</span>
+<span class="fc" id="L194">            throw new LockedException();</span>
+        }
+<span class="fc" id="L196">        internalSetSpheresAndStandardDeviations(spheres, radiusStandardDeviations);</span>
+<span class="fc" id="L197">    }</span>
+
+    /**
+     * Creates a builder of a solver using the provided robust method.
+     * The same builder is used for all robust methods: settings which are not supported by the method are ignored.
+     *
+     * @param method robust method of the solver to be built.
+     * @return a new builder.
+     */
+    public static Builder builder(final RobustEstimatorMethod method) {
+<span class="fc" id="L207">        return new Builder(method);</span>
+    }
+
+    /**
+     * Creates a robust 3D lateration solver.
+     *
+     * @param method robust estimator method.
+     * @return a new robust 3D lateration solver.
+     */
+    public static RobustLateration3DSolver create(final RobustEstimatorMethod method) {
+<span class="fc bfc" id="L217" title="All 5 branches covered.">        return switch (method) {</span>
+<span class="fc" id="L218">            case RANSAC -&gt; new RANSACRobustLateration3DSolver();</span>
+<span class="fc" id="L219">            case LMEDS -&gt; new LMedSRobustLateration3DSolver();</span>
+<span class="fc" id="L220">            case MSAC -&gt; new MSACRobustLateration3DSolver();</span>
+<span class="fc" id="L221">            case PROSAC -&gt; new PROSACRobustLateration3DSolver();</span>
+<span class="fc" id="L222">            default -&gt; new PROMedSRobustLateration3DSolver();</span>
+        };
+    }
+
+    /**
+     * Creates a robust 3D lateration solver using default robust method.
+     *
+     * @return a new robust 3D lateration solver.
+     */
+    public static RobustLateration3DSolver create() {
+<span class="fc" id="L232">        return create(DEFAULT_ROBUST_METHOD);</span>
+    }
+
+    /**
+     * Attempts to refine estimated position if refinement is requested.
+     * This method returns a refined solution or provided input if refinement is not
+     * requested or has failed.
+     * If refinement is enabled, and it is requested to keep covariance, this method
+     * will also keep covariance of refined position.
+     *
+     * @param position position estimated by a robust estimator without refinement.
+     * @return solution after refinement (if requested) or provided non-refined
+     * estimated position if not requested or refinement failed.
+     */
+    protected Point3D attemptRefine(final Point3D position) {
+<span class="fc" id="L247">        return refine(position, nonLinearSolver, Point3D[]::new);</span>
+    }
+
+    /**
+     * Solves a preliminary solution for a subset of samples picked by a robust estimator.
+     *
+     * @param samplesIndices indices of samples picked by the robust estimator.
+     * @param solutions      list where estimated preliminary solution will be stored.
+     */
+    protected void solvePreliminarySolutions(final int[] samplesIndices, final List&lt;Point3D&gt; solutions) {
+<span class="fc" id="L257">        solvePreliminarySolutions(samplesIndices, solutions,</span>
+<span class="fc bfc" id="L258" title="All 2 branches covered.">                useHomogeneousLinearSolver ? homogeneousLinearSolver : inhomogeneousLinearSolver, nonLinearSolver,</span>
+                innerPositions, innerDistances, innerDistanceStandardDeviations);
+<span class="fc" id="L260">    }</span>
+
+    /**
+     * Internally sets spheres defining positions and Euclidean distances.
+     *
+     * @param spheres spheres defining positions and distances.
+     * @throws IllegalArgumentException if spheres is null or length of array of spheres
+     *                                  is less than {@link #getMinRequiredPositionsAndDistances()}
+     */
+    private void internalSetSpheres(final Sphere[] spheres) {
+<span class="fc" id="L270">        LaterationConversions.checkShapes(spheres, getMinRequiredPositionsAndDistances());</span>
+
+<span class="fc" id="L272">        final var positions = LaterationConversions.centers(spheres);</span>
+<span class="fc" id="L273">        final var distances = LaterationConversions.radii(spheres);</span>
+
+<span class="fc" id="L275">        internalSetPositionsAndDistances(positions, distances);</span>
+<span class="fc" id="L276">    }</span>
+
+    /**
+     * Internally sets spheres defining positions and Euclidean distances along
+     * with the standard deviations of provided spheres radii.
+     *
+     * @param spheres                  spheres defining positions and distances.
+     * @param radiusStandardDeviations standard deviations of spheres radii.
+     * @throws IllegalArgumentException if spheres is null, length of arrays is less than
+     *                                  4 or don't have the same length.
+     */
+    private void internalSetSpheresAndStandardDeviations(
+            final Sphere[] spheres, final double[] radiusStandardDeviations) {
+<span class="fc" id="L289">        LaterationConversions.checkShapesAndStandardDeviations(</span>
+<span class="fc" id="L290">                spheres, radiusStandardDeviations, getMinRequiredPositionsAndDistances());</span>
+
+<span class="fc" id="L292">        final var positions = LaterationConversions.centers(spheres);</span>
+<span class="fc" id="L293">        final var distances = LaterationConversions.radii(spheres);</span>
+
+<span class="fc" id="L295">        internalSetPositionsDistancesAndStandardDeviations(positions, distances, radiusStandardDeviations);</span>
+<span class="fc" id="L296">    }</span>
+
+    /**
+     * Setup inner positions and distances.
+     */
+    private void init() {
+<span class="fc" id="L302">        final int points = getMinRequiredPositionsAndDistances();</span>
+<span class="fc" id="L303">        preliminarySubsetSize = points;</span>
+<span class="fc" id="L304">        innerPositions = new Point3D[points];</span>
+<span class="fc" id="L305">        innerDistances = new double[points];</span>
+<span class="fc" id="L306">        innerDistanceStandardDeviations = new double[points];</span>
+
+<span class="fc" id="L308">        inhomogeneousLinearSolver = new InhomogeneousLinearLeastSquaresLateration3DSolver();</span>
+<span class="fc" id="L309">        homogeneousLinearSolver = new HomogeneousLinearLeastSquaresLateration3DSolver();</span>
+<span class="fc" id="L310">        nonLinearSolver = new NonLinearLeastSquaresLateration3DSolver();</span>
+<span class="fc" id="L311">    }</span>
+
+    /**
+     * Builder of {@link RobustLateration3DSolver}.
+     */
+    public static final class Builder extends
+            RobustLaterationSolver.Builder&lt;Point3D, RobustLateration3DSolver, Builder&gt; {
+
+        /**
+         * Robust method of the solvers to be built.
+         */
+        private final RobustEstimatorMethod method;
+
+        /**
+         * Constructor.
+         *
+         * @param method robust method of the solvers to be built.
+         */
+<span class="fc" id="L329">        private Builder(final RobustEstimatorMethod method) {</span>
+<span class="fc" id="L330">            this.method = method;</span>
+<span class="fc" id="L331">        }</span>
+
+        /**
+         * Sets spheres defining positions and Euclidean distances.
+         * The last call setting spheres or positions and distances wins.
+         *
+         * @param spheres spheres defining positions and distances.
+         * @return this builder.
+         */
+        public Builder spheres(final Sphere[] spheres) {
+<span class="fc" id="L341">            return samples(</span>
+<span class="fc" id="L342">                    solver -&gt; solver.setSpheres(spheres),</span>
+<span class="fc" id="L343">                    deviations -&gt; solver -&gt; solver.setSpheresAndStandardDeviations(spheres, deviations));</span>
+        }
+
+        /**
+         * Gets this builder.
+         *
+         * @return this builder.
+         */
+        @Override
+        Builder self() {
+<span class="fc" id="L353">            return this;</span>
+        }
+
+        /**
+         * Creates a solver with default settings.
+         *
+         * @return a new solver.
+         */
+        @Override
+        RobustLateration3DSolver create() {
+<span class="fc" id="L363">            return RobustLateration3DSolver.create(method);</span>
+        }
+    }
+
+    /**
+     * Listener shared by the 3D robust estimators, adding the computation of preliminary solutions and residuals.
+     */
+<span class="fc" id="L370">    abstract class RobustListener3D extends RobustListener {</span>
+
+        /**
+         * Computes preliminary solutions for a subset of samples.
+         *
+         * @param samplesIndices indices of the samples in the subset.
+         * @param solutions      list where solutions are added.
+         */
+        public void estimatePreliminarSolutions(final int[] samplesIndices, final List&lt;Point3D&gt; solutions) {
+<span class="fc" id="L379">            solvePreliminarySolutions(samplesIndices, solutions);</span>
+<span class="fc" id="L380">        }</span>
+
+        /**
+         * Computes the residual of a sample for an estimated position.
+         *
+         * @param currentEstimation estimated position.
+         * @param i                 index of the sample.
+         * @return residual.
+         */
+        public double computeResidual(final Point3D currentEstimation, final int i) {
+<span class="fc" id="L390">            return Math.abs(currentEstimation.distanceTo(positions[i]) - distances[i]);</span>
+        }
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

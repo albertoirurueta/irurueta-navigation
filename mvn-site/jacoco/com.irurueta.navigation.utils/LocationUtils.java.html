@@ -1,0 +1,492 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>LocationUtils.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">com.irurueta:irurueta-navigation</a> &gt; <a href="index.source.html" class="el_package">com.irurueta.navigation.utils</a> &gt; <span class="el_source">LocationUtils.java</span></div><h1>LocationUtils.java</h1><pre class="source lang-java linenums">/*
+ * Copyright (C) 2018 Alberto Irurueta Carro (alberto@irurueta.com)
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.irurueta.navigation.utils;
+
+import com.irurueta.navigation.geodesic.Geodesic;
+import com.irurueta.navigation.geodesic.GeodesicData;
+import com.irurueta.units.Angle;
+import com.irurueta.units.AngleUnit;
+import com.irurueta.units.Distance;
+import com.irurueta.units.DistanceUnit;
+
+import java.text.DecimalFormat;
+import java.util.StringTokenizer;
+
+/**
+ * Location utility class based on Android's SDK Location class.
+ */
+public final class LocationUtils {
+    /**
+     * Constant used to specify formatting of a latitude or longitude
+     * in the form &quot;[+-]DDD.DDDDD where D indicates degrees.
+     */
+    public static final int FORMAT_DEGREES = 0;
+
+    /**
+     * Constant used to specify formatting of a latitude or longitude
+     * in the form &quot;[+-]DDD:MM.MMMMM&quot; where D indicates degrees and
+     * M indicates minutes of arc (1 minute = 1/60th of a degree).
+     */
+    public static final int FORMAT_MINUTES = 1;
+
+    /**
+     * Constant used to specify formatting of a latitude or longitude
+     * in the form &quot;DDD:MM:SS.SSSSS&quot; where D indicates degrees, M
+     * indicates minutes of arc, and S indicates seconds of arc (1
+     * minute = 1/60th of a degree, 1 second = 1/3600th of a degree).
+     */
+    public static final int FORMAT_SECONDS = 2;
+
+    /**
+     * Maximum absolute value of a coordinate expressed in degrees.
+     */
+    private static final int MAX_DEGREES = 180;
+
+    /**
+     * Number of minutes of arc contained in one degree.
+     */
+    private static final double MINUTES_PER_DEGREE = 60.0;
+
+    /**
+     * Number of seconds of arc contained in one minute of arc.
+     */
+    private static final double SECONDS_PER_MINUTE = 60.0;
+
+    /**
+     * Number of seconds of arc contained in one degree.
+     */
+    private static final double SECONDS_PER_DEGREE = 3600.0;
+
+    /**
+     * Constructor.
+     * Prevents public instantiation.
+     */
+    private LocationUtils() {
+    }
+
+    /**
+     * Converts a coordinate to a String representation. The outputType
+     * may be one of FORMAT_DEGREES, FORMAT_MINUTES, or FORMAT_SECONDS.
+     * The coordinate must be a valid double between -180.0 and 180.0.
+     * This conversion is performed in a method that is dependent on the
+     * default locale, and so is not guaranteed to round-trip with
+     * {@link #convert(String)}.
+     *
+     * @param coordinate coordinate to be converted (degrees).
+     * @param outputType output format.
+     * @return converted coordinate.
+     * @throws IllegalArgumentException if coordinate is less than
+     *                                  -180.0, greater than 180.0, or is not a number.
+     * @throws IllegalArgumentException if outputType is not one of
+     *                                  FORMAT_DEGREES, FORMAT_MINUTES, or FORMAT_SECONDS.
+     */
+    public static String convert(final double coordinate, final int outputType) {
+<span class="pc bpc" id="L97" title="1 of 6 branches missed.">        if (coordinate &lt; -MAX_DEGREES || coordinate &gt; MAX_DEGREES || Double.isNaN(coordinate)) {</span>
+<span class="fc" id="L98">            throw new IllegalArgumentException();</span>
+        }
+<span class="fc bfc" id="L100" title="All 6 branches covered.">        if ((outputType != FORMAT_DEGREES) &amp;&amp; (outputType != FORMAT_MINUTES) &amp;&amp; (outputType != FORMAT_SECONDS)) {</span>
+<span class="fc" id="L101">            throw new IllegalArgumentException();</span>
+        }
+
+<span class="fc" id="L104">        final var sb = new StringBuilder();</span>
+
+        // Handle negative values
+<span class="fc" id="L107">        var value = coordinate;</span>
+<span class="fc bfc" id="L108" title="All 2 branches covered.">        if (value &lt; 0) {</span>
+<span class="fc" id="L109">            sb.append('-');</span>
+<span class="fc" id="L110">            value = -value;</span>
+        }
+
+<span class="fc" id="L113">        final var df = new DecimalFormat(&quot;###.#####&quot;);</span>
+<span class="fc bfc" id="L114" title="All 4 branches covered.">        if (outputType == FORMAT_MINUTES || outputType == FORMAT_SECONDS) {</span>
+<span class="fc" id="L115">            final var degrees = (int) Math.floor(value);</span>
+<span class="fc" id="L116">            sb.append(degrees);</span>
+<span class="fc" id="L117">            sb.append(':');</span>
+<span class="fc" id="L118">            value -= degrees;</span>
+<span class="fc" id="L119">            value *= MINUTES_PER_DEGREE;</span>
+<span class="fc bfc" id="L120" title="All 2 branches covered.">            if (outputType == FORMAT_SECONDS) {</span>
+<span class="fc" id="L121">                final var minutes = (int) Math.floor(value);</span>
+<span class="fc" id="L122">                sb.append(minutes);</span>
+<span class="fc" id="L123">                sb.append(':');</span>
+<span class="fc" id="L124">                value -= minutes;</span>
+<span class="fc" id="L125">                value *= SECONDS_PER_MINUTE;</span>
+            }
+        }
+<span class="fc" id="L128">        sb.append(df.format(value));</span>
+<span class="fc" id="L129">        return sb.toString();</span>
+    }
+
+    /**
+     * Converts a String in one of the formats described by
+     * FORMAT_DEGREES, FORMAT_MINUTES, or FORMAT_SECONDS into a
+     * double. This conversion is performed in a locale agnostic
+     * method, and so is not guaranteed to round-trip with
+     * {@link #convert(double, int)}.
+     *
+     * @param coordinate coordinate to be parsed.
+     * @return parsed value (degrees).
+     * @throws NullPointerException     if coordinate is null
+     * @throws IllegalArgumentException if the coordinate is not
+     *                                  in one of the valid formats.
+     */
+    public static double convert(final String coordinate) {
+        // IllegalArgumentException if bad syntax
+<span class="fc bfc" id="L147" title="All 2 branches covered.">        if (coordinate == null) {</span>
+<span class="fc" id="L148">            throw new NullPointerException();</span>
+        }
+
+<span class="fc" id="L151">        var text = coordinate;</span>
+<span class="fc" id="L152">        var negative = false;</span>
+<span class="fc bfc" id="L153" title="All 2 branches covered.">        if (text.charAt(0) == '-') {</span>
+<span class="fc" id="L154">            text = text.substring(1);</span>
+<span class="fc" id="L155">            negative = true;</span>
+        }
+
+<span class="fc" id="L158">        final var st = new StringTokenizer(text, &quot;:&quot;);</span>
+<span class="fc" id="L159">        final var tokens = st.countTokens();</span>
+<span class="pc bpc" id="L160" title="1 of 2 branches missed.">        if (tokens &lt; 1) {</span>
+<span class="nc" id="L161">            throw new IllegalArgumentException();</span>
+        }
+        try {
+<span class="fc" id="L164">            final var degrees = st.nextToken();</span>
+            double val;
+<span class="fc bfc" id="L166" title="All 2 branches covered.">            if (tokens == 1) {</span>
+<span class="fc" id="L167">                val = Double.parseDouble(degrees);</span>
+<span class="fc bfc" id="L168" title="All 2 branches covered.">                return negative ? -val : val;</span>
+            }
+
+<span class="fc" id="L171">            final var minutes = st.nextToken();</span>
+<span class="fc" id="L172">            final var deg = Integer.parseInt(degrees);</span>
+            final double min;
+<span class="fc" id="L174">            var sec = 0.0;</span>
+<span class="fc" id="L175">            var secPresent = false;</span>
+
+<span class="fc bfc" id="L177" title="All 2 branches covered.">            if (st.hasMoreTokens()) {</span>
+<span class="fc" id="L178">                min = Integer.parseInt(minutes);</span>
+<span class="fc" id="L179">                final var seconds = st.nextToken();</span>
+<span class="fc" id="L180">                sec = Double.parseDouble(seconds);</span>
+<span class="fc" id="L181">                secPresent = true;</span>
+<span class="fc" id="L182">            } else {</span>
+<span class="fc" id="L183">                min = Double.parseDouble(minutes);</span>
+            }
+
+<span class="pc bpc" id="L186" title="5 of 8 branches missed.">            final var isNegative180 = negative &amp;&amp; (deg == MAX_DEGREES) &amp;&amp; (min == 0) &amp;&amp; (sec == 0);</span>
+
+            // deg must be in [0, 179] except for the case of -180 degrees
+<span class="pc bpc" id="L189" title="1 of 6 branches missed.">            if ((deg &lt; 0.0) || (deg &gt; MAX_DEGREES - 1 &amp;&amp; !isNegative180)) {</span>
+<span class="fc" id="L190">                throw new IllegalArgumentException();</span>
+            }
+
+            // min must be in [0, 59] if seconds are present, otherwise [0.0, 60.0)
+<span class="pc bpc" id="L194" title="1 of 8 branches missed.">            if (min &lt; 0 || min &gt;= MINUTES_PER_DEGREE || (secPresent &amp;&amp; (min &gt; MINUTES_PER_DEGREE - 1))) {</span>
+<span class="fc" id="L195">                throw new IllegalArgumentException();</span>
+            }
+
+            // sec must be in [0.0, 60.0)
+<span class="fc bfc" id="L199" title="All 4 branches covered.">            if (sec &lt; 0 || sec &gt;= SECONDS_PER_MINUTE) {</span>
+<span class="fc" id="L200">                throw new IllegalArgumentException();</span>
+            }
+
+<span class="fc" id="L203">            val = deg * SECONDS_PER_DEGREE + min * SECONDS_PER_MINUTE + sec;</span>
+<span class="fc" id="L204">            val /= SECONDS_PER_DEGREE;</span>
+<span class="pc bpc" id="L205" title="1 of 2 branches missed.">            return negative ? -val : val;</span>
+<span class="fc" id="L206">        } catch (final NumberFormatException nfe) {</span>
+<span class="fc" id="L207">            throw new IllegalArgumentException(nfe);</span>
+        }
+    }
+
+    /**
+     * Computes the approximate distance in meters between two locations, and the initial and final bearings of the
+     * shortest path between them. Distance and bearing are defined using the WGS84 ellipsoid.
+     * &lt;p&gt;
+     * Latitudes outside [&amp;minus;90&amp;deg;, 90&amp;deg;] are not rejected. An invalid starting latitude produces {@code NaN}
+     * distance and bearings, but an invalid ending latitude can produce finite values that are meaningless, so
+     * latitudes must be checked before calling this method.
+     *
+     * @param startLatitude  the starting latitude (degrees).
+     * @param startLongitude the starting longitude (degrees).
+     * @param endLatitude    the ending latitude (degrees).
+     * @param endLongitude   the ending longitude (degrees).
+     * @param results        instance where results are stored: distance in meters, coordinates and bearings in
+     *                       degrees.
+     * @deprecated use {@link Geodesic#inverse(double, double, double, double)} of {@link Geodesic#WGS84}, which takes
+     * degrees and returns a {@link GeodesicData} with the distance (meters) and azimuths (degrees).
+     */
+    @Deprecated(since = &quot;1.9.0&quot;)
+    public static void distanceAndBearing(
+            final double startLatitude, final double startLongitude, final double endLatitude,
+            final double endLongitude, final BearingDistance results) {
+<span class="fc" id="L232">        final var data = Geodesic.WGS84.inverse(startLatitude, startLongitude, endLatitude, endLongitude);</span>
+<span class="fc" id="L233">        results.startLatitude = data.getLat1();</span>
+<span class="fc" id="L234">        results.startLongitude = data.getLon1();</span>
+<span class="fc" id="L235">        results.endLatitude = data.getLat2();</span>
+<span class="fc" id="L236">        results.endLongitude = data.getLon2();</span>
+<span class="fc" id="L237">        results.distance = data.getS12();</span>
+<span class="fc" id="L238">        results.initialBearing = data.getAzi1();</span>
+<span class="fc" id="L239">        results.finalBearing = data.getAzi2();</span>
+<span class="fc" id="L240">    }</span>
+
+    /**
+     * Computes the approximate distance in meters between two locations, and the initial and final bearings of the
+     * shortest path between them. Distance and bearing are defined using the WGS84 ellipsoid.
+     * &lt;p&gt;
+     * Latitudes outside [&amp;minus;90&amp;deg;, 90&amp;deg;] are not rejected. An invalid starting latitude produces {@code NaN}
+     * distance and bearings, but an invalid ending latitude can produce finite values that are meaningless, so
+     * latitudes must be checked before calling this method.
+     *
+     * @param startLatitude  the starting latitude (degrees).
+     * @param startLongitude the starting longitude (degrees).
+     * @param endLatitude    the ending latitude (degrees).
+     * @param endLongitude   the ending longitude (degrees).
+     * @return bearing and distance results: distance in meters, coordinates and bearings in degrees.
+     * @deprecated use {@link Geodesic#inverse(double, double, double, double)} of {@link Geodesic#WGS84}, which takes
+     * degrees and returns a {@link GeodesicData} with the distance (meters) and azimuths (degrees).
+     */
+    @Deprecated(since = &quot;1.9.0&quot;)
+    public static BearingDistance distanceAndBearing(
+            final double startLatitude, final double startLongitude, final double endLatitude,
+            final double endLongitude) {
+<span class="fc" id="L262">        final var results = new BearingDistance();</span>
+<span class="fc" id="L263">        distanceAndBearing(startLatitude, startLongitude, endLatitude, endLongitude, results);</span>
+<span class="fc" id="L264">        return results;</span>
+    }
+
+    /**
+     * Computes the approximate distance in meters between two locations, and the initial and final bearings of the
+     * shortest path between them. Distance and bearing are defined using the WGS84 ellipsoid.
+     * &lt;p&gt;
+     * Latitudes outside [&amp;minus;90&amp;deg;, 90&amp;deg;] are not rejected. An invalid starting latitude produces {@code NaN}
+     * distance and bearings, but an invalid ending latitude can produce finite values that are meaningless, so
+     * latitudes must be checked before calling this method.
+     *
+     * @param startLatitude  the starting latitude (degrees).
+     * @param startLongitude the starting longitude (degrees).
+     * @param endLatitude    the ending latitude (degrees).
+     * @param endLongitude   the ending longitude (degrees).
+     * @param results        array containing results. First element will contain distance (meters). Second element will
+     *                       contain initial bearing (degrees, optional). Third element will contain ending bearing
+     *                       (degrees, optional).
+     * @throws IllegalArgumentException if results does not have at least 1 element.
+     * @deprecated use {@link Geodesic#inverse(double, double, double, double)} of {@link Geodesic#WGS84}, which takes
+     * degrees and returns a {@link GeodesicData} with the distance (meters) and azimuths (degrees).
+     */
+    @Deprecated(since = &quot;1.9.0&quot;)
+    public static void distanceAndBearing(
+            final double startLatitude, final double startLongitude, final double endLatitude,
+            final double endLongitude, final double[] results) {
+<span class="fc bfc" id="L290" title="All 2 branches covered.">        if (results.length == 0) {</span>
+<span class="fc" id="L291">            throw new IllegalArgumentException();</span>
+        }
+<span class="fc" id="L293">        final var data = Geodesic.WGS84.inverse(startLatitude, startLongitude, endLatitude, endLongitude);</span>
+<span class="fc" id="L294">        results[0] = data.getS12();</span>
+<span class="fc bfc" id="L295" title="All 2 branches covered.">        if (results.length &gt; 1) {</span>
+<span class="fc" id="L296">            results[1] = data.getAzi1();</span>
+<span class="fc bfc" id="L297" title="All 2 branches covered.">            if (results.length &gt; 2) {</span>
+<span class="fc" id="L298">                results[2] = data.getAzi2();</span>
+            }
+        }
+<span class="fc" id="L301">    }</span>
+
+    /**
+     * Computes the approximate distance in meters between two locations, using the WGS84 ellipsoid.
+     *
+     * @param startLatitude  the starting latitude (degrees).
+     * @param startLongitude the starting longitude (degrees).
+     * @param endLatitude    the ending latitude (degrees).
+     * @param endLongitude   the ending longitude (degrees).
+     * @return distance in meters between two locations.
+     * @throws IllegalArgumentException if a latitude is outside [&amp;minus;90&amp;deg;, 90&amp;deg;] or an input is not finite.
+     */
+    public static double distanceBetweenMeters(
+            final double startLatitude, final double startLongitude, final double endLatitude,
+            final double endLongitude) {
+<span class="fc" id="L316">        return distanceBetween(startLatitude, startLongitude, endLatitude, endLongitude).getValue().doubleValue();</span>
+    }
+
+    /**
+     * Computes the approximate distance between two locations, using the WGS84 ellipsoid.
+     *
+     * @param startLatitude  the starting latitude (degrees).
+     * @param startLongitude the starting longitude (degrees).
+     * @param endLatitude    the ending latitude (degrees).
+     * @param endLongitude   the ending longitude (degrees).
+     * @return distance between two locations, expressed in meters.
+     * @throws IllegalArgumentException if a latitude is outside [&amp;minus;90&amp;deg;, 90&amp;deg;] or an input is not finite.
+     */
+    public static Distance distanceBetween(
+            final double startLatitude, final double startLongitude, final double endLatitude,
+            final double endLongitude) {
+<span class="fc" id="L332">        return Geodesic.WGS84.distance(degrees(startLatitude), degrees(startLongitude), degrees(endLatitude),</span>
+<span class="fc" id="L333">                degrees(endLongitude));</span>
+    }
+
+    /**
+     * Computes the approximate distance between two locations, using the WGS84 ellipsoid.
+     *
+     * @param startLatitude  the starting latitude (degrees).
+     * @param startLongitude the starting longitude (degrees).
+     * @param endLatitude    the ending latitude (degrees).
+     * @param endLongitude   the ending longitude (degrees).
+     * @param result         instance where distance between two locations is stored, expressed in meters.
+     * @return provided result instance.
+     * @throws IllegalArgumentException if a latitude is outside [&amp;minus;90&amp;deg;, 90&amp;deg;] or an input is not finite.
+     */
+    public static Distance distanceBetween(
+            final double startLatitude, final double startLongitude, final double endLatitude,
+            final double endLongitude, final Distance result) {
+<span class="fc" id="L350">        return Geodesic.WGS84.distance(degrees(startLatitude), degrees(startLongitude), degrees(endLatitude),</span>
+<span class="fc" id="L351">                degrees(endLongitude), result);</span>
+    }
+
+    /**
+     * Creates an angle from a value expressed in degrees.
+     *
+     * @param value angle value (degrees).
+     * @return a new angle expressed in degrees.
+     */
+    private static Angle degrees(final double value) {
+<span class="fc" id="L361">        return new Angle(value, AngleUnit.DEGREES);</span>
+    }
+
+    /**
+     * Contains distance (meters), coordinates and bearings (degrees).
+     *
+     * @deprecated use {@link Geodesic#inverse(double, double, double, double)} of {@link Geodesic#WGS84}, which takes
+     * degrees and returns a {@link GeodesicData} with the distance (meters) and azimuths (degrees).
+     */
+    @Deprecated(since = &quot;1.9.0&quot;)
+<span class="fc" id="L371">    public static class BearingDistance {</span>
+        /**
+         * Starting latitude (degrees).
+         */
+        private double startLatitude;
+
+        /**
+         * Starting longitude (degrees).
+         */
+        private double startLongitude;
+
+        /**
+         * Ending latitude (degrees).
+         */
+        private double endLatitude;
+
+        /**
+         * Ending longitude (degrees).
+         */
+        private double endLongitude;
+
+        /**
+         * Distance (meters).
+         */
+        private double distance;
+
+        /**
+         * Initial bearing (degrees).
+         */
+        private double initialBearing;
+
+        /**
+         * Final bearing (degrees).
+         */
+        private double finalBearing;
+
+        /**
+         * Gets starting latitude expressed in degrees.
+         *
+         * @return starting latitude (degrees).
+         */
+        public double getStartLatitude() {
+<span class="fc" id="L413">            return startLatitude;</span>
+        }
+
+        /**
+         * Gets starting longitude expressed in degrees.
+         *
+         * @return starting longitude (degrees).
+         */
+        public double getStartLongitude() {
+<span class="fc" id="L422">            return startLongitude;</span>
+        }
+
+        /**
+         * Gets ending latitude expressed in degrees.
+         *
+         * @return ending latitude (degrees).
+         */
+        public double getEndLatitude() {
+<span class="fc" id="L431">            return endLatitude;</span>
+        }
+
+        /**
+         * Gets ending longitude expressed in degrees.
+         *
+         * @return ending longitude (degrees).
+         */
+        public double getEndLongitude() {
+<span class="fc" id="L440">            return endLongitude;</span>
+        }
+
+        /**
+         * Gets distance expressed in meters.
+         *
+         * @return distance (meters).
+         */
+        public double getDistanceMeters() {
+<span class="fc" id="L449">            return distance;</span>
+        }
+
+        /**
+         * Gets distance, expressed in meters.
+         *
+         * @return distance (meters).
+         */
+        public Distance getDistance() {
+<span class="fc" id="L458">            return new Distance(distance, DistanceUnit.METER);</span>
+        }
+
+        /**
+         * Gets distance, expressed in meters.
+         *
+         * @param result instance where result value is stored in meters.
+         * @return provided distance instance.
+         */
+        public Distance getDistance(final Distance result) {
+<span class="fc" id="L468">            result.setValue(distance);</span>
+<span class="fc" id="L469">            result.setUnit(DistanceUnit.METER);</span>
+<span class="fc" id="L470">            return result;</span>
+        }
+
+        /**
+         * Gets initial bearing/azimuth expressed in degrees.
+         *
+         * @return initial bearing/azimuth (degrees).
+         */
+        public double getInitialBearing() {
+<span class="fc" id="L479">            return initialBearing;</span>
+        }
+
+        /**
+         * Gets final bearing/azimuth expressed in degrees.
+         *
+         * @return final bearing/azimuth (degrees).
+         */
+        public double getFinalBearing() {
+<span class="fc" id="L488">            return finalBearing;</span>
+        }
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

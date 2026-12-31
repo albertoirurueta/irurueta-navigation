@@ -1,0 +1,979 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>GeodesicLine.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">com.irurueta:irurueta-navigation</a> &gt; <a href="index.source.html" class="el_package">com.irurueta.navigation.geodesic</a> &gt; <span class="el_source">GeodesicLine.java</span></div><h1>GeodesicLine.java</h1><pre class="source lang-java linenums">/*
+ * Copyright (C) 2018 Alberto Irurueta Carro (alberto@irurueta.com)
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.irurueta.navigation.geodesic;
+
+import java.util.EnumSet;
+import java.util.Set;
+
+/**
+ * A geodesic line
+ * GeodesicLine facilitates the determination of a series of points on a single geodesic. The
+ * starting point (&lt;i&gt;lat1&lt;/i&gt;, &lt;i&gt;lon1&lt;/i&gt;) and the azimuth &lt;i&gt;azi1&lt;/i&gt; are specified in the
+ * constructor; alternatively, the {@link Geodesic#line} method can be used to create a GeodesicLine.
+ * {@link #position} returns the location of point 2 a distance &lt;i&gt;s12&lt;/i&gt; along the geodesic.
+ * Alternatively {@link #arcPosition} gives the position of point 2 an arc length &lt;i&gt;a12&lt;/i&gt; along
+ * the geodesic.
+ * You can register the position of a reference point 3 a distance (arc length), &lt;i&gt;s13&lt;/i&gt;
+ * (&lt;i&gt;a13&lt;/i&gt;) along the geodesic with the {@link #setDistance} ({@link #setArc}) functions. Points
+ * a fractional distance along the line can be found by providing, for example, 0.5 * {@link #getDistance}
+ * as an argument to {@link #position}. The {@link Geodesic#inverseLine} or {@link Geodesic#directLine}
+ * methods return GeodesicLine objects with point 3 set to the point 2 of the corresponding geodesic
+ * problem. GeodesicLine objects created with the public constructor or with {@link Geodesic#line}
+ * have &lt;i&gt;s13&lt;/i&gt; and &lt;i&gt;a13&lt;/i&gt; set to NaNs.
+ * The calculations are accurate to better than 15 nm (15 nanometers). See Sec. 9 of
+ * &lt;a href=&quot;https://arxiv.org/abs/1102.1215v1&quot;&gt;arXiv:1102.1215v1&lt;/a&gt; for details. The algorithms used
+ * by this class are based on series expansions using the flattening &lt;i&gt;f&lt;/i&gt; as a small parameter.
+ * These are only accurate for |&lt;i&gt;f&lt;/i&gt; &amp;lt; 0.02; however reasonably accurate results will be
+ * obtained for |&lt;i&gt;f&lt;/i&gt; &amp;lt; 0.2.
+ * The algorithms are described in
+ * &lt;ul&gt;
+ *     &lt;li&gt;
+ *         C. F. F. Karney, &lt;a href=&quot;https://doi.org/10.1007/s00190-012-0578-z&quot;&gt;
+ *         Algorithms for geodesics&lt;/a&gt;,
+ *         J. Geodesy &lt;b&gt;87&lt;/b&gt;, 43&amp;ndash;55 (2013)
+ *         (&lt;a href=&quot;https://geographiclib.sourceforge.io/geod-addenda.html&quot;&gt;addenda&lt;/a&gt;).
+ *     &lt;/li&gt;
+ * &lt;/ul&gt;
+ * Here's an example of using this class
+ * &lt;pre&gt;
+ * {@code
+ * // Print waypoints between JFK and SIN
+ * var geodesic = Geodesic.WGS84;
+ * double lat1 = 40.640, lon1 = -73.779; // JFK (degrees)
+ * double lat2 = 1.359, lon2 = 103.989; // SIN (degrees)
+ * var outputs = EnumSet.of(GeodesicOutput.LATITUDE, GeodesicOutput.LONGITUDE);
+ * var line = geodesic.inverseLine(lat1, lon1, lat2, lon2, outputs);
+ * var ds0 = 500e3; // Nominal distance between points = 500 km
+ * // The number of intervals
+ * var num = (int) Math.ceil(line.getDistance() / ds0);
+ *
+ * // Use intervals of equal length
+ * var ds = line.getDistance() / num;
+ * for (var i = 0; i &lt;= num; i++) {
+ *     var g = line.position(i * ds, outputs);
+ *     System.out.println(i + &quot; &quot; + g.getLat2() + &quot; &quot; + g.getLon2());
+ * }
+ *
+ * // Slightly faster, use intervals of equal arc length
+ * var da = line.getArc() / num;
+ * for (var i = 0; i &lt;= num; i++) {
+ *     var g = line.arcPosition(i * da, outputs);
+ *     System.out.println(i + &quot; &quot; + g.getLat2() + &quot; &quot; + g.getLon2());
+ * }
+ * }&lt;/pre&gt;
+ */
+public class GeodesicLine {
+
+    /**
+     * Order of the expansion of the coefficients C1.
+     */
+    private static final int NC1 = Geodesic.NC1;
+
+    /**
+     * Order of the expansion of the coefficients C1'.
+     */
+    private static final int NC1P = Geodesic.NC1P;
+
+    /**
+     * Order of the expansion of the coefficients C2.
+     */
+    private static final int NC2 = Geodesic.NC2;
+
+    /**
+     * Order of the expansion of the coefficients C3.
+     */
+    private static final int NC3 = Geodesic.NC3;
+
+    /**
+     * Order of the expansion of the coefficients C4.
+     */
+    private static final int NC4 = Geodesic.NC4;
+
+    /**
+     * Latitude of point 1 (degrees).
+     */
+    private double lat1;
+
+    /**
+     * Longitude of point 1 (degrees).
+     */
+    private double lon1;
+
+    /**
+     * Azimuth at point 1 (degrees).
+     */
+    private double azi1;
+
+    /**
+     * Equatorial radius of the ellipsoid (meters).
+     */
+    private double a;
+
+    /**
+     * Flattening of the ellipsoid.
+     */
+    private double f;
+
+    /**
+     * Polar semi-axis of the ellipsoid (meters).
+     */
+    private double b;
+
+    /**
+     * Authalic radius squared.
+     */
+    private double c2;
+
+    /**
+     * Value of 1 - f.
+     */
+    private double f1;
+
+    /**
+     * Sine of the azimuth of the geodesic at its equator crossing.
+     */
+    private double salp0;
+
+    /**
+     * Cosine of the azimuth of the geodesic at its equator crossing.
+     */
+    private double calp0;
+
+    /**
+     * Expansion parameter squared.
+     */
+    private double k2;
+
+    /**
+     * Sine of the azimuth at point 1.
+     */
+    private double salp1;
+
+    /**
+     * Cosine of the azimuth at point 1.
+     */
+    private double calp1;
+
+    /**
+     * Sine of sigma at point 1.
+     */
+    private double ssig1;
+
+    /**
+     * Cosine of sigma at point 1.
+     */
+    private double csig1;
+
+    /**
+     * Value of dn at point 1.
+     */
+    private double dn1;
+
+    /**
+     * Sine of tau at point 1.
+     */
+    private double stau1;
+
+    /**
+     * Cosine of tau at point 1.
+     */
+    private double ctau1;
+
+    /**
+     * Sine of omega at point 1.
+     */
+    private double somg1;
+
+    /**
+     * Cosine of omega at point 1.
+     */
+    private double comg1;
+
+    /**
+     * Value of A1 - 1.
+     */
+    private double a1m1;
+
+    /**
+     * Value of A2 - 1.
+     */
+    private double a2m1;
+
+    /**
+     * Scale factor of the longitude integral.
+     */
+    private double a3c;
+
+    /**
+     * Series value B1 at point 1.
+     */
+    private double b11;
+
+    /**
+     * Series value B2 at point 1.
+     */
+    private double b21;
+
+    /**
+     * Series value B3 at point 1.
+     */
+    private double b31;
+
+    /**
+     * Scale factor of the area integral.
+     */
+    private double a4;
+
+    /**
+     * Series value B4 at point 1.
+     */
+    private double b41;
+
+    /**
+     * Arc length from point 1 to point 3 (degrees).
+     */
+    private double a13;
+
+    /**
+     * Distance from point 1 to point 3 (meters).
+     */
+    private double s13;
+
+    /**
+     * Coefficients C1. Element zero is unused.
+     */
+    private double[] c1a;
+
+    /**
+     * Coefficients C1'. Element zero is unused.
+     */
+    private double[] c1pa;
+
+    /**
+     * Coefficients C2. Element zero is unused.
+     */
+    private double[] c2a;
+
+    /**
+     * Coefficients C3. Element zero is unused.
+     */
+    private double[] c3a;
+
+    /**
+     * Coefficients C4. All elements are used.
+     */
+    private double[] c4a;
+
+    /**
+     * Capabilities of this geodesic line.
+     */
+    private int caps;
+
+    /**
+     * Constructor for a geodesic line staring at latitude &lt;i&gt;lat1&lt;/i&gt;, longitude &lt;i&gt;lon1&lt;/i&gt;,
+     * and azimuth &lt;i&gt;azi1&lt;/i&gt; (all in degrees).
+     * If the point is at a pole, the azimuth is defined by keeping &lt;i&gt;lon1&lt;/i&gt; fixed, writing
+     * &lt;i&gt;lat1&lt;/i&gt; = &amp;plusmn;(90&amp;deg; &amp;minus; &amp;epsilon;), and taking the limit &amp;epsilon;
+     * &amp;rarr; 0+.
+     *
+     * @param g    a {@link Geodesic} object used to compute the necessary information about the
+     *             GeodesicLine
+     * @param lat1 latitude of point 1 (degrees). &lt;i&gt;lat1&lt;/i&gt; should be in the range [&amp;minus;90&amp;deg;, 90&amp;deg;].
+     * @param lon1 longitude of point 1 (degrees).
+     * @param azi1 azimuth at point 1 (degrees).
+     */
+    public GeodesicLine(final Geodesic g, final double lat1, final double lon1, final double azi1) {
+<span class="fc" id="L299">        this(g, lat1, lon1, azi1, GeodesicMask.ALL);</span>
+<span class="fc" id="L300">    }</span>
+
+    /**
+     * Constructor for a geodesic line starting at latitude &lt;i&gt;lat1&lt;/i&gt;, longitude &lt;i&gt;lon1&lt;/i&gt;,
+     * and azimuth &lt;i&gt;azi1&lt;/i&gt; (all in degrees) with a subset of the capabilities included.
+     * The {@link GeodesicOutput#LATITUDE}, {@link GeodesicOutput#AZIMUTH} and {@link GeodesicOutput#LONG_UNROLL}
+     * capabilities are always added, and the length of the line can be given in terms of either distance or arc
+     * length.
+     *
+     * @param g    a {@link Geodesic} object used to compute the necessary information about the
+     *             GeodesicLine.
+     * @param lat1 latitude of point 1 (degrees).
+     * @param lon1 longitude of point 1 (degrees).
+     * @param azi1 azimuth at point 1 (degrees).
+     * @param caps quantities that the GeodesicLine object should be able to compute, i.e., which quantities can be
+     *             requested in calls to {@link #position(double, Set)} and {@link #arcPosition(double, Set)}.
+     */
+    public GeodesicLine(
+            final Geodesic g, final double lat1, final double lon1, final double azi1,
+            final Set&lt;GeodesicOutput&gt; caps) {
+<span class="fc" id="L320">        this(g, lat1, lon1, azi1, GeodesicOutput.toMask(caps) | GeodesicMask.DISTANCE_IN);</span>
+<span class="fc" id="L321">    }</span>
+
+    /**
+     * Constructor for a geodesic line starting at latitude &lt;i&gt;lat1&lt;/i&gt;, longitude &lt;i&gt;lon1&lt;/i&gt;,
+     * and azimuth &lt;i&gt;azi1&lt;/i&gt; (all in degrees) with capabilities given as a mask.
+     *
+     * @param g    a {@link Geodesic} object used to compute the necessary information about the
+     *             GeodesicLine.
+     * @param lat1 latitude of point 1 (degrees).
+     * @param lon1 longitude of point 1 (degrees).
+     * @param azi1 azimuth at point 1 (degrees).
+     * @param caps bitor'ed combination of {@link GeodesicMask} values specifying the capabilities
+     *             the GeodesicLine object should possess, i.e., which quantities can be returned in
+     *             calls to {@link #genPosition}.
+     */
+<span class="fc" id="L336">    GeodesicLine(final Geodesic g, final double lat1, final double lon1, final double azi1, final int caps) {</span>
+<span class="fc" id="L337">        final var azimuth = GeoMath.angNormalize(azi1);</span>
+
+<span class="fc" id="L339">        final var p = GeoMath.sincosd(GeoMath.angRound(azimuth));</span>
+<span class="fc" id="L340">        final var pSalp1 = p.getFirst();</span>
+<span class="fc" id="L341">        final var pCalp1 = p.getSecond();</span>
+
+<span class="fc" id="L343">        lineInit(g, lat1, lon1, azimuth, pSalp1, pCalp1, caps);</span>
+<span class="fc" id="L344">    }</span>
+
+    /**
+     * Constructor for a geodesic line whose azimuth at point 1 is also given by its sine and cosine, and which
+     * sets point 3 in terms of either distance or arc length.
+     *
+     * @param g       a {@link Geodesic} object used to compute the necessary information about the GeodesicLine.
+     * @param lat1    latitude of point 1 (degrees).
+     * @param lon1    longitude of point 1 (degrees).
+     * @param azi1    azimuth at point 1 (degrees).
+     * @param salp1   sine of the azimuth at point 1.
+     * @param calp1   cosine of the azimuth at point 1.
+     * @param caps    bitor'ed combination of {@link GeodesicMask} values specifying the capabilities the
+     *                GeodesicLine object should possess.
+     * @param arcmode boolean flag determining the meaning of the &lt;i&gt;s13A13&lt;/i&gt;.
+     * @param s13A13  if &lt;i&gt;arcmode&lt;/i&gt; is false, this is the distance between point 1 and point 3 (meters);
+     *                otherwise it is the arc length between point 1 and point 3 (degrees).
+     */
+    GeodesicLine(
+            final Geodesic g, final double lat1, final double lon1, final double azi1,
+<span class="fc" id="L364">            final double salp1, final double calp1, final int caps, final boolean arcmode, final double s13A13) {</span>
+<span class="fc" id="L365">        lineInit(g, lat1, lon1, azi1, salp1, calp1, caps);</span>
+<span class="fc" id="L366">        genSetDistance(arcmode, s13A13);</span>
+<span class="fc" id="L367">    }</span>
+
+    /**
+     * Compute the position of point 2 which is a distance &lt;i&gt;s12&lt;/i&gt; (meters) from point 1.
+     * The values of &lt;i&gt;lon2&lt;/i&gt; and &lt;i&gt;azi2&lt;/i&gt; returned are in the range [&amp;minus;180&amp;deg;, 180&amp;deg;].
+     *
+     * @param s12 distance from point 1 to point 2 (meters); it can be negative.
+     * @return a {@link GeodesicData} object with the following fields: &lt;i&gt;lat1&lt;/i&gt;, &lt;i&gt;lon1&lt;/i&gt;,
+     * &lt;i&gt;azi1&lt;/i&gt;, &lt;i&gt;lat2&lt;/i&gt;, &lt;i&gt;lon2&lt;/i&gt;, &lt;i&gt;azi2&lt;/i&gt;, &lt;i&gt;s12&lt;/i&gt;, &lt;i&gt;a12&lt;/i&gt;. Some of these
+     * results may be missing if the GeodesicLine did not include the relevant capability.
+     */
+    public GeodesicData position(final double s12) {
+<span class="fc" id="L379">        return genPosition(false, s12, GeodesicMask.STANDARD);</span>
+    }
+
+    /**
+     * Compute the position of point 2 which is a distance &lt;i&gt;s12&lt;/i&gt; (meters) from point 1 and
+     * with a subset of the geodesic results returned.
+     * The value of &lt;i&gt;lon2&lt;/i&gt; returned is normally in the range [&amp;minus;180&amp;deg;, 180&amp;deg;]; however if
+     * &lt;i&gt;outputs&lt;/i&gt; includes {@link GeodesicOutput#LONG_UNROLL}, the longitude is &quot;unrolled&quot; so that the quantity
+     * &lt;i&gt;lon2&lt;/i&gt; &amp;minus; &lt;i&gt;lon1&lt;/i&gt; indicates how many times and in what sense the geodesic
+     * encircles the ellipsoid.
+     *
+     * @param s12     distance from point 1 to point 2 (meters); it can be negative.
+     * @param outputs quantities to be computed. All of them must be included in the capabilities of this line.
+     * @return a {@link GeodesicData} object including the requested results.
+     * @throws IllegalArgumentException if &lt;i&gt;outputs&lt;/i&gt; contains quantities outside the capabilities of this line.
+     */
+    public GeodesicData position(final double s12, final Set&lt;GeodesicOutput&gt; outputs) {
+<span class="fc" id="L396">        requireCapabilities(outputs);</span>
+<span class="fc" id="L397">        return genPosition(false, s12, GeodesicOutput.toMask(outputs));</span>
+    }
+
+    /**
+     * Compute the position of point 2 which is an arc length &lt;i&gt;a12&lt;/i&gt; (degrees) from point 1.
+     * The values of &lt;i&gt;lon2&lt;/i&gt; and &lt;i&gt;azi2&lt;/i&gt; returned are in the range [&amp;minus;180&amp;deg;, 180&amp;deg;].
+     *
+     * @param a12 arc length from point 1 to point 2 (degrees); it can be negative.
+     * @return a {@link GeodesicData} object with the following fields: &lt;i&gt;lat1&lt;/i&gt;, &lt;i&gt;lon1&lt;/i&gt;,
+     * &lt;i&gt;azi1&lt;/i&gt;, &lt;i&gt;lat2&lt;/i&gt;, &lt;i&gt;lon2&lt;/i&gt;, &lt;i&gt;azi2&lt;/i&gt;, &lt;i&gt;s12&lt;/i&gt;, &lt;i&gt;a12&lt;/i&gt;. Some of these
+     * results may be missing if the GeodesicLine did not include the relevant capability.
+     */
+    public GeodesicData arcPosition(final double a12) {
+<span class="fc" id="L410">        return genPosition(true, a12, GeodesicMask.STANDARD);</span>
+    }
+
+    /**
+     * Compute the position of point 2 which is an arc length &lt;i&gt;a12&lt;/i&gt; (degrees) from point 1 and
+     * with a subset of the geodesic results returned.
+     * The value of &lt;i&gt;lon2&lt;/i&gt; returned is in the range [&amp;minus;180&amp;deg;, 180&amp;deg;], unless &lt;i&gt;outputs&lt;/i&gt;
+     * includes {@link GeodesicOutput#LONG_UNROLL}.
+     *
+     * @param a12     arc length from point 1 to point 2 (degrees); it can be negative.
+     * @param outputs quantities to be computed. All of them must be included in the capabilities of this line.
+     * @return a {@link GeodesicData} object including the requested results and &lt;i&gt;a12&lt;/i&gt;.
+     * @throws IllegalArgumentException if &lt;i&gt;outputs&lt;/i&gt; contains quantities outside the capabilities of this line.
+     */
+    public GeodesicData arcPosition(final double a12, final Set&lt;GeodesicOutput&gt; outputs) {
+<span class="fc" id="L425">        requireCapabilities(outputs);</span>
+<span class="fc" id="L426">        return genPosition(true, a12, GeodesicOutput.toMask(outputs));</span>
+    }
+
+    /**
+     * Specify position of point 3 in terms of distance.
+     *
+     * @param s13 the distance from point 1 to point 3 (meters); it can be negative.
+     */
+    public void setDistance(final double s13) {
+<span class="fc" id="L435">        this.s13 = s13;</span>
+<span class="fc" id="L436">        final var g = genPosition(false, this.s13, 0);</span>
+<span class="fc" id="L437">        a13 = g.getA12();</span>
+<span class="fc" id="L438">    }</span>
+
+    /**
+     * Specify position of point 3 in terms of arc length.
+     * The distance &lt;i&gt;s13&lt;/i&gt; is only set if the GeodesicLine object has the
+     * {@link GeodesicOutput#DISTANCE} capability.
+     *
+     * @param a13 the arc length from point 1 to point 3 (degrees); it can be negative.
+     */
+    public void setArc(final double a13) {
+<span class="fc" id="L448">        this.a13 = a13;</span>
+<span class="fc" id="L449">        final var g = genPosition(true, this.a13, GeodesicMask.DISTANCE);</span>
+<span class="fc" id="L450">        s13 = g.getS12();</span>
+<span class="fc" id="L451">    }</span>
+
+    /**
+     * Gets the latitude of point 1 (degrees).
+     *
+     * @return &lt;i&gt;lat1&lt;/i&gt; the latitude of point 1 (degrees).
+     */
+    public double getLatitude() {
+<span class="pc bpc" id="L459" title="1 of 2 branches missed.">        return init() ? lat1 : Double.NaN;</span>
+    }
+
+    /**
+     * Gets the longitude of point 1 (degrees).
+     *
+     * @return &lt;i&gt;lon1&lt;/i&gt; the longitude of point 1 (degrees).
+     */
+    public double getLongitude() {
+<span class="pc bpc" id="L468" title="1 of 2 branches missed.">        return init() ? lon1 : Double.NaN;</span>
+    }
+
+    /**
+     * Gets the azimuth (degrees) of the geodesic line at point 1.
+     *
+     * @return &lt;i&gt;azi1&lt;/i&gt; the azimuth (degrees) of the geodesic line at point 1.
+     */
+    public double getAzimuth() {
+<span class="pc bpc" id="L477" title="1 of 2 branches missed.">        return init() ? azi1 : Double.NaN;</span>
+    }
+
+    /**
+     * Gets a pair of sine and cosine of &lt;i&gt;azi1&lt;/i&gt; the azimuth (degrees) of the geodesic line at
+     * point 1.
+     *
+     * @return pair of sine and cosine of &lt;i&gt;azi1&lt;/i&gt; the azimuth (degrees) of the geodesic line
+     * at point 1.
+     */
+    public Pair getAzimuthCosines() {
+<span class="pc bpc" id="L488" title="2 of 4 branches missed.">        return new Pair(init() ? salp1 : Double.NaN, init() ? calp1 : Double.NaN);</span>
+    }
+
+    /**
+     * Gets the azimuth (degrees) of the geodesic line as it crosses the equator in a northward
+     * direction.
+     *
+     * @return &lt;i&gt;azi0&lt;/i&gt; the azimuth (degrees) of the geodesic line as it crosses the equator in a
+     * northward direction.
+     */
+    public double getEquatorialAzimuth() {
+<span class="pc bpc" id="L499" title="1 of 2 branches missed.">        return init() ? GeoMath.atan2d(salp0, calp0) : Double.NaN;</span>
+    }
+
+    /**
+     * Gets a pair of sine and cosine of &lt;i&gt;azi0&lt;/i&gt; the azimuth of the godesic line as it crosses the
+     * equator in a northward direction.
+     *
+     * @return pair of sine and cosine of &lt;i&gt;azi0&lt;/i&gt; the azimuth of the godesic line as it crosses
+     * the equator in a northward direction.
+     */
+    public Pair getEquatorialAzimuthCosines() {
+<span class="pc bpc" id="L510" title="2 of 4 branches missed.">        return new Pair(init() ? salp0 : Double.NaN, init() ? calp0 : Double.NaN);</span>
+    }
+
+    /**
+     * Gets the arc length (degrees) between the northward equatorial crossing and point 1.
+     *
+     * @return &lt;i&gt;a1&lt;/i&gt; the arc length (degrees) between the northward equatorial crossing and
+     * point 1.
+     */
+    public double getEquatorialArc() {
+<span class="pc bpc" id="L520" title="1 of 2 branches missed.">        return init() ? GeoMath.atan2d(ssig1, csig1) : Double.NaN;</span>
+    }
+
+    /**
+     * Gets the equatorial radius of the ellipsoid (meters). This is the value inherited from the
+     * Geodesic object used in the constructor.
+     *
+     * @return &lt;i&gt;a&lt;/i&gt; the equatorial radius of the ellipsoid (meters).
+     */
+    public double getMajorRadius() {
+<span class="pc bpc" id="L530" title="1 of 2 branches missed.">        return init() ? a : Double.NaN;</span>
+    }
+
+    /**
+     * Gets the flattening of the ellipsoid. This is the value inherited from the Geodesic object
+     * used in the constructor.
+     *
+     * @return &lt;i&gt;f&lt;/i&gt; the flattening of the ellipsoid.
+     */
+    public double getFlattening() {
+<span class="pc bpc" id="L540" title="1 of 2 branches missed.">        return init() ? f : Double.NaN;</span>
+    }
+
+    /**
+     * Gets the computational capabilities that this object was constructed with.
+     * {@link GeodesicOutput#LATITUDE}, {@link GeodesicOutput#AZIMUTH} and {@link GeodesicOutput#LONG_UNROLL} are
+     * always included.
+     *
+     * @return unmodifiable set of the quantities that this object can compute.
+     */
+    public Set&lt;GeodesicOutput&gt; getCapabilities() {
+<span class="fc" id="L551">        return GeodesicOutput.fromMask(caps);</span>
+    }
+
+    /**
+     * Indicates whether this GeodesicLine object has all tested capabilities.
+     *
+     * @param testcaps quantities to be tested.
+     * @return true if the GeodesicLine object has all these capabilities.
+     */
+    public boolean capabilities(final Set&lt;GeodesicOutput&gt; testcaps) {
+<span class="fc" id="L561">        return getCapabilities().containsAll(testcaps);</span>
+    }
+
+    /**
+     * Gets the distance to point 3 (meters).
+     *
+     * @return &lt;i&gt;s13&lt;/i&gt; the disance to point 3 (meters).
+     */
+    public double getDistance() {
+<span class="fc" id="L570">        return genDistance(false);</span>
+    }
+
+    /**
+     * Gets the arc length to point 3 (degrees).
+     *
+     * @return &lt;i&gt;a13&lt;/i&gt; the arc length to point 3 (degrees).
+     */
+    public double getArc() {
+<span class="fc" id="L579">        return genDistance(true);</span>
+    }
+
+    /**
+     * The general position function. {@link #position(double, Set)} and
+     * {@link #arcPosition(double, Set)} are defined in terms of this function.
+     * The {@link GeodesicMask} values possible for &lt;i&gt;outmask&lt;/i&gt; are
+     * &lt;ul&gt;
+     *     &lt;li&gt;
+     *         &lt;i&gt;outmask&lt;/i&gt; |= {@link GeodesicMask#LATITUDE} for the latitude &lt;i&gt;lat2&lt;/i&gt;;
+     *     &lt;/li&gt;
+     *     &lt;li&gt;
+     *         &lt;i&gt;outmask&lt;/i&gt; |= {@link GeodesicMask#LONGITUDE} for the latitude &lt;i&gt;lon2&lt;/i&gt;;
+     *     &lt;/li&gt;
+     *     &lt;li&gt;
+     *         &lt;i&gt;outmask&lt;/i&gt; |= {@link GeodesicMask#AZIMUTH} for the latitude &lt;i&gt;azi2&lt;/i&gt;;
+     *     &lt;/li&gt;
+     *     &lt;li&gt;
+     *         &lt;i&gt;outmask&lt;/i&gt; |= {@link GeodesicMask#DISTANCE} for the distance &lt;i&gt;s12&lt;/i&gt;;
+     *     &lt;/li&gt;
+     *     &lt;li&gt;
+     *         &lt;i&gt;outmask&lt;/i&gt; |= {@link GeodesicMask#REDUCED_LENGTH} for the reduced length
+     *         &lt;i&gt;m12&lt;/i&gt;;
+     *     &lt;/li&gt;
+     *     &lt;li&gt;
+     *         &lt;i&gt;outmask&lt;/i&gt; |= {@link GeodesicMask#GEODESIC_SCALE} for the geodesic scales
+     *         &lt;i&gt;M12&lt;/i&gt; and &lt;i&gt;M21&lt;/i&gt;;
+     *     &lt;/li&gt;
+     *     &lt;li&gt;
+     *         &lt;i&gt;outmask&lt;/i&gt; |= {@link GeodesicMask#ALL} for all of the above;
+     *     &lt;/li&gt;
+     *     &lt;li&gt;
+     *         &lt;i&gt;outmask&lt;/i&gt; |= {@link GeodesicMask#LONG_UNROLL} to unroll &lt;i&gt;lon2&lt;/i&gt; (instead of
+     *         reducing it to the range [&amp;minus;180&amp;deg;, 180&amp;deg;]).
+     *     &lt;/li&gt;
+     * &lt;/ul&gt;
+     *
+     * @param arcmode boolean flag determining the meaning of the second parameter; if arcmode is false,
+     *                then the GeodesicLine object must have been constructed with &lt;i&gt;caps&lt;/i&gt; |=
+     *                {@link GeodesicMask#DISTANCE_IN}.
+     * @param s12A12  if &lt;i&gt;arcmode&lt;/i&gt; is false, this is the distance between point 1 and point 2 (meters);
+     *                otherwise it is the arc length between point 1 and point 2 (degrees); it can be
+     *                negative.
+     * @param outmask a bitor'ed combination of {@link GeodesicMask} values specifying which results
+     *                should be returned.
+     * @return a {@link GeodesicData} object with the requested results. Requesting a value which the
+     * GeodesicLine object is not capable of computing is not an error; Double.NaN is returned instead.
+     */
+    // Parentheses on the right hand side of products keep the floating point evaluation order, needed for cancellation
+    @SuppressWarnings(&quot;PMD.UselessParentheses&quot;)
+    GeodesicData genPosition(final boolean arcmode, final double s12A12, final int outmask) {
+<span class="fc" id="L630">        final var mask = outmask &amp; caps &amp; GeodesicMask.OUT_MASK;</span>
+<span class="fc" id="L631">        final var r = new GeodesicData();</span>
+<span class="pc bpc" id="L632" title="1 of 6 branches missed.">        if (!(init() &amp;&amp; (arcmode || (caps &amp; GeodesicMask.OUT_MASK &amp; GeodesicMask.DISTANCE_IN) != 0))) {</span>
+            // uninitialized or impossible distance calculation requested
+<span class="fc" id="L634">            return r;</span>
+        }
+
+<span class="fc" id="L637">        r.setLat1(lat1);</span>
+<span class="fc" id="L638">        r.setAzi1(azi1);</span>
+<span class="fc bfc" id="L639" title="All 2 branches covered.">        r.setLon1(((mask &amp; GeodesicMask.LONG_UNROLL) != 0) ? lon1 : GeoMath.angNormalize(lon1));</span>
+
+        // avoid warning about uninitialized b12
+        double sig12;
+        double ssig12;
+        double csig12;
+<span class="fc" id="L645">        var b12 = 0.0;</span>
+<span class="fc" id="L646">        var ab1 = 0.0;</span>
+<span class="fc bfc" id="L647" title="All 2 branches covered.">        if (arcmode) {</span>
+            // interpret s12A12 as spherical arc length
+<span class="fc" id="L649">            r.setA12(s12A12);</span>
+<span class="fc" id="L650">            sig12 = Math.toRadians(s12A12);</span>
+
+<span class="fc" id="L652">            final var p = GeoMath.sincosd(s12A12);</span>
+<span class="fc" id="L653">            ssig12 = p.getFirst();</span>
+<span class="fc" id="L654">            csig12 = p.getSecond();</span>
+<span class="fc" id="L655">        } else {</span>
+            // interpret s12A12 as distance
+<span class="fc" id="L657">            r.setS12(s12A12);</span>
+
+<span class="fc" id="L659">            final var tau12 = s12A12 / (b * (1 + a1m1));</span>
+<span class="fc" id="L660">            final var s = Math.sin(tau12);</span>
+<span class="fc" id="L661">            final var c = Math.cos(tau12);</span>
+
+            // tau2 = tau1 + tau12
+<span class="fc" id="L664">            b12 = -Geodesic.sinCosSeries(true, stau1 * c + ctau1 * s, ctau1 * c - stau1 * s, c1pa);</span>
+<span class="fc" id="L665">            sig12 = tau12 - (b12 - b11);</span>
+<span class="fc" id="L666">            ssig12 = Math.sin(sig12);</span>
+<span class="fc" id="L667">            csig12 = Math.cos(sig12);</span>
+
+<span class="fc bfc" id="L669" title="All 2 branches covered.">            if (Math.abs(f) &gt; 0.01) {</span>
+                // reverted distance series is inaccurate for |f| &gt; 1/100, so correct sig12 with 1
+                // Newton iteration. The following table shows the approximate maximum error for
+                // a = WGSa() and various f relative to GeodesicExact.
+                // erri = the error in the inverse solution (nm)
+                // errd = the error in the direct solution (series only) (nm)
+                // errda = the error in the direct solution (series + 1 Newton) (nm)
+
+                //  f       erri        errd        errda
+                //  -1/5    12e6        1.2e9       69e6
+                //  -1/10   123e3       12e6        765e3
+                //  -1/20   1110        108e3       7155
+                //  -1/50   18.63       200.9       27.12
+                //  -1/100  18.63       23.78       23.37
+                //  -1/150  18.63       21.05       20.26
+                //  1/150   22.35       24.73       25.83
+                //  1/100   22.35       25.03       25.31
+                //  1/50    29.80       231.9       30.44
+                //  1/20    5376        146e3       10e3
+                //  1/10    829e3       22e6        1.5e6
+                //  1/5     157e6       3.8e9       280e6
+
+<span class="fc" id="L691">                final var ssig2 = ssig1 * csig12 + csig1 * ssig12;</span>
+<span class="fc" id="L692">                final var csig2 = csig1 * csig12 - ssig1 * ssig12;</span>
+<span class="fc" id="L693">                b12 = Geodesic.sinCosSeries(true, ssig2, csig2, c1a);</span>
+
+<span class="fc" id="L695">                final var serr = (1 + a1m1) * (sig12 + (b12 - b11)) - s12A12 / b;</span>
+<span class="fc" id="L696">                sig12 = sig12 - serr / Math.sqrt(1 + k2 * GeoMath.sq(ssig2));</span>
+<span class="fc" id="L697">                ssig12 = Math.sin(sig12);</span>
+<span class="fc" id="L698">                csig12 = Math.cos(sig12);</span>
+                // update b12 below
+            }
+<span class="fc" id="L701">            r.setA12(Math.toDegrees(sig12));</span>
+        }
+
+<span class="fc" id="L704">        final var ssig2 = ssig1 * csig12 + csig1 * ssig12;</span>
+<span class="fc" id="L705">        var csig2 = csig1 * csig12 - ssig1 * ssig12;</span>
+        final double sbet2;
+        double cbet2;
+        final double salp2;
+        final double calp2;
+        // sig2 = sig1 + sig12
+
+
+<span class="fc" id="L713">        final var dn2 = Math.sqrt(1 + k2 * GeoMath.sq(ssig2));</span>
+<span class="fc bfc" id="L714" title="All 2 branches covered.">        if ((mask &amp; (GeodesicMask.DISTANCE | GeodesicMask.REDUCED_LENGTH | GeodesicMask.GEODESIC_SCALE)) != 0) {</span>
+<span class="fc bfc" id="L715" title="All 4 branches covered.">            if (arcmode || Math.abs(f) &gt; 0.01) {</span>
+<span class="fc" id="L716">                b12 = Geodesic.sinCosSeries(true, ssig2, csig2, c1a);</span>
+            }
+<span class="fc" id="L718">            ab1 = (1 + a1m1) * (b12 - b11);</span>
+        }
+
+        // sin(bet2) = cos(alp0) * sin(sig2)
+<span class="fc" id="L722">        sbet2 = calp0 * ssig2;</span>
+        // alt: cbet2 = hypot(csig2, salp0 * ssig2)
+<span class="fc" id="L724">        cbet2 = GeoMath.hypot(salp0, calp0 * csig2);</span>
+<span class="pc bpc" id="L725" title="1 of 2 branches missed.">        if (cbet2 == 0) {</span>
+            // i.e., salp0 = 0, csig2 = 0. Break the degeneracy in this case
+<span class="nc" id="L727">            cbet2 = csig2 = Geodesic.TINY;</span>
+        }
+
+        // tan(alp0) = cos(sig2) * tan(alp2)
+<span class="fc" id="L731">        salp2 = salp0;</span>
+        // no need to normalize
+<span class="fc" id="L733">        calp2 = calp0 * csig2;</span>
+
+<span class="fc bfc" id="L735" title="All 4 branches covered.">        if ((mask &amp; GeodesicMask.DISTANCE) != 0 &amp;&amp; arcmode) {</span>
+<span class="fc" id="L736">            r.setS12(b * ((1 + a1m1) * sig12 + ab1));</span>
+        }
+
+<span class="fc bfc" id="L739" title="All 2 branches covered.">        if ((mask &amp; GeodesicMask.LONGITUDE) != 0) {</span>
+            // tan(omg2) = sin(alp0) * tan(sig2)
+
+            // no need to normalize east or west going?
+            //noinspection all
+<span class="fc" id="L744">            final var somg2 = salp0 * ssig2;</span>
+<span class="fc" id="L745">            final var e = GeoMath.copysign(1, salp0);</span>
+
+            // omg12 = omg2 - omg1
+<span class="fc bfc" id="L748" title="All 2 branches covered.">            final var omg12 = ((mask &amp; GeodesicMask.LONG_UNROLL) != 0)</span>
+<span class="fc" id="L749">                    ? e * (sig12 - (Math.atan2(ssig2, csig2) - Math.atan2(ssig1, csig1))</span>
+<span class="fc" id="L750">                    + (Math.atan2(e * somg2, csig2) - Math.atan2(e * somg1, comg1)))</span>
+<span class="fc" id="L751">                    : Math.atan2(somg2 * comg1 - csig2 * somg1, csig2 * comg1 + somg2 * somg1);</span>
+
+<span class="fc" id="L753">            final var lam12 = omg12 + a3c * (sig12 + (Geodesic.sinCosSeries(true, ssig2, csig2, c3a) - b31));</span>
+<span class="fc" id="L754">            final var lon12 = Math.toDegrees(lam12);</span>
+<span class="fc bfc" id="L755" title="All 2 branches covered.">            r.setLon2(((mask &amp; GeodesicMask.LONG_UNROLL) != 0)</span>
+<span class="fc" id="L756">                    ? lon1 + lon12 : GeoMath.angNormalize(r.getLon1() + GeoMath.angNormalize(lon12)));</span>
+        }
+
+<span class="fc bfc" id="L759" title="All 2 branches covered.">        if ((mask &amp; GeodesicMask.LATITUDE) != 0) {</span>
+<span class="fc" id="L760">            r.setLat2(GeoMath.atan2d(sbet2, f1 * cbet2));</span>
+        }
+
+<span class="fc bfc" id="L763" title="All 2 branches covered.">        if ((mask &amp; GeodesicMask.AZIMUTH) != 0) {</span>
+<span class="fc" id="L764">            r.setAzi2(GeoMath.atan2d(salp2, calp2));</span>
+        }
+
+<span class="fc bfc" id="L767" title="All 2 branches covered.">        if ((mask &amp; (GeodesicMask.REDUCED_LENGTH | GeodesicMask.GEODESIC_SCALE)) != 0) {</span>
+<span class="fc" id="L768">            final var b22 = Geodesic.sinCosSeries(true, ssig2, csig2, c2a);</span>
+<span class="fc" id="L769">            final var ab2 = (1 + a2m1) * (b22 - b21);</span>
+<span class="fc" id="L770">            final var j12 = (a1m1 - a2m1) * sig12 + (ab1 - ab2);</span>
+<span class="pc bpc" id="L771" title="1 of 2 branches missed.">            if ((mask &amp; GeodesicMask.REDUCED_LENGTH) != 0) {</span>
+                // add parens around (mCsig1 * ssig2) and (mSsig1 * csig2) to ensure
+                // accurate cancellation in the case of coincident points
+<span class="fc" id="L774">                r.setM12(b * (dn2 * (csig1 * ssig2) - dn1 * (ssig1 * csig2) - csig1 * csig2 * j12));</span>
+            }
+<span class="pc bpc" id="L776" title="1 of 2 branches missed.">            if ((mask &amp; GeodesicMask.GEODESIC_SCALE) != 0) {</span>
+<span class="fc" id="L777">                final var t = k2 * (ssig2 - ssig1) * (ssig2 + ssig1) / (dn1 + dn2);</span>
+<span class="fc" id="L778">                r.setScaleM12(csig12 + (t * ssig2 - csig2 * j12) * ssig1 / dn1);</span>
+<span class="fc" id="L779">                r.setScaleM21(csig12 - (t * ssig1 - csig1 * j12) * ssig2 / dn2);</span>
+            }
+        }
+
+<span class="fc bfc" id="L783" title="All 2 branches covered.">        if ((mask &amp; GeodesicMask.AREA) != 0) {</span>
+<span class="fc" id="L784">            final var b42 = Geodesic.sinCosSeries(false, ssig2, csig2, c4a);</span>
+            final double salp12;
+            final double calp12;
+<span class="fc bfc" id="L787" title="All 4 branches covered.">            if (calp0 == 0 || salp0 == 0) {</span>
+                //alp12 = alp2 - alp1, used in atan2 so no need to normalize
+<span class="fc" id="L789">                salp12 = salp2 * calp1 - calp2 * salp1;</span>
+<span class="fc" id="L790">                calp12 = calp2 * calp1 + salp2 * salp1;</span>
+            } else {
+                // tan(alp) = tan(alp0) * sec(sig)
+                // tan(alp2-alp1) = (tan(alp2) -tan(alp1)) / (tan(alp2)*tan(alp1)+1)
+                // = calp0 * salp0 * (csig1-csig2) / (salp0^2 + calp0^2 * csig1*csig2)
+                // if csig12 &gt; 0, write
+                //   csig1 - csig2 = ssig12 * (csig1 * ssig12 / (1 + csig12) + ssig1)
+                // else
+                //   csig1 - csig2 = csig1 * (1 - csig12) + ssig12 * ssig1
+                // no need to normalize
+<span class="fc bfc" id="L800" title="All 2 branches covered.">                salp12 = calp0 * salp0 * (csig12 &lt;= 0</span>
+<span class="fc" id="L801">                        ? csig1 * (1 - csig12) + ssig12 * ssig1</span>
+<span class="fc" id="L802">                        : ssig12 * (csig1 * ssig12 / (1 + csig12) + ssig1));</span>
+<span class="fc" id="L803">                calp12 = GeoMath.sq(salp0) + GeoMath.sq(calp0) * csig1 * csig2;</span>
+            }
+<span class="fc" id="L805">            r.setAreaS12(c2 * Math.atan2(salp12, calp12) + a4 * (b42 - b41));</span>
+        }
+
+<span class="fc" id="L808">        return r;</span>
+    }
+
+    /**
+     * Specify position of point 3 in terms of either distance or arc length.
+     *
+     * @param arcmode boolean flag determining the meaning of the second parameter; if &lt;i&gt;arcmode&lt;/i&gt;
+     *                is false, then the GeodesicLine object must have been constructed with
+     *                &lt;i&gt;caps&lt;/i&gt; |= {@link GeodesicMask#DISTANCE_IN}.
+     * @param s13A13  if &lt;i&gt;arcmode&lt;/i&gt; is false, this is the distance from point 1 to point 3 (meters);
+     *                otherwise it is the arc length from point 1 to point 3 (degrees); it can be
+     *                negative.
+     */
+    void genSetDistance(final boolean arcmode, final double s13A13) {
+<span class="fc bfc" id="L822" title="All 2 branches covered.">        if (arcmode) {</span>
+<span class="fc" id="L823">            setArc(s13A13);</span>
+        } else {
+<span class="fc" id="L825">            setDistance(s13A13);</span>
+        }
+<span class="fc" id="L827">    }</span>
+
+    /**
+     * The distance or arc length to point 3.
+     *
+     * @param arcmode boolean flag determining the meaning of returned value.
+     * @return &lt;i&gt;s13&lt;/i&gt; if &lt;i&gt;arcmode&lt;/i&gt; is false; &lt;i&gt;a13&lt;/i&gt; if &lt;i&gt;arcmode&lt;/i&gt; is true.
+     */
+    double genDistance(final boolean arcmode) {
+<span class="fc bfc" id="L836" title="All 2 branches covered.">        final var tmp = arcmode ? a13 : s13;</span>
+<span class="pc bpc" id="L837" title="1 of 2 branches missed.">        return init() ? tmp : Double.NaN;</span>
+    }
+
+    /**
+     * Checks that this line can compute all the requested quantities.
+     *
+     * @param outputs requested quantities.
+     * @throws IllegalArgumentException if any of them is outside the capabilities of this line.
+     */
+    private void requireCapabilities(final Set&lt;GeodesicOutput&gt; outputs) {
+<span class="fc" id="L847">        final var missing = EnumSet.noneOf(GeodesicOutput.class);</span>
+<span class="fc" id="L848">        missing.addAll(outputs);</span>
+<span class="fc" id="L849">        missing.removeAll(getCapabilities());</span>
+<span class="fc bfc" id="L850" title="All 2 branches covered.">        if (!missing.isEmpty()) {</span>
+<span class="fc" id="L851">            throw new IllegalArgumentException(&quot;GeodesicLine lacks the capabilities to compute: &quot; + missing);</span>
+        }
+<span class="fc" id="L853">    }</span>
+
+    /**
+     * Indicates whether this object has been initialized.
+     *
+     * @return true if the object has been initialized.
+     */
+    private boolean init() {
+<span class="pc bpc" id="L861" title="1 of 2 branches missed.">        return caps != 0;</span>
+    }
+
+    /**
+     * Initializes this geodesic line.
+     *
+     * @param g     a {@link Geodesic} object used to compute the necessary information about the GeodesicLine.
+     * @param lat1  latitude of point 1 (degrees).
+     * @param lon1  longitude of point 1 (degrees).
+     * @param azi1  azimuth at point 1 (degrees).
+     * @param salp1 sine of the azimuth at point 1.
+     * @param calp1 cosine of the azimuth at point 1.
+     * @param caps  bitor'ed combination of {@link GeodesicMask} values specifying the capabilities the
+     *              GeodesicLine object should possess.
+     */
+    private void lineInit(
+            final Geodesic g, final double lat1, final double lon1, final double azi1, final double salp1,
+            final double calp1, final int caps) {
+<span class="fc" id="L879">        a = g.a;</span>
+<span class="fc" id="L880">        f = g.f;</span>
+<span class="fc" id="L881">        b = g.b;</span>
+<span class="fc" id="L882">        c2 = g.c2;</span>
+<span class="fc" id="L883">        f1 = g.f1;</span>
+
+        // always allow latitude and azimuth and unrolling the longitude
+<span class="fc" id="L886">        this.caps = caps | GeodesicMask.LATITUDE | GeodesicMask.AZIMUTH | GeodesicMask.LONG_UNROLL;</span>
+
+<span class="fc" id="L888">        this.lat1 = GeoMath.latFix(lat1);</span>
+<span class="fc" id="L889">        this.lon1 = lon1;</span>
+<span class="fc" id="L890">        this.azi1 = azi1;</span>
+<span class="fc" id="L891">        this.salp1 = salp1;</span>
+<span class="fc" id="L892">        this.calp1 = calp1;</span>
+
+<span class="fc" id="L894">        var p = GeoMath.sincosd(GeoMath.angRound(this.lat1));</span>
+<span class="fc" id="L895">        var sbet1 = f1 * p.getFirst();</span>
+<span class="fc" id="L896">        var cbet1 = p.getSecond();</span>
+
+        // ensure cbet1 = +epsilon at poles
+<span class="fc" id="L899">        p = GeoMath.norm(sbet1, cbet1);</span>
+<span class="fc" id="L900">        sbet1 = p.getFirst();</span>
+<span class="fc" id="L901">        cbet1 = Math.max(Geodesic.TINY, p.getSecond());</span>
+
+<span class="fc" id="L903">        dn1 = Math.sqrt(1 + g.ep2 * GeoMath.sq(sbet1));</span>
+
+        // evaluate alp0 from sin(alp1) * cos(bet1) = sin(alp0),
+
+        // alp0 in [0, pi/2 - |bet1|]
+<span class="fc" id="L908">        salp0 = this.salp1 * cbet1;</span>
+
+        // alt: calp0 = hypot(sbet1, calp1 * cbet1). The following is slightly
+        // better (consider the case salp1 = 0).
+<span class="fc" id="L912">        calp0 = GeoMath.hypot(this.calp1, this.salp1 * sbet1);</span>
+
+        // Evaluate sig with tan(bet1) = tan(sig1) * cos(alp1).
+        // sig = 0 is nearest northward crossing of the equator.
+        // With bet1 = 0, alp1 = pi/2, we have sig1 = 0 (equatorial line).
+        // With bet1 = pi/2, alp1 = -pi, sig1 = pi/2
+        // With bet1 = -pi/2, alp1 = 0, sig1 = -pi/2
+        // Evaluate omg1 with tan(omg1) = sin(alp0) * tan(sig1).
+        // With alp0 in (0, pi/2], quadrants for sig and omg coincide.
+        // No atan2(0,0) ambiguity at poles since cbet1 = +epsilon
+        // With alp0 = 0, omg1 = 0 for alp1 = 0, omg1 = pi for alp1 = pi.
+<span class="fc" id="L923">        ssig1 = sbet1;</span>
+<span class="fc" id="L924">        somg1 = salp0 * sbet1;</span>
+<span class="fc bfc" id="L925" title="All 4 branches covered.">        csig1 = comg1 = sbet1 != 0 || this.calp1 != 0 ? cbet1 * this.calp1 : 1;</span>
+
+<span class="fc" id="L927">        p = GeoMath.norm(ssig1, csig1);</span>
+<span class="fc" id="L928">        ssig1 = p.getFirst();</span>
+        // sig 1 in (-pi, pi]
+<span class="fc" id="L930">        csig1 = p.getSecond();</span>
+
+        // GeoMath.norm(mSomg1, mComg1); -- don't need to normalize!
+
+<span class="fc" id="L934">        k2 = GeoMath.sq(calp0) * g.ep2;</span>
+<span class="fc" id="L935">        final var eps = k2 / (2 * (1 + Math.sqrt(1 + k2)) + k2);</span>
+
+<span class="fc bfc" id="L937" title="All 2 branches covered.">        if ((this.caps &amp; GeodesicMask.CAP_C1) != 0) {</span>
+<span class="fc" id="L938">            a1m1 = Geodesic.a1m1f(eps);</span>
+<span class="fc" id="L939">            c1a = new double[NC1 + 1];</span>
+<span class="fc" id="L940">            Geodesic.c1f(eps, c1a);</span>
+<span class="fc" id="L941">            b11 = Geodesic.sinCosSeries(true, ssig1, csig1, c1a);</span>
+<span class="fc" id="L942">            final var s = Math.sin(b11);</span>
+<span class="fc" id="L943">            final var c = Math.cos(b11);</span>
+            // tau1 = sig1 + b11
+<span class="fc" id="L945">            stau1 = ssig1 * c + csig1 * s;</span>
+<span class="fc" id="L946">            ctau1 = csig1 * c - ssig1 * s;</span>
+            // not necessary because c1pa rverts c1a
+            // mB11 = -sinCosSeries(true, mStau1, mCtau1, mC1pa, NC1P)
+        }
+
+<span class="fc bfc" id="L951" title="All 2 branches covered.">        if ((this.caps &amp; GeodesicMask.CAP_C1P) != 0) {</span>
+<span class="fc" id="L952">            c1pa = new double[NC1P + 1];</span>
+<span class="fc" id="L953">            Geodesic.c1pf(eps, c1pa);</span>
+        }
+
+<span class="fc bfc" id="L956" title="All 2 branches covered.">        if ((this.caps &amp; GeodesicMask.CAP_C2) != 0) {</span>
+<span class="fc" id="L957">            c2a = new double[NC2 + 1];</span>
+<span class="fc" id="L958">            a2m1 = Geodesic.a2m1f(eps);</span>
+<span class="fc" id="L959">            Geodesic.c2f(eps, c2a);</span>
+<span class="fc" id="L960">            b21 = Geodesic.sinCosSeries(true, ssig1, csig1, c2a);</span>
+        }
+
+<span class="fc bfc" id="L963" title="All 2 branches covered.">        if ((this.caps &amp; GeodesicMask.CAP_C3) != 0) {</span>
+<span class="fc" id="L964">            c3a = new double[NC3];</span>
+<span class="fc" id="L965">            g.c3f(eps, c3a);</span>
+<span class="fc" id="L966">            a3c = -f * salp0 * g.a3f(eps);</span>
+<span class="fc" id="L967">            b31 = Geodesic.sinCosSeries(true, ssig1, csig1, c3a);</span>
+        }
+
+<span class="fc bfc" id="L970" title="All 2 branches covered.">        if ((this.caps &amp; GeodesicMask.CAP_C4) != 0) {</span>
+<span class="fc" id="L971">            c4a = new double[NC4];</span>
+<span class="fc" id="L972">            g.c4f(eps, c4a);</span>
+            // multiplier = a^2 * e^2 * cos(alpha0) * sin(alpha0)
+<span class="fc" id="L974">            a4 = GeoMath.sq(a) * calp0 * salp0 * g.e2;</span>
+<span class="fc" id="L975">            b41 = Geodesic.sinCosSeries(false, ssig1, csig1, c4a);</span>
+        }
+<span class="fc" id="L977">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

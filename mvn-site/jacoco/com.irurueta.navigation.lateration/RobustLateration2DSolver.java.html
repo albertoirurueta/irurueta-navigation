@@ -1,0 +1,393 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>RobustLateration2DSolver.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">com.irurueta:irurueta-navigation</a> &gt; <a href="index.source.html" class="el_package">com.irurueta.navigation.lateration</a> &gt; <span class="el_source">RobustLateration2DSolver.java</span></div><h1>RobustLateration2DSolver.java</h1><pre class="source lang-java linenums">/*
+ * Copyright (C) 2018 Alberto Irurueta Carro (alberto@irurueta.com)
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.irurueta.navigation.lateration;
+
+import com.irurueta.geometry.Circle;
+import com.irurueta.geometry.Point2D;
+import com.irurueta.navigation.LockedException;
+import com.irurueta.numerical.robust.RobustEstimatorMethod;
+
+import java.util.List;
+
+/**
+ * This is an abstract class to robustly solve the lateration problem by
+ * finding the best pairs of 2D positions and distances among the provided
+ * ones.
+ * Implementations of this class should be able to detect and discard outliers
+ * in order to find the best solution.
+ */
+@SuppressWarnings(&quot;DuplicatedCode&quot;)
+public abstract class RobustLateration2DSolver extends RobustLaterationSolver&lt;Point2D&gt; {
+
+    /**
+     * Linear lateration solver internally used by a robust algorithm.
+     */
+    protected InhomogeneousLinearLeastSquaresLateration2DSolver inhomogeneousLinearSolver;
+
+    /**
+     * Homogeneous linear lateration solver internally used by a robust algorithm.
+     */
+    protected HomogeneousLinearLeastSquaresLateration2DSolver homogeneousLinearSolver;
+
+    /**
+     * Non-linear lateration solver internally used to refine solution
+     * found by robust algorithm.
+     */
+    protected NonLinearLeastSquaresLateration2DSolver nonLinearSolver;
+
+    /**
+     * Positions for linear inner solver used during robust estimation.
+     */
+    protected Point2D[] innerPositions;
+
+    /**
+     * Distances for linear inner solver used during robust estimation.
+     */
+    protected double[] innerDistances;
+
+    /**
+     * Standard deviations for non-linear inner solver used during robust estimation.
+     */
+    protected double[] innerDistanceStandardDeviations;
+
+    /**
+     * Constructor.
+     */
+<span class="fc" id="L69">    protected RobustLateration2DSolver() {</span>
+<span class="fc" id="L70">        init();</span>
+<span class="fc" id="L71">    }</span>
+
+    /**
+     * Constructor.
+     *
+     * @param listener listener to be notified of events such as when estimation
+     *                 starts, ends or its progress significantly changes.
+     */
+    protected RobustLateration2DSolver(final RobustLaterationSolverListener&lt;Point2D&gt; listener) {
+<span class="fc" id="L80">        super(listener);</span>
+<span class="fc" id="L81">        init();</span>
+<span class="fc" id="L82">    }</span>
+
+    /**
+     * Constructor.
+     *
+     * @param positions known positions of static nodes.
+     * @param distances euclidean distances from static nodes to mobile node to be
+     *                  estimated.
+     * @throws IllegalArgumentException if either positions or distances are null,
+     *                                  don't have the same length or their length is smaller than required (3 points).
+     */
+    protected RobustLateration2DSolver(final Point2D[] positions, final double[] distances) {
+<span class="fc" id="L94">        super(positions, distances);</span>
+<span class="fc" id="L95">        init();</span>
+<span class="fc" id="L96">    }</span>
+
+    /**
+     * Constructor.
+     *
+     * @param positions known positions of static nodes.
+     * @param distances euclidean distances from static nodes to mobile node.
+     * @param listener  listener to be notified of events such as when estimation starts,
+     *                  ends or its progress significantly changes.
+     * @throws IllegalArgumentException if either positions or distances are null,
+     *                                  don't have the same length or their length is smaller than required (3 points).
+     */
+    protected RobustLateration2DSolver(final Point2D[] positions, final double[] distances,
+                                       final RobustLaterationSolverListener&lt;Point2D&gt; listener) {
+<span class="fc" id="L110">        super(positions, distances, listener);</span>
+<span class="fc" id="L111">        init();</span>
+<span class="fc" id="L112">    }</span>
+
+    /**
+     * Gets number of dimensions of provided points.
+     *
+     * @return always returns 2 dimensions.
+     */
+    @Override
+    public int getNumberOfDimensions() {
+<span class="fc" id="L121">        return Point2D.POINT2D_INHOMOGENEOUS_COORDINATES_LENGTH;</span>
+    }
+
+    /**
+     * Minimum required number of positions and distances.
+     * At least 3 positions will be required.
+     *
+     * @return minimum required number of positions and distances.
+     */
+    @Override
+    public int getMinRequiredPositionsAndDistances() {
+<span class="fc" id="L132">        return Point2D.POINT2D_INHOMOGENEOUS_COORDINATES_LENGTH + 1;</span>
+    }
+
+    /**
+     * Sets size of subsets to be checked during robust estimation.
+     * This has to be at least {@link #getMinRequiredPositionsAndDistances()}.
+     *
+     * @param preliminarySubsetSize size of subsets to be checked during robust estimation.
+     * @throws LockedException          if instance is busy solving the lateration problem.
+     * @throws IllegalArgumentException if provided value is less than {@link #getMinRequiredPositionsAndDistances()}.
+     */
+    @Override
+    public void setPreliminarySubsetSize(final int preliminarySubsetSize) throws LockedException {
+<span class="fc" id="L145">        super.setPreliminarySubsetSize(preliminarySubsetSize);</span>
+
+<span class="fc" id="L147">        innerPositions = new Point2D[preliminarySubsetSize];</span>
+<span class="fc" id="L148">        innerDistances = new double[preliminarySubsetSize];</span>
+<span class="fc" id="L149">        innerDistanceStandardDeviations = new double[preliminarySubsetSize];</span>
+<span class="fc" id="L150">    }</span>
+
+    /**
+     * Gets circles defined by provided positions and distances.
+     *
+     * @return circles defined by provided positions and distances.
+     */
+    public Circle[] getCircles() {
+<span class="fc bfc" id="L158" title="All 2 branches covered.">        if (positions == null) {</span>
+<span class="fc" id="L159">            return null;</span>
+        }
+
+<span class="fc" id="L162">        return LaterationConversions.toCircles(positions, distances);</span>
+    }
+
+    /**
+     * Sets circles defining positions and euclidean distances.
+     *
+     * @param circles circles defining positions and distances.
+     * @throws IllegalArgumentException if circles is null or length of array of circles
+     *                                  is less than 3.
+     * @throws LockedException          if instance is busy solving the lateration problem.
+     */
+    public void setCircles(final Circle[] circles) throws LockedException {
+<span class="fc bfc" id="L174" title="All 2 branches covered.">        if (isLocked()) {</span>
+<span class="fc" id="L175">            throw new LockedException();</span>
+        }
+<span class="fc" id="L177">        internalSetCircles(circles);</span>
+<span class="fc" id="L178">    }</span>
+
+    /**
+     * Sets circles defining positions and Euclidean distances along with the standard
+     * deviations of provided circles radii.
+     *
+     * @param circles                  circles defining positions and distances.
+     * @param radiusStandardDeviations standard deviations of circles radii.
+     * @throws IllegalArgumentException if circles is null, length of arrays is less than
+     *                                  3 or don't have the same length.
+     * @throws LockedException          if instance is busy solving the lateration problem.
+     */
+    public void setCirclesAndStandardDeviations(
+            final Circle[] circles, final double[] radiusStandardDeviations) throws LockedException {
+<span class="fc bfc" id="L192" title="All 2 branches covered.">        if (isLocked()) {</span>
+<span class="fc" id="L193">            throw new LockedException();</span>
+        }
+<span class="fc" id="L195">        internalSetCirclesAndStandardDeviations(circles, radiusStandardDeviations);</span>
+<span class="fc" id="L196">    }</span>
+
+    /**
+     * Creates a builder of a solver using the provided robust method.
+     * The same builder is used for all robust methods: settings which are not supported by the method are ignored.
+     *
+     * @param method robust method of the solver to be built.
+     * @return a new builder.
+     */
+    public static Builder builder(final RobustEstimatorMethod method) {
+<span class="fc" id="L206">        return new Builder(method);</span>
+    }
+
+    /**
+     * Creates a robust 2D lateration solver.
+     *
+     * @param method robust estimator method.
+     * @return a new robust 2D lateration solver.
+     */
+    public static RobustLateration2DSolver create(final RobustEstimatorMethod method) {
+<span class="fc bfc" id="L216" title="All 5 branches covered.">        return switch (method) {</span>
+<span class="fc" id="L217">            case RANSAC -&gt; new RANSACRobustLateration2DSolver();</span>
+<span class="fc" id="L218">            case LMEDS -&gt; new LMedSRobustLateration2DSolver();</span>
+<span class="fc" id="L219">            case MSAC -&gt; new MSACRobustLateration2DSolver();</span>
+<span class="fc" id="L220">            case PROSAC -&gt; new PROSACRobustLateration2DSolver();</span>
+<span class="fc" id="L221">            default -&gt; new PROMedSRobustLateration2DSolver();</span>
+        };
+    }
+
+    /**
+     * Creates a robust 2D lateration solver using default robust method.
+     *
+     * @return a new robust 2D lateration solver.
+     */
+    public static RobustLateration2DSolver create() {
+<span class="fc" id="L231">        return create(DEFAULT_ROBUST_METHOD);</span>
+    }
+
+    /**
+     * Attempts to refine estimated position if refinement is requested.
+     * This method returns a refined solution or provided input if refinement is not
+     * requested or has failed.
+     * If refinement is enabled, and it is requested to keep covariance, this method
+     * will also keep covariance of refined position.
+     *
+     * @param position position estimated by a robust estimator without refinement.
+     * @return solution after refinement (if requested) or provided non-refined
+     * estimated position if not requested or refinement failed.
+     */
+    protected Point2D attemptRefine(final Point2D position) {
+<span class="fc" id="L246">        return refine(position, nonLinearSolver, Point2D[]::new);</span>
+    }
+
+    /**
+     * Solves a preliminary solution for a subset of samples picked by a robust estimator.
+     *
+     * @param samplesIndices indices of samples picked by the robust estimator.
+     * @param solutions      list where estimated preliminary solution will be stored.
+     */
+    protected void solvePreliminarySolutions(final int[] samplesIndices, final List&lt;Point2D&gt; solutions) {
+<span class="fc" id="L256">        solvePreliminarySolutions(samplesIndices, solutions,</span>
+<span class="fc bfc" id="L257" title="All 2 branches covered.">                useHomogeneousLinearSolver ? homogeneousLinearSolver : inhomogeneousLinearSolver, nonLinearSolver,</span>
+                innerPositions, innerDistances, innerDistanceStandardDeviations);
+<span class="fc" id="L259">    }</span>
+
+    /**
+     * Internally sets circles defining positions and Euclidean distances.
+     *
+     * @param circles circles defining positions and distances.
+     * @throws IllegalArgumentException if circles is null or length of array of circles
+     *                                  is less than {@link #getMinRequiredPositionsAndDistances}.
+     */
+    private void internalSetCircles(final Circle[] circles) {
+<span class="fc" id="L269">        LaterationConversions.checkShapes(circles, getMinRequiredPositionsAndDistances());</span>
+
+<span class="fc" id="L271">        final var positions = LaterationConversions.centers(circles);</span>
+<span class="fc" id="L272">        final var distances = LaterationConversions.radii(circles);</span>
+
+<span class="fc" id="L274">        internalSetPositionsAndDistances(positions, distances);</span>
+<span class="fc" id="L275">    }</span>
+
+    /**
+     * Internally sets circles defining positions and Euclidean distances along with the standard
+     * deviations of provided circles radii.
+     *
+     * @param circles                  circles defining positions and distances.
+     * @param radiusStandardDeviations standard deviations of circles radii.
+     * @throws IllegalArgumentException if circles is null, length of arrays is less than
+     *                                  3 or don't have the same length.
+     */
+    private void internalSetCirclesAndStandardDeviations(
+            final Circle[] circles, final double[] radiusStandardDeviations) {
+<span class="fc" id="L288">        LaterationConversions.checkShapesAndStandardDeviations(</span>
+<span class="fc" id="L289">                circles, radiusStandardDeviations, getMinRequiredPositionsAndDistances());</span>
+
+<span class="fc" id="L291">        final var positions = LaterationConversions.centers(circles);</span>
+<span class="fc" id="L292">        final var distances = LaterationConversions.radii(circles);</span>
+
+<span class="fc" id="L294">        internalSetPositionsDistancesAndStandardDeviations(positions, distances, radiusStandardDeviations);</span>
+<span class="fc" id="L295">    }</span>
+
+    /**
+     * Setup inner positions and distances.
+     */
+    private void init() {
+<span class="fc" id="L301">        final var points = getMinRequiredPositionsAndDistances();</span>
+<span class="fc" id="L302">        preliminarySubsetSize = points;</span>
+<span class="fc" id="L303">        innerPositions = new Point2D[points];</span>
+<span class="fc" id="L304">        innerDistances = new double[points];</span>
+<span class="fc" id="L305">        innerDistanceStandardDeviations = new double[points];</span>
+
+<span class="fc" id="L307">        inhomogeneousLinearSolver = new InhomogeneousLinearLeastSquaresLateration2DSolver();</span>
+<span class="fc" id="L308">        homogeneousLinearSolver = new HomogeneousLinearLeastSquaresLateration2DSolver();</span>
+<span class="fc" id="L309">        nonLinearSolver = new NonLinearLeastSquaresLateration2DSolver();</span>
+<span class="fc" id="L310">    }</span>
+
+    /**
+     * Builder of {@link RobustLateration2DSolver}.
+     */
+    public static final class Builder extends
+            RobustLaterationSolver.Builder&lt;Point2D, RobustLateration2DSolver, Builder&gt; {
+
+        /**
+         * Robust method of the solvers to be built.
+         */
+        private final RobustEstimatorMethod method;
+
+        /**
+         * Constructor.
+         *
+         * @param method robust method of the solvers to be built.
+         */
+<span class="fc" id="L328">        private Builder(final RobustEstimatorMethod method) {</span>
+<span class="fc" id="L329">            this.method = method;</span>
+<span class="fc" id="L330">        }</span>
+
+        /**
+         * Sets circles defining positions and Euclidean distances.
+         * The last call setting circles or positions and distances wins.
+         *
+         * @param circles circles defining positions and distances.
+         * @return this builder.
+         */
+        public Builder circles(final Circle[] circles) {
+<span class="fc" id="L340">            return samples(</span>
+<span class="fc" id="L341">                    solver -&gt; solver.setCircles(circles),</span>
+<span class="fc" id="L342">                    deviations -&gt; solver -&gt; solver.setCirclesAndStandardDeviations(circles, deviations));</span>
+        }
+
+        /**
+         * Gets this builder.
+         *
+         * @return this builder.
+         */
+        @Override
+        Builder self() {
+<span class="fc" id="L352">            return this;</span>
+        }
+
+        /**
+         * Creates a solver with default settings.
+         *
+         * @return a new solver.
+         */
+        @Override
+        RobustLateration2DSolver create() {
+<span class="fc" id="L362">            return RobustLateration2DSolver.create(method);</span>
+        }
+    }
+
+    /**
+     * Listener shared by the 2D robust estimators, adding the computation of preliminary solutions and residuals.
+     */
+<span class="fc" id="L369">    abstract class RobustListener2D extends RobustListener {</span>
+
+        /**
+         * Computes preliminary solutions for a subset of samples.
+         *
+         * @param samplesIndices indices of the samples in the subset.
+         * @param solutions      list where solutions are added.
+         */
+        public void estimatePreliminarSolutions(final int[] samplesIndices, final List&lt;Point2D&gt; solutions) {
+<span class="fc" id="L378">            solvePreliminarySolutions(samplesIndices, solutions);</span>
+<span class="fc" id="L379">        }</span>
+
+        /**
+         * Computes the residual of a sample for an estimated position.
+         *
+         * @param currentEstimation estimated position.
+         * @param i                 index of the sample.
+         * @return residual.
+         */
+        public double computeResidual(final Point2D currentEstimation, final int i) {
+<span class="fc" id="L389">            return Math.abs(currentEstimation.distanceTo(positions[i]) - distances[i]);</span>
+        }
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

@@ -1,0 +1,167 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>MSACRobustLateration2DSolver.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">com.irurueta:irurueta-navigation</a> &gt; <a href="index.source.html" class="el_package">com.irurueta.navigation.lateration</a> &gt; <span class="el_source">MSACRobustLateration2DSolver.java</span></div><h1>MSACRobustLateration2DSolver.java</h1><pre class="source lang-java linenums">/*
+ * Copyright (C) 2018 Alberto Irurueta Carro (alberto@irurueta.com)
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.irurueta.navigation.lateration;
+
+import com.irurueta.geometry.Point2D;
+import com.irurueta.navigation.LockedException;
+import com.irurueta.navigation.NotReadyException;
+import com.irurueta.numerical.robust.MSACRobustEstimator;
+import com.irurueta.numerical.robust.MSACRobustEstimatorListener;
+import com.irurueta.numerical.robust.RobustEstimatorException;
+import com.irurueta.numerical.robust.RobustEstimatorMethod;
+
+/**
+ * Robustly solves the lateration problem by finding the best pairs of 2D
+ * positions and distances among the provided ones using MSAC algorithm to
+ * discard outliers.
+ */
+@SuppressWarnings(&quot;Duplicates&quot;)
+public class MSACRobustLateration2DSolver extends RobustLateration2DSolver {
+
+    /**
+     * Constant defining default threshold to determine whether samples are
+     * inliers or not.
+     */
+    public static final double DEFAULT_THRESHOLD = 1e-2;
+
+    /**
+     * Minimum value that can be set as threshold.
+     * Threshold must be strictly greater than 0.0.
+     */
+    public static final double MIN_THRESHOLD = 0.0;
+
+    /**
+     * Threshold to determine whether samples are inliers or not when
+     * testing possible estimation solutions.
+     */
+<span class="fc" id="L50">    private double threshold = DEFAULT_THRESHOLD;</span>
+
+    /**
+     * Constructor.
+     */
+    public MSACRobustLateration2DSolver() {
+<span class="fc" id="L56">        super();</span>
+<span class="fc" id="L57">    }</span>
+
+    /**
+     * Constructor.
+     *
+     * @param listener listener to be notified of events such as when estimation
+     *                 starts, ends or its progress significantly changes.
+     */
+    public MSACRobustLateration2DSolver(final RobustLaterationSolverListener&lt;Point2D&gt; listener) {
+<span class="fc" id="L66">        super(listener);</span>
+<span class="fc" id="L67">    }</span>
+
+    /**
+     * Constructor.
+     *
+     * @param positions known positions of static nodes.
+     * @param distances euclidean distances from static nodes to mobile node to be
+     *                  estimated.
+     * @throws IllegalArgumentException if either positions or distances are null,
+     *                                  don't have the same length or their length is smaller than required (3 points).
+     */
+    public MSACRobustLateration2DSolver(final Point2D[] positions, final double[] distances) {
+<span class="fc" id="L79">        super(positions, distances);</span>
+<span class="fc" id="L80">    }</span>
+
+    /**
+     * Constructor.
+     *
+     * @param positions known positions of static nodes.
+     * @param distances euclidean distances from static nodes to mobile node.
+     * @param listener  listener to be notified of events such as when estimation starts,
+     *                  ends or its progress significantly changes.
+     * @throws IllegalArgumentException if either positions or distances are null,
+     *                                  don't have the same length or their length is smaller than required (3 points).
+     */
+    public MSACRobustLateration2DSolver(final Point2D[] positions, final double[] distances,
+                                        final RobustLaterationSolverListener&lt;Point2D&gt; listener) {
+<span class="fc" id="L94">        super(positions, distances, listener);</span>
+<span class="fc" id="L95">    }</span>
+
+    /**
+     * Returns threshold to determine whether samples are inliers or not.
+     *
+     * @return threshold to determine whether samples are inliers or not.
+     */
+    public double getThreshold() {
+<span class="fc" id="L103">        return threshold;</span>
+    }
+
+    /**
+     * Sets threshold to determine whether samples are inliers or not.
+     *
+     * @param threshold threshold to be set.
+     * @throws IllegalArgumentException if provided value is equal or less than
+     *                                  zero.
+     * @throws LockedException          if robust estimator is locked because an
+     *                                  estimation is already in progress.
+     */
+    @Override
+    public void setThreshold(final double threshold) throws LockedException {
+<span class="fc bfc" id="L117" title="All 2 branches covered.">        if (isLocked()) {</span>
+<span class="fc" id="L118">            throw new LockedException();</span>
+        }
+<span class="fc bfc" id="L120" title="All 2 branches covered.">        if (threshold &lt;= MIN_THRESHOLD) {</span>
+<span class="fc" id="L121">            throw new IllegalArgumentException();</span>
+        }
+<span class="fc" id="L123">        this.threshold = threshold;</span>
+<span class="fc" id="L124">    }</span>
+
+    /**
+     * Solves the lateration problem.
+     *
+     * @return estimated position.
+     * @throws LockedException          if instance is busy solving the lateration problem.
+     * @throws NotReadyException        is solver is not ready.
+     * @throws RobustEstimatorException if estimation fails for any reason
+     *                                  (i.e. numerical instability, no solution available, etc).
+     */
+    @Override
+    public Point2D solve() throws LockedException, NotReadyException, RobustEstimatorException {
+<span class="fc" id="L137">        checkCanSolve();</span>
+
+        /**
+         * Listener of the internal MSAC robust estimator, which binds it to the common 2D lateration callbacks
+         * of this solver.
+         */
+<span class="fc" id="L143">        class Listener extends RobustListener2D implements MSACRobustEstimatorListener&lt;Point2D&gt; {</span>
+            @Override
+            public double getThreshold() {
+<span class="fc" id="L146">                return threshold;</span>
+            }
+        }
+
+<span class="fc" id="L150">        final var innerEstimator = new MSACRobustEstimator&lt;&gt;(new Listener());</span>
+<span class="fc" id="L151">        return estimate(innerEstimator, () -&gt; {</span>
+<span class="fc" id="L152">            innerEstimator.setConfidence(confidence);</span>
+<span class="fc" id="L153">            innerEstimator.setMaxIterations(maxIterations);</span>
+<span class="fc" id="L154">        }, this::attemptRefine);</span>
+    }
+
+    /**
+     * Returns method being used for robust estimation.
+     *
+     * @return method being used for robust estimation.
+     */
+    @Override
+    public RobustEstimatorMethod getMethod() {
+<span class="fc" id="L164">        return RobustEstimatorMethod.MSAC;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

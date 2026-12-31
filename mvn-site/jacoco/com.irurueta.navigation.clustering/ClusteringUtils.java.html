@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ClusteringUtils.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">com.irurueta:irurueta-navigation</a> &gt; <a href="index.source.html" class="el_package">com.irurueta.navigation.clustering</a> &gt; <span class="el_source">ClusteringUtils.java</span></div><h1>ClusteringUtils.java</h1><pre class="source lang-java linenums">/*
+ * Copyright (C) 2026 Alberto Irurueta Carro (alberto@irurueta.com)
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.irurueta.navigation.clustering;
+
+import com.irurueta.navigation.averaging.WeightedPosition;
+import com.irurueta.navigation.frames.NEDPosition;
+
+import java.util.Iterator;
+
+/**
+ * Input checks and adapters shared by the position clusterers.
+ */
+final class ClusteringUtils {
+
+    /**
+     * Constructor. Prevents instantiation.
+     */
+    private ClusteringUtils() {
+    }
+
+    /**
+     * Checks that positions are provided.
+     *
+     * @param positions positions to be checked.
+     * @throws IllegalArgumentException if they are null.
+     */
+    static void checkPositions(final Iterable&lt;?&gt; positions) {
+<span class="fc bfc" id="L41" title="All 2 branches covered.">        if (positions == null) {</span>
+<span class="fc" id="L42">            throw new IllegalArgumentException(&quot;positions cannot be null&quot;);</span>
+        }
+<span class="fc" id="L44">    }</span>
+
+    /**
+     * Checks that a setting is finite and positive.
+     *
+     * @param value   value to be checked.
+     * @param message message of the exception.
+     * @throws IllegalArgumentException if it is not finite and positive.
+     */
+    static void checkFiniteAndPositive(final double value, final String message) {
+<span class="fc bfc" id="L54" title="All 4 branches covered.">        if (!Double.isFinite(value) || value &lt;= 0.0) {</span>
+<span class="fc" id="L55">            throw new IllegalArgumentException(message);</span>
+        }
+<span class="fc" id="L57">    }</span>
+
+    /**
+     * Presents positions as weighted positions of unit weight.
+     *
+     * @param positions positions.
+     * @return the weighted positions, read from the given iterable on every iteration.
+     */
+    static Iterable&lt;WeightedPosition&gt; unitWeighted(final Iterable&lt;NEDPosition&gt; positions) {
+<span class="fc" id="L66">        return () -&gt; {</span>
+<span class="fc" id="L67">            final var iterator = positions.iterator();</span>
+<span class="fc" id="L68">            return new Iterator&lt;&gt;() {</span>
+                @Override
+                public boolean hasNext() {
+<span class="fc" id="L71">                    return iterator.hasNext();</span>
+                }
+
+                @Override
+                public WeightedPosition next() {
+<span class="fc" id="L76">                    return new WeightedPosition(iterator.next(), 1.0);</span>
+                }
+            };
+        };
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

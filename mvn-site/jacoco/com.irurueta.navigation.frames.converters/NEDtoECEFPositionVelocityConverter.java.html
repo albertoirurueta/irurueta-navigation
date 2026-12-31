@@ -1,0 +1,152 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>NEDtoECEFPositionVelocityConverter.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">com.irurueta:irurueta-navigation</a> &gt; <a href="index.source.html" class="el_package">com.irurueta.navigation.frames.converters</a> &gt; <span class="el_source">NEDtoECEFPositionVelocityConverter.java</span></div><h1>NEDtoECEFPositionVelocityConverter.java</h1><pre class="source lang-java linenums">/*
+ * Copyright (C) 2019 Alberto Irurueta Carro (alberto@irurueta.com)
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.irurueta.navigation.frames.converters;
+
+import com.irurueta.navigation.Constants;
+import com.irurueta.navigation.frames.ECEFPosition;
+import com.irurueta.navigation.frames.ECEFVelocity;
+import com.irurueta.navigation.frames.NEDPosition;
+import com.irurueta.navigation.frames.NEDVelocity;
+
+/**
+ * Converts curvilinear to cartesian position and velocity resolving
+ * axes from NED to ECEF.
+ * This implementation is based on the equations defined in &quot;Principles of GNSS, Inertial, and Multi-sensor
+ * Integrated Navigation Systems, Second Edition&quot; and on the companion software available at:
+ * &lt;a href=&quot;https://github.com/ymjdz/MATLAB-Codes/blob/master/pv_NED_to_ECEF.m&quot;&gt;
+ *     https://github.com/ymjdz/MATLAB-Codes/blob/master/pv_NED_to_ECEF.m
+ * &lt;/a&gt;
+ */
+<span class="fc" id="L33">public class NEDtoECEFPositionVelocityConverter {</span>
+
+    /**
+     * The equatorial radius of WGS84 ellipsoid (6378137 m) defining Earth's shape.
+     */
+    public static final double EARTH_EQUATORIAL_RADIUS_WGS84 = Constants.EARTH_EQUATORIAL_RADIUS_WGS84;
+
+    /**
+     * Earth eccentricity as defined on the WGS84 ellipsoid.
+     */
+    public static final double EARTH_ECCENTRICITY_WGS84 = Constants.EARTH_ECCENTRICITY_WGS84;
+
+    /**
+     * Converts curvilinear to cartesian position and velocity resolving axes
+     * from NED to ECEF.
+     *
+     * @param sourcePosition      source position resolved on NED frame.
+     * @param sourceVelocity      source velocity resolved on NED frame.
+     * @param destinationPosition instance where position resolved on ECEF frame will
+     *                            be stored.
+     * @param destinationVelocity instance where velocity resolved on ECEF frame will
+     *                            be stored.
+     */
+    public void convert(final NEDPosition sourcePosition, final NEDVelocity sourceVelocity,
+                        final ECEFPosition destinationPosition, final ECEFVelocity destinationVelocity) {
+<span class="fc" id="L58">        convertNEDtoECEF(sourcePosition, sourceVelocity, destinationPosition, destinationVelocity);</span>
+<span class="fc" id="L59">    }</span>
+
+    /**
+     * Converts curvilinear to cartesian position and velocity resolving axes
+     * from NED to ECEF.
+     *
+     * @param latitude            latitude expressed in radians (rad).
+     * @param longitude           longitude expressed in radians (rad).
+     * @param height              height expressed in meters (m).
+     * @param vn                  north coordinate of velocity of body frame expressed
+     *                            in meters per second (m/s).
+     * @param ve                  east coordinate of velocity of body frame expressed
+     *                            in meters per second (m/s).
+     * @param vd                  down coordinate of velocity of body frame expressed
+     *                            in meters per second (m/s).
+     * @param destinationPosition instance where position resolved on ECEF frame will
+     *                            be stored.
+     * @param destinationVelocity instance where velocity resolved on ECEF frame will
+     *                            be stored.
+     */
+    public void convert(final double latitude, final double longitude, final double height, final double vn,
+                        final double ve, final double vd, final ECEFPosition destinationPosition,
+                        final ECEFVelocity destinationVelocity) {
+<span class="fc" id="L82">        convertNEDtoECEF(latitude, longitude, height, vn, ve, vd, destinationPosition, destinationVelocity);</span>
+<span class="fc" id="L83">    }</span>
+
+    /**
+     * Converts curvilinear to cartesian position and velocity resolving axes
+     * from NED to ECEF.
+     *
+     * @param sourcePosition      source position resolved on NED frame.
+     * @param sourceVelocity      source velocity resolved on NED frame.
+     * @param destinationPosition instance where position resolved on ECEF frame will
+     *                            be stored.
+     * @param destinationVelocity instance where velocity resolved on ECEF frame will
+     *                            be stored.
+     */
+    public static void convertNEDtoECEF(final NEDPosition sourcePosition,
+                                        final NEDVelocity sourceVelocity,
+                                        final ECEFPosition destinationPosition,
+                                        final ECEFVelocity destinationVelocity) {
+<span class="fc" id="L100">        final var latitude = sourcePosition.getLatitude();</span>
+<span class="fc" id="L101">        final var longitude = sourcePosition.getLongitude();</span>
+<span class="fc" id="L102">        final var height = sourcePosition.getHeight();</span>
+
+<span class="fc" id="L104">        final var vn = sourceVelocity.getVn();</span>
+<span class="fc" id="L105">        final var ve = sourceVelocity.getVe();</span>
+<span class="fc" id="L106">        final var vd = sourceVelocity.getVd();</span>
+
+<span class="fc" id="L108">        convertNEDtoECEF(latitude, longitude, height, vn, ve, vd, destinationPosition, destinationVelocity);</span>
+<span class="fc" id="L109">    }</span>
+
+    /**
+     * Converts curvilinear to cartesian position and velocity resolving axes
+     * from NED to ECEF.
+     * &lt;p&gt;
+     * Position is converted by {@link NEDtoECEFPositionConverter}. No object is created.
+     *
+     * @param latitude            latitude expressed in radians (rad).
+     * @param longitude           longitude expressed in radians (rad).
+     * @param height              height expressed in meters (m).
+     * @param vn                  north coordinate of velocity of body frame expressed
+     *                            in meters per second (m/s).
+     * @param ve                  east coordinate of velocity of body frame expressed
+     *                            in meters per second (m/s).
+     * @param vd                  down coordinate of velocity of body frame expressed
+     *                            in meters per second (m/s).
+     * @param destinationPosition instance where position resolved on ECEF frame will
+     *                            be stored.
+     * @param destinationVelocity instance where velocity resolved on ECEF frame will
+     *                            be stored.
+     */
+    public static void convertNEDtoECEF(final double latitude, final double longitude, final double height,
+                                        final double vn, final double ve, final double vd,
+                                        final ECEFPosition destinationPosition,
+                                        final ECEFVelocity destinationVelocity) {
+        // Convert position using (2.105) and (2.112)
+<span class="fc" id="L136">        NEDtoECEFPositionConverter.convertNEDtoECEF(latitude, longitude, height, destinationPosition);</span>
+
+<span class="fc" id="L138">        final var cosLat = Math.cos(latitude);</span>
+<span class="fc" id="L139">        final var sinLat = Math.sin(latitude);</span>
+<span class="fc" id="L140">        final var cosLong = Math.cos(longitude);</span>
+<span class="fc" id="L141">        final var sinLong = Math.sin(longitude);</span>
+
+        // Transform velocity using (2.73) with the NED to ECEF rotation of (2.150). Terms are added in the same
+        // order as a matrix product does, starting from zero, so that results (including signed zeros) match it
+<span class="fc" id="L145">        final var vx = 0.0 + -sinLat * cosLong * vn + -sinLong * ve + -cosLat * cosLong * vd;</span>
+<span class="fc" id="L146">        final var vy = 0.0 + -sinLat * sinLong * vn + cosLong * ve + -cosLat * sinLong * vd;</span>
+<span class="fc" id="L147">        final var vz = 0.0 + cosLat * vn + 0.0 * ve + -sinLat * vd;</span>
+
+<span class="fc" id="L149">        destinationVelocity.setCoordinates(vx, vy, vz);</span>
+<span class="fc" id="L150">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

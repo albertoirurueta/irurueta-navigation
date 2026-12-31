@@ -1,0 +1,3029 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Geodesic.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">com.irurueta:irurueta-navigation</a> &gt; <a href="index.source.html" class="el_package">com.irurueta.navigation.geodesic</a> &gt; <span class="el_source">Geodesic.java</span></div><h1>Geodesic.java</h1><pre class="source lang-java linenums">/*
+ * Copyright (C) 2018 Alberto Irurueta Carro (alberto@irurueta.com)
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.irurueta.navigation.geodesic;
+
+import com.irurueta.navigation.Constants;
+import com.irurueta.navigation.frames.NEDPosition;
+import com.irurueta.units.Angle;
+import com.irurueta.units.AngleConverter;
+import com.irurueta.units.AngleUnit;
+import com.irurueta.units.Distance;
+import com.irurueta.units.DistanceConverter;
+import com.irurueta.units.DistanceUnit;
+
+import java.util.List;
+import java.util.Set;
+
+/**
+ * Geodesic calculations.
+ * &lt;p&gt;
+ * The most common quantities are obtained with named methods: {@link #distance}, {@link #initialAzimuth},
+ * {@link #finalAzimuth} and {@link #destination}. Their {@code double} parameters and results are expressed in
+ * &lt;b&gt;radians&lt;/b&gt; and meters, and they also accept {@link Angle}, {@link Distance} and {@link NEDPosition} values.
+ * Unlike the rest of the methods, they reject latitudes out of range and non-finite inputs with an
+ * {@link IllegalArgumentException}. The height of a {@link NEDPosition} is ignored, because geodesics are computed
+ * on the surface of the ellipsoid.
+ * &lt;p&gt;
+ * The length of a path and the perimeter and area of a polygon are obtained from all their points at once with
+ * {@link #pathLength}, {@link #perimeter} and {@link #area}, whose coordinates are also expressed in radians. Use
+ * {@link PolygonArea} to add points incrementally.
+ * &lt;p&gt;
+ * The methods following GeographicLib, such as {@link #direct}, {@link #arcDirect},
+ * {@link #inverse(double, double, double, double)} or {@link #line}, express angles in &lt;b&gt;degrees&lt;/b&gt; and distances
+ * in meters. The exception is {@link #inverse(NEDPosition, NEDPosition)}, whose positions are expressed in radians.
+ * &lt;p&gt;
+ * The shortest path between two points on an ellipsoid at (&lt;i&gt;lat1&lt;/i&gt;, &lt;i&gt;lon1&lt;/i&gt;) and
+ * (&lt;i&gt;lat2&lt;/i&gt;, &lt;i&gt;lon2&lt;/i&gt;) is called the geodesic. Its length is &lt;i&gt;s12&lt;/i&gt; and the geodesic
+ * from point 1 to point 2 has azimuths &lt;i&gt;azi1&lt;/i&gt; and &lt;i&gt;azi2&lt;/i&gt; at the two end points. (The
+ * azimuth is the heading measured clockwise from north. &lt;i&gt;azi2&lt;/i&gt; is the &quot;forward&quot; azimuth, i.e.,
+ * the heading that takes you beyond point 2 not back to point 1.).
+ * Given &lt;i&gt;lat1&lt;/i&gt;, &lt;i&gt;lon1&lt;/i&gt;, &lt;i&gt;azi1&lt;/i&gt;, and &lt;i&gt;s12&lt;/i&gt;, we can determine &lt;i&gt;lat2&lt;/i&gt;,
+ * &lt;i&gt;lon2&lt;/i&gt;, and &lt;i&gt;azi2&lt;/i&gt;. This is the &lt;i&gt;direct&lt;/i&gt; geodesic problem and its solution is given
+ * by the function {@link #direct}. (If &lt;i&gt;s12&lt;/i&gt; is sufficiently large that the geodesic wraps
+ * more than halfway around the earth, there will be another geodesic between the points with
+ * a smaller &lt;i&gt;s12&lt;/i&gt;.)
+ * Given &lt;i&gt;lat1&lt;/i&gt;, &lt;i&gt;lon1&lt;/i&gt;, &lt;i&gt;lat2&lt;/i&gt;, and &lt;i&gt;lon2&lt;/i&gt;, we can determine &lt;i&gt;azi1&lt;/i&gt;,
+ * &lt;i&gt;azi2&lt;/i&gt;, and &lt;i&gt;s12&lt;/i&gt;. This is the &lt;i&gt;inverse&lt;/i&gt; geodesic problem, whose solution is
+ * given by {@link #inverse}. Usually, the solution to the inverse problem is unique. In cases where
+ * there are multiple solutions (all with the same &lt;i&gt;s12&lt;/i&gt;, of course), all the solutions can be
+ * easily generated once a particular solution is provided.
+ * The standard way of specifying the direct problem is to specify the distance &lt;i&gt;s12&lt;/i&gt; to the
+ * second point. However, it is sometimes useful instead to specify the arc length &lt;i&gt;a12&lt;/i&gt; (in
+ * degrees) on the auxiliary sphere. This is a mathematical construct used in solving the geodesic
+ * problems. The solution of the direct problem in this form is provided by {@link #arcDirect}. An
+ * arc length in excess of 180&amp;deg; indicates that the geodesic is not the shortest path. In addition,
+ * the arc length between an equatorial crossing and the next extremum of latitude for a geodesic is
+ * 90&amp;deg;.
+ * This class can also calculate several other quantities related to geodesics. These are:
+ * &lt;ul&gt;
+ *     &lt;li&gt;
+ *         &lt;i&gt;reduced length&lt;/i&gt;. If we fix the first point and increase &lt;i&gt;azi1&lt;/i&gt; by &lt;i&gt;dazi1&lt;/i&gt;
+ *         (radians), the second point is displaced &lt;i&gt;m12&lt;/i&gt; &lt;i&gt;dazi1&lt;/i&gt; in the direction
+ *         &lt;i&gt;azi2&lt;/i&gt; + 90&amp;deg;. The quantity &lt;i&gt;m12&lt;/i&gt; is called the &quot;reduced length&quot; and is
+ *         symmetric under interchange of the two points. On a curved surface the reduced length
+ *         obeys a symmetry relation, &lt;i&gt;m12&lt;/i&gt; + &lt;i&gt;m21&lt;/i&gt; = 0. On a flat surface, we have
+ *         &lt;i&gt;m12&lt;/i&gt; = &lt;i&gt;s12&lt;/i&gt;. The ratio &lt;i&gt;s12&lt;/i&gt;/&lt;i&gt;m12&lt;/i&gt; gives the azimuthal scale for
+ *         an azimuthal equidistant projection.
+ *     &lt;/li&gt;
+ *     &lt;li&gt;
+ *         &lt;i&gt;geodesic scale&lt;/i&gt;. Consider a reference geodesic and a second geodesic parallel to this
+ *         one at point 1 and separated by a small distance &lt;i&gt;dt&lt;/i&gt;. The separation of the two
+ *         geodesics at point 2 is &lt;i&gt;M12&lt;/i&gt;&lt;i&gt;dt&lt;/i&gt; where &lt;i&gt;M12&lt;/i&gt; is called the &quot;geodesic scale&quot;.
+ *         &lt;i&gt;M21&lt;/i&gt; is defined similarly (with the geodesics being parallel at point 2). On a flat
+ *         surface, we have &lt;i&gt;M12&lt;/i&gt; = &lt;i&gt;M21&lt;/i&gt; = 1. The quantity 1/&lt;i&gt;M12&lt;/i&gt; gives the scale
+ *         of the Cassini-Soldner projection.
+ *     &lt;/li&gt;
+ *     &lt;li&gt;
+ *         &lt;i&gt;area&lt;/i&gt;. The area between the geodesic from point 1 to point 2 and the equation is
+ *         represented by &lt;i&gt;S12&lt;/i&gt;; it is the area, measured counter-clockwise, of the geodesic
+ *         quadrilateral with corners (&lt;i&gt;lat1&lt;/i&gt;, &lt;i&gt;lon1&lt;/i&gt;), (0, &lt;i&gt;lon1&lt;/i&gt;), (0, &lt;i&gt;lon2&lt;/i&gt;), and
+ *         (&lt;i&gt;lat2&lt;/i&gt;, &lt;i&gt;lon2&lt;/i&gt;). It can be used to compute the area of any single geodesic
+ *         polygon.
+ *     &lt;/li&gt;
+ * &lt;/ul&gt;
+ * The quantities &lt;i&gt;m12&lt;/i&gt;, &lt;i&gt;M12&lt;/i&gt;, &lt;i&gt;M21&lt;/i&gt; which all specify the behavior of nearby geodesics
+ * obey addition rules. If points 1, 2, and 3 all lie on a single geodesic, then the following rules hold:
+ * &lt;ul&gt;
+ *     &lt;li&gt;
+ *         &lt;i&gt;s13&lt;/i&gt; = &lt;i&gt;s12&lt;/i&gt; + &lt;i&gt;s23&lt;/i&gt;
+ *     &lt;/li&gt;
+ *     &lt;li&gt;
+ *         &lt;i&gt;a13&lt;/i&gt; = &lt;i&gt;a12&lt;/i&gt; + &lt;i&gt;a23&lt;/i&gt;
+ *     &lt;/li&gt;
+ *     &lt;li&gt;
+ *         &lt;i&gt;S13&lt;/i&gt; = &lt;i&gt;S12&lt;/i&gt; + &lt;i&gt;S23&lt;/i&gt;
+ *     &lt;/li&gt;
+ *     &lt;li&gt;
+ *         &lt;i&gt;m13&lt;/i&gt; = &lt;i&gt;m12&lt;/i&gt; &lt;i&gt;M23&lt;/i&gt; + &lt;i&gt;m23&lt;/i&gt; &lt;i&gt;M21&lt;/i&gt;
+ *     &lt;/li&gt;
+ *     &lt;li&gt;
+ *         &lt;i&gt;M13&lt;/i&gt; = &lt;i&gt;M12&lt;/i&gt; &lt;i&gt;M23&lt;/i&gt; &amp;minus; (1 &amp;minus; &lt;i&gt;M12&lt;/i&gt; &lt;i&gt;M21&lt;/i&gt;) &lt;i&gt;m23&lt;/i&gt; / &lt;i&gt;m12&lt;/i&gt;
+ *     &lt;/li&gt;
+ *     &lt;li&gt;
+ *         &lt;i&gt;M31&lt;/i&gt; = &lt;i&gt;M32&lt;/i&gt; &lt;i&gt;M21&lt;/i&gt; &amp;minus; (1 &amp;minus; &lt;i&gt;M23&lt;/i&gt; &lt;i&gt;M32&lt;/i&gt;) &lt;i&gt;m12&lt;/i&gt; / &lt;i&gt;m23&lt;/i&gt;
+ *     &lt;/li&gt;
+ * &lt;/ul&gt;
+ * The results of the geodesic calculations are bundled up into a {@link GeodesicData} object which includes the
+ * input parameters and all the computed results, i.e. &lt;i&gt;lat1&lt;/i&gt;, &lt;i&gt;lon1&lt;/i&gt;, &lt;i&gt;azi1&lt;/i&gt;, &lt;i&gt;lat2&lt;/i&gt;,
+ * &lt;i&gt;lon2&lt;/i&gt;, &lt;i&gt;azi2&lt;/i&gt;, &lt;i&gt;s12&lt;/i&gt;, &lt;i&gt;a12&lt;/i&gt;, &lt;i&gt;m12&lt;/i&gt;, &lt;i&gt;M12&lt;/i&gt;, &lt;i&gt;M21&lt;/i&gt;, &lt;i&gt;S12&lt;/i&gt;.
+ * The functions {@link #direct(double, double, double, double, Set)},
+ * {@link #arcDirect(double, double, double, double, Set)} and {@link #inverse(double, double, double, double, Set)}
+ * include a final argument &lt;i&gt;outputs&lt;/i&gt; which allows you to specify which results should be computed and
+ * returned. If you omit &lt;i&gt;outputs&lt;/i&gt;, then the &quot;standard&quot; geodesic results are computed (latitudes,  longitudes,
+ * azimuths, and distance). &lt;i&gt;outputs&lt;/i&gt; is a set of {@link GeodesicOutput} values. For example, if
+ * you wish just to compute the distance between two points you would call, e.g.,
+ * &lt;pre&gt;
+ *     {@code
+ *     GeodesicData g = Geodesic.WGS84.inverse(lat1, lon1, lat2, lon2, EnumSet.of(GeodesicOutput.DISTANCE));
+ *     }
+ * &lt;/pre&gt;
+ * Additional functionality is provided by the {@link GeodesicLine} class, which allows a sequence of points along a
+ * geodesic to be computed.
+ * The shortest distance returned by the solution of the inverse problem is (obviously) uniquely defined. However, in
+ * a few special cases there are multiple azimuths which yield the same shortest distance. Here is a catalog of those
+ * cases:
+ * &lt;ul&gt;
+ *     &lt;li&gt;
+ *         &lt;i&gt;lat1&lt;/i&gt; = &amp;minus;&lt;i&gt;lat2&lt;/i&gt; (with neither point at a pole). If
+ *         &lt;i&gt;azi1&lt;/i&gt; = &lt;i&gt;azi2&lt;/i&gt;, the geodesic is unique. Otherwise there are two geodesics and the second one is
+ *         obtained by setting [&lt;i&gt;azi1&lt;/i&gt;, &lt;i&gt;azi2&lt;/i&gt;] &amp;rarr; [&lt;i&gt;azi2&lt;/i&gt;, &lt;i&gt;azi1&lt;/i&gt;], [&lt;i&gt;M12&lt;/i&gt;, &lt;i&gt;M21&lt;/i&gt;]
+ *         &amp;rarr; [&lt;i&gt;M21&lt;/i&gt;, &lt;i&gt;M12&lt;/i&gt;], &lt;i&gt;S12&lt;/i&gt; &amp;rarr; &amp;minus;&lt;i&gt;S12&lt;/i&gt;.
+ *         (This occurs when the longitude difference is near &amp;plusmn;180&amp;deg; for oblate ellipsoids.)
+ *     &lt;/li&gt;
+ *     &lt;li&gt;
+ *         &lt;i&gt;lon2&lt;/i&gt; = &lt;i&gt;lon1&lt;/i&gt; + 180&amp;deg; (with neither point at pole). If &lt;i&gt;azi1&lt;/i&gt; = 0&amp;deg; or
+ *         &amp;plusmn;180&amp;deg;, the geodesic is unique. Otherwise there are two geodesics and the second one is obtained
+ *         by setting [&lt;i&gt;azi1&lt;/i&gt;, &lt;i&gt;azi2&lt;/i&gt;] &amp;rarr; [&amp;minus;&lt;i&gt;azi1&lt;/i&gt;, &amp;minus;&lt;i&gt;azi2&lt;/i&gt;], &lt;i&gt;S12&lt;/i&gt; &amp;rarr;
+ *         &amp;minus; &lt;i&gt;S12&lt;/i&gt;. (This occurs when &lt;i&gt;lat2&lt;/i&gt; is near &amp;minus;&lt;i&gt;lat1&lt;/i&gt; for prolate ellipsoids.)
+ *     &lt;/li&gt;
+ *     &lt;li&gt;
+ *         Points 1 and 2 at opposite poles. There are infinitely many geodesics which can be generated by setting
+ *         [&lt;i&gt;azi1&lt;/i&gt;, &lt;i&gt;azi2&lt;/i&gt;] &amp;rarr; [&lt;i&gt;azi1&lt;/i&gt;, &lt;i&gt;azi2&lt;/i&gt;] + [&lt;i&gt;d&lt;/i&gt;, &amp;minus;&lt;i&gt;d&lt;/i&gt;], for arbitrary
+ *         &lt;i&gt;d&lt;/i&gt;. (For spheres, this prescription applies when points 1 and 2 are antipodal.)
+ *     &lt;/li&gt;
+ *     &lt;li&gt;
+ *         &lt;i&gt;s12&lt;/i&gt; = 0 (coincident points). There are infinitely many geodesics which can be generated by setting
+ *         [&lt;i&gt;azi1&lt;/i&gt;, &lt;i&gt;azi2&lt;/i&gt;] &amp;rarr; [&lt;i&gt;azi1&lt;/i&gt;, &lt;i&gt;azi2&lt;/i&gt;] + [&lt;i&gt;d&lt;/i&gt;, &lt;i&gt;d&lt;/i&gt;], for arbitrary &lt;i&gt;d&lt;/i&gt;.
+ *     &lt;/li&gt;
+ * &lt;/ul&gt;
+ * The calculations are accurate to better than 15nm (15 nanometers) for the WGS84 ellipsoid. See Sec. 9 of
+ * &lt;a href=&quot;https://arxiv.org/abs/1102.1215v1&quot;&gt;arXiv:1102.1215v1&lt;/a&gt; for details. The algorithms used by this class are
+ * based on series expansions using the flattening &lt;i&gt;f&lt;/i&gt; as a small parameter. These are only accurate for |&lt;i&gt;f&lt;/i&gt;|
+ * &amp;lt; 0.02; however reasonably accurate results will be obtained for |&lt;i&gt;f&lt;/i&gt;| &amp;lt; 0.2. Here is a table with the
+ * same equatorial radius as the WGS84 ellipsoid and different values of the flattening.
+ * &lt;pre&gt;
+ *     |f|      error
+ *     0.01     25 nm
+ *     0.02     30 nm
+ *     0.05     10 um
+ *     0.1      1.5 mm
+ *     0.2      300 mm
+ * &lt;/pre&gt;
+ * The algorithms are described in
+ * &lt;ul&gt;
+ *     &lt;li&gt;
+ *         C.F.F Karney, &lt;a href=&quot;https://doi.org/10.1007/s00190-012-0578-z&quot;&gt;Algorithms for geodesics&lt;/a&gt;,
+ *         J. Geodesy &lt;b&gt;87&lt;/b&gt;, 43&amp;ndash;55 (2013)
+ *     &lt;/li&gt;
+ * &lt;/ul&gt;
+ * Example of use:
+ * &lt;pre&gt;
+ *     {@code
+ *     //Solve the direct geodesic problem.
+ *
+ *     //This program reads in lines with lat1, lon1, azi1, s12 and prints out lines with lat2, lon2, azi2
+ *     //(for the WGS84 ellipsoid).
+ *
+ *     import java.util.*;
+ *     import com.irurueta.navigation.geodesic.*;
+ *
+ *     public class Direct {
+ *         public static void main(String[] args) {
+ *             try {
+ *                 Scanner in = new Scanner(System.in);
+ *                 double lat1, lon1, azi1, s12;
+ *                 while (true) {
+ *                     lat1 = in.nextDouble();
+ *                     lon1 = in.nextDouble();
+ *                     azi1 = in.nextDouble();
+ *                     s12 = in.nextDouble();
+ *
+ *                     GeodesicData g = Geodesic.WGS84.direct(lat1, lon1, azi1, s12);
+ *                     System.out.println(g.getLat2() + &quot; &quot; + g.getLon2() + &quot; &quot; + g.getAzi2());
+ *                 }
+ *             } catch (Exception e) { }
+ *         }
+ *     }
+ *     }
+ * &lt;/pre&gt;
+ */
+@SuppressWarnings(&quot;DuplicatedCode&quot;)
+public class Geodesic {
+
+    /**
+     * A global instantiation of Geodesic with the parameters for the WGS84 ellipsoid: equatorial radius expressed in
+     * meters and dimensionless flattening.
+     */
+<span class="fc" id="L220">    public static final Geodesic WGS84 =</span>
+            new Geodesic(Constants.EARTH_EQUATORIAL_RADIUS_WGS84, Constants.EARTH_FLATTENING_WGS84);
+
+    /**
+     * The order of the expansions used.
+     */
+    protected static final int GEODESIC_ORDER = 6;
+
+    /**
+     * Order of the expansion of A1.
+     */
+    protected static final int NA1 = GEODESIC_ORDER;
+
+    /**
+     * Order of the expansion of the coefficients C1.
+     */
+    protected static final int NC1 = GEODESIC_ORDER;
+
+    /**
+     * Order of the expansion of the coefficients C1'.
+     */
+    protected static final int NC1P = GEODESIC_ORDER;
+
+    /**
+     * Order of the expansion of A2.
+     */
+    protected static final int NA2 = GEODESIC_ORDER;
+
+    /**
+     * Order of the expansion of the coefficients C2.
+     */
+    protected static final int NC2 = GEODESIC_ORDER;
+
+    /**
+     * Order of the expansion of A3.
+     */
+    protected static final int NA3 = GEODESIC_ORDER;
+
+    /**
+     * Number of coefficients of the expansion of A3.
+     */
+    protected static final int NA3X = NA3;
+
+    /**
+     * Order of the expansion of the coefficients C3.
+     */
+    protected static final int NC3 = GEODESIC_ORDER;
+
+    /**
+     * Number of coefficients of the expansion of C3.
+     */
+    protected static final int NC3X = NC3 * (NC3 - 1) / 2;
+
+    /**
+     * Order of the expansion of the coefficients C4.
+     */
+    protected static final int NC4 = GEODESIC_ORDER;
+
+    /**
+     * Number of coefficients of the expansion of C4.
+     */
+    protected static final int NC4X = NC4 * (NC4 + 1) / 2;
+
+    /**
+     * Underflow guard. We require TINY * epsilon() &amp;lt; 0 and TINY + epsilon() == epsilon()
+     */
+<span class="fc" id="L286">    protected static final double TINY = Math.sqrt(GeoMath.MIN);</span>
+
+    /**
+     * Maximum number of Newton's method iterations before bisection is favoured.
+     */
+    private static final int MAXIT1 = 20;
+
+    /**
+     * Maximum total number of iterations solving the inverse problem.
+     */
+    private static final int MAXIT2 = MAXIT1 + GeoMath.DIGITS + 10;
+
+    /**
+     * Base tolerance, equal to {@link GeoMath#EPSILON}. It is written as a literal so that it is a compile-time
+     * constant: {@link #WGS84} is created before the other static fields of this class are initialized, and its
+     * constructor would otherwise read the tolerances derived from this one as zero.
+     */
+    private static final double TOL0 = 0x1.0p-52;
+
+    /**
+     * Increase multiplier in defn of TOl1 from 100 to 200 to fix inverse case
+     * 52.784459412564 0 -52.784459512563990912 179.634407464943777557.
+     */
+    private static final double TOL1 = 200 * TOL0;
+
+    /**
+     * Square root of the base tolerance. It is written as a literal so that it is a compile-time constant, as
+     * {@link #TOL0}.
+     */
+    private static final double TOL2 = 0x1.0p-26;
+
+    /**
+     * Check on bisection interval.
+     */
+    private static final double TOLB = TOL0 * TOL2;
+
+    /**
+     * Threshold used to detect nearly antipodal points.
+     */
+    private static final double XTHRESH = 1000 * TOL2;
+
+    /**
+     * Maximum absolute value of a latitude (radians).
+     */
+    private static final double MAX_LATITUDE_RADIANS = Math.PI / 2.0;
+
+    /**
+     * Maximum absolute value of a latitude (degrees).
+     */
+    private static final double MAX_LATITUDE_DEGREES = 90.0;
+
+    /**
+     * Name of a latitude in exception messages.
+     */
+    private static final String LATITUDE_NAME = &quot;Latitude&quot;;
+
+    /**
+     * Name of a longitude in exception messages.
+     */
+    private static final String LONGITUDE_NAME = &quot;Longitude&quot;;
+
+    /**
+     * Name of an azimuth in exception messages.
+     */
+    private static final String AZIMUTH_NAME = &quot;Azimuth&quot;;
+
+    /**
+     * Name of a distance in exception messages.
+     */
+    private static final String DISTANCE_NAME = &quot;Distance&quot;;
+
+    /**
+     * Exception message for a latitude out of range.
+     */
+    private static final String LATITUDE_OUT_OF_RANGE_MESSAGE = &quot;Latitude is out of range&quot;;
+
+    /**
+     * Equatorial radius of the ellipsoid (meters).
+     */
+    protected final double a;
+
+    /**
+     * Flattening of the ellipsoid.
+     */
+    protected final double f;
+
+    /**
+     * Value of 1 - f.
+     */
+    protected final double f1;
+
+    /**
+     * Eccentricity squared.
+     */
+    protected final double e2;
+
+    /**
+     * Second eccentricity squared.
+     */
+    protected final double ep2;
+
+    /**
+     * Polar semi-axis of the ellipsoid (meters).
+     */
+    protected final double b;
+
+    /**
+     * Authalic radius squared.
+     */
+    protected final double c2;
+
+    /**
+     * Third flattening of the ellipsoid.
+     */
+    private final double n;
+
+    /**
+     * Threshold on sig12 below which a line is considered really short.
+     */
+    private final double etol2;
+
+    /**
+     * Coefficients of the expansion of A3.
+     */
+    private final double[] a3x;
+
+    /**
+     * Coefficients of the expansion of C3.
+     */
+    private final double[] c3x;
+
+    /**
+     * Coefficients of the expansion of C4.
+     */
+    private final double[] c4x;
+
+    /**
+     * Constructor for an ellipsoid with the given equatorial radius and flattening.
+     *
+     * @param a equatorial radius (meters).
+     * @param f flattening of ellipsoid (dimensionless). Setting &lt;i&gt;f&lt;/i&gt; = 0 gives a sphere. Negative &lt;i&gt;f&lt;/i&gt; gives a
+     *          prolate ellipsoid.
+     * @throws IllegalArgumentException if the equatorial radius &lt;i&gt;a&lt;/i&gt; or the polar semi-axis
+     *                                  (1 &amp;minus; &lt;i&gt;f&lt;/i&gt;) &lt;i&gt;a&lt;/i&gt;, both in meters, is not finite and positive.
+     */
+<span class="fc" id="L431">    public Geodesic(final double a, final double f) {</span>
+<span class="fc" id="L432">        this.a = a;</span>
+<span class="fc" id="L433">        this.f = f;</span>
+<span class="fc" id="L434">        f1 = 1 - this.f;</span>
+<span class="fc" id="L435">        e2 = this.f * (2 - this.f);</span>
+
+        // e2 / (1 - e2)
+<span class="fc" id="L438">        ep2 = e2 / GeoMath.sq(f1);</span>
+<span class="fc" id="L439">        n = this.f / (2 - this.f);</span>
+<span class="fc" id="L440">        b = this.a * f1;</span>
+
+        // authalic radius squared
+<span class="fc bfc" id="L443" title="All 2 branches covered.">        final var tmp = e2 &gt; 0 ? GeoMath.atanh(Math.sqrt(e2)) : Math.atan(Math.sqrt(-e2));</span>
+<span class="fc bfc" id="L444" title="All 2 branches covered.">        c2 = (GeoMath.sq(this.a) + GeoMath.sq(b) * (e2 == 0 ? 1 : tmp / Math.sqrt(Math.abs(e2)))) / 2;</span>
+
+        // The sig12 threshold for &quot;really short&quot;. Using the auxiliary sphere solution with dnm computed at
+        // (bet1 + bet2) / 2, the relative error in the azimuth consistency check is
+        // sig12^2 * abs(f) * min(1, 1 - f/2) / 2.
+        // (Error measured for 1/100 &lt; b/a &lt; 100 and abs(f) &gt;= 1/1000. For a given f and sig12, the max error occurs for
+        // lines near the pole. If the old rule for computing dnm = (dn1 + dn2)/2 is used, then the error increases by
+        // a factor of 2.) Setting this equal to epsilon gives sig12 = etol2. Here 0.1 is a safety factor (error
+        // decreased by 100) and max(0.001, abs(f)) stops etol2 getting too large in the nearly spherical case.
+<span class="fc" id="L453">        etol2 = 0.1 * TOL2 / Math.sqrt(Math.max(0.001, Math.abs(this.f)) * Math.min(1.0, 1 - this.f / 2) / 2);</span>
+
+<span class="pc bpc" id="L455" title="1 of 4 branches missed.">        if (!(GeoMath.isFinite(this.a) &amp;&amp; this.a &gt; 0)) {</span>
+<span class="fc" id="L456">            throw new IllegalArgumentException(&quot;Equatorial radius is not positive&quot;);</span>
+        }
+<span class="pc bpc" id="L458" title="1 of 4 branches missed.">        if (!(GeoMath.isFinite(b) &amp;&amp; b &gt; 0)) {</span>
+<span class="fc" id="L459">            throw new IllegalArgumentException(&quot;Polar semi-axis is not positive&quot;);</span>
+        }
+<span class="fc" id="L461">        a3x = new double[NA3X];</span>
+<span class="fc" id="L462">        c3x = new double[NC3X];</span>
+<span class="fc" id="L463">        c4x = new double[NC4X];</span>
+
+<span class="fc" id="L465">        a3coeff();</span>
+<span class="fc" id="L466">        c3coeff();</span>
+<span class="fc" id="L467">        c4coeff();</span>
+<span class="fc" id="L468">    }</span>
+
+    /**
+     * Computes the length of the shortest geodesic between two points.
+     *
+     * @param lat1 latitude of point 1 (radians), in the range [&amp;minus;&amp;pi;/2, &amp;pi;/2].
+     * @param lon1 longitude of point 1 (radians).
+     * @param lat2 latitude of point 2 (radians), in the range [&amp;minus;&amp;pi;/2, &amp;pi;/2].
+     * @param lon2 longitude of point 2 (radians).
+     * @return distance between both points (meters).
+     * @throws IllegalArgumentException if a latitude is outside [&amp;minus;&amp;pi;/2, &amp;pi;/2] radians or an input is not
+     *                                  finite.
+     */
+    public double distance(final double lat1, final double lon1, final double lat2, final double lon2) {
+<span class="fc" id="L482">        return inverseRadians(lat1, lon1, lat2, lon2, GeodesicMask.DISTANCE).getS12();</span>
+    }
+
+    /**
+     * Computes the length of the shortest geodesic between two points.
+     *
+     * @param lat1 latitude of point 1, in the range [&amp;minus;90&amp;deg;, 90&amp;deg;].
+     * @param lon1 longitude of point 1.
+     * @param lat2 latitude of point 2, in the range [&amp;minus;90&amp;deg;, 90&amp;deg;].
+     * @param lon2 longitude of point 2.
+     * @return a new distance between both points, expressed in meters.
+     * @throws IllegalArgumentException if a latitude is outside [&amp;minus;90&amp;deg;, 90&amp;deg;] or an input is not finite.
+     */
+    public Distance distance(final Angle lat1, final Angle lon1, final Angle lat2, final Angle lon2) {
+<span class="fc" id="L496">        return distance(lat1, lon1, lat2, lon2, new Distance(0.0, DistanceUnit.METER));</span>
+    }
+
+    /**
+     * Computes the length of the shortest geodesic between two points.
+     *
+     * @param lat1   latitude of point 1, in the range [&amp;minus;90&amp;deg;, 90&amp;deg;].
+     * @param lon1   longitude of point 1.
+     * @param lat2   latitude of point 2, in the range [&amp;minus;90&amp;deg;, 90&amp;deg;].
+     * @param lon2   longitude of point 2.
+     * @param result instance where the distance is stored, expressed in meters.
+     * @return the provided result instance.
+     * @throws IllegalArgumentException if a latitude is outside [&amp;minus;90&amp;deg;, 90&amp;deg;] or an input is not finite.
+     */
+    public Distance distance(
+            final Angle lat1, final Angle lon1, final Angle lat2, final Angle lon2, final Distance result) {
+<span class="fc" id="L512">        return toMeters(inverseAngles(lat1, lon1, lat2, lon2, GeodesicMask.DISTANCE).getS12(), result);</span>
+    }
+
+    /**
+     * Computes the length of the shortest geodesic between two positions on the surface of the ellipsoid.
+     * Heights are ignored.
+     *
+     * @param start position of point 1. Its height is ignored.
+     * @param end   position of point 2. Its height is ignored.
+     * @return a new distance between both positions, expressed in meters.
+     * @throws IllegalArgumentException if a latitude is outside [&amp;minus;&amp;pi;/2, &amp;pi;/2] radians, or a latitude or
+     *                                  longitude is not finite.
+     */
+    public Distance distance(final NEDPosition start, final NEDPosition end) {
+<span class="fc" id="L526">        return distance(start, end, new Distance(0.0, DistanceUnit.METER));</span>
+    }
+
+    /**
+     * Computes the length of the shortest geodesic between two positions on the surface of the ellipsoid.
+     * Heights are ignored.
+     *
+     * @param start  position of point 1. Its height is ignored.
+     * @param end    position of point 2. Its height is ignored.
+     * @param result instance where the distance is stored, expressed in meters.
+     * @return the provided result instance.
+     * @throws IllegalArgumentException if a latitude is outside [&amp;minus;&amp;pi;/2, &amp;pi;/2] radians, or a latitude or
+     *                                  longitude is not finite.
+     */
+    public Distance distance(final NEDPosition start, final NEDPosition end, final Distance result) {
+<span class="fc" id="L541">        return toMeters(inversePositions(start, end, GeodesicMask.DISTANCE).getS12(), result);</span>
+    }
+
+    /**
+     * Computes the initial azimuth of the shortest geodesic between two points, this is, its azimuth at point 1,
+     * measured clockwise from north.
+     *
+     * @param lat1 latitude of point 1 (radians), in the range [&amp;minus;&amp;pi;/2, &amp;pi;/2].
+     * @param lon1 longitude of point 1 (radians).
+     * @param lat2 latitude of point 2 (radians), in the range [&amp;minus;&amp;pi;/2, &amp;pi;/2].
+     * @param lon2 longitude of point 2 (radians).
+     * @return initial azimuth (radians), in the range [&amp;minus;&amp;pi;, &amp;pi;].
+     * @throws IllegalArgumentException if a latitude is outside [&amp;minus;&amp;pi;/2, &amp;pi;/2] radians or an input is not
+     *                                  finite.
+     */
+    public double initialAzimuth(final double lat1, final double lon1, final double lat2, final double lon2) {
+<span class="fc" id="L557">        return Math.toRadians(inverseRadians(lat1, lon1, lat2, lon2, GeodesicMask.AZIMUTH).getAzi1());</span>
+    }
+
+    /**
+     * Computes the initial azimuth of the shortest geodesic between two points, this is, its azimuth at point 1,
+     * measured clockwise from north.
+     *
+     * @param lat1 latitude of point 1, in the range [&amp;minus;90&amp;deg;, 90&amp;deg;].
+     * @param lon1 longitude of point 1.
+     * @param lat2 latitude of point 2, in the range [&amp;minus;90&amp;deg;, 90&amp;deg;].
+     * @param lon2 longitude of point 2.
+     * @return a new angle containing the initial azimuth, expressed in radians in the range [&amp;minus;&amp;pi;, &amp;pi;].
+     * @throws IllegalArgumentException if a latitude is outside [&amp;minus;90&amp;deg;, 90&amp;deg;] or an input is not finite.
+     */
+    public Angle initialAzimuth(final Angle lat1, final Angle lon1, final Angle lat2, final Angle lon2) {
+<span class="fc" id="L572">        return initialAzimuth(lat1, lon1, lat2, lon2, new Angle(0.0, AngleUnit.RADIANS));</span>
+    }
+
+    /**
+     * Computes the initial azimuth of the shortest geodesic between two points, this is, its azimuth at point 1,
+     * measured clockwise from north.
+     *
+     * @param lat1   latitude of point 1, in the range [&amp;minus;90&amp;deg;, 90&amp;deg;].
+     * @param lon1   longitude of point 1.
+     * @param lat2   latitude of point 2, in the range [&amp;minus;90&amp;deg;, 90&amp;deg;].
+     * @param lon2   longitude of point 2.
+     * @param result instance where the initial azimuth is stored, expressed in radians.
+     * @return the provided result instance.
+     * @throws IllegalArgumentException if a latitude is outside [&amp;minus;90&amp;deg;, 90&amp;deg;] or an input is not finite.
+     */
+    public Angle initialAzimuth(
+            final Angle lat1, final Angle lon1, final Angle lat2, final Angle lon2, final Angle result) {
+<span class="fc" id="L589">        return toAngle(inverseAngles(lat1, lon1, lat2, lon2, GeodesicMask.AZIMUTH).getAzi1(), result);</span>
+    }
+
+    /**
+     * Computes the initial azimuth of the shortest geodesic between two positions on the surface of the ellipsoid,
+     * this is, its azimuth at point 1, measured clockwise from north.
+     * Heights are ignored.
+     *
+     * @param start position of point 1. Its height is ignored.
+     * @param end   position of point 2. Its height is ignored.
+     * @return a new angle containing the initial azimuth, expressed in radians in the range [&amp;minus;&amp;pi;, &amp;pi;].
+     * @throws IllegalArgumentException if a latitude is outside [&amp;minus;&amp;pi;/2, &amp;pi;/2] radians, or a latitude or
+     *                                  longitude is not finite.
+     */
+    public Angle initialAzimuth(final NEDPosition start, final NEDPosition end) {
+<span class="fc" id="L604">        return initialAzimuth(start, end, new Angle(0.0, AngleUnit.RADIANS));</span>
+    }
+
+    /**
+     * Computes the initial azimuth of the shortest geodesic between two positions on the surface of the ellipsoid,
+     * this is, its azimuth at point 1, measured clockwise from north.
+     * Heights are ignored.
+     *
+     * @param start  position of point 1. Its height is ignored.
+     * @param end    position of point 2. Its height is ignored.
+     * @param result instance where the initial azimuth is stored, expressed in radians.
+     * @return the provided result instance.
+     * @throws IllegalArgumentException if a latitude is outside [&amp;minus;&amp;pi;/2, &amp;pi;/2] radians, or a latitude or
+     *                                  longitude is not finite.
+     */
+    public Angle initialAzimuth(final NEDPosition start, final NEDPosition end, final Angle result) {
+<span class="fc" id="L620">        return toAngle(inversePositions(start, end, GeodesicMask.AZIMUTH).getAzi1(), result);</span>
+    }
+
+    /**
+     * Computes the final azimuth of the shortest geodesic between two points, this is, its azimuth at point 2,
+     * measured clockwise from north in the forward direction.
+     *
+     * @param lat1 latitude of point 1 (radians), in the range [&amp;minus;&amp;pi;/2, &amp;pi;/2].
+     * @param lon1 longitude of point 1 (radians).
+     * @param lat2 latitude of point 2 (radians), in the range [&amp;minus;&amp;pi;/2, &amp;pi;/2].
+     * @param lon2 longitude of point 2 (radians).
+     * @return final azimuth (radians), in the range [&amp;minus;&amp;pi;, &amp;pi;].
+     * @throws IllegalArgumentException if a latitude is outside [&amp;minus;&amp;pi;/2, &amp;pi;/2] radians or an input is not
+     *                                  finite.
+     */
+    public double finalAzimuth(final double lat1, final double lon1, final double lat2, final double lon2) {
+<span class="fc" id="L636">        return Math.toRadians(inverseRadians(lat1, lon1, lat2, lon2, GeodesicMask.AZIMUTH).getAzi2());</span>
+    }
+
+    /**
+     * Computes the final azimuth of the shortest geodesic between two points, this is, its azimuth at point 2,
+     * measured clockwise from north in the forward direction.
+     *
+     * @param lat1 latitude of point 1, in the range [&amp;minus;90&amp;deg;, 90&amp;deg;].
+     * @param lon1 longitude of point 1.
+     * @param lat2 latitude of point 2, in the range [&amp;minus;90&amp;deg;, 90&amp;deg;].
+     * @param lon2 longitude of point 2.
+     * @return a new angle containing the final azimuth, expressed in radians in the range [&amp;minus;&amp;pi;, &amp;pi;].
+     * @throws IllegalArgumentException if a latitude is outside [&amp;minus;90&amp;deg;, 90&amp;deg;] or an input is not finite.
+     */
+    public Angle finalAzimuth(final Angle lat1, final Angle lon1, final Angle lat2, final Angle lon2) {
+<span class="fc" id="L651">        return finalAzimuth(lat1, lon1, lat2, lon2, new Angle(0.0, AngleUnit.RADIANS));</span>
+    }
+
+    /**
+     * Computes the final azimuth of the shortest geodesic between two points, this is, its azimuth at point 2,
+     * measured clockwise from north in the forward direction.
+     *
+     * @param lat1   latitude of point 1, in the range [&amp;minus;90&amp;deg;, 90&amp;deg;].
+     * @param lon1   longitude of point 1.
+     * @param lat2   latitude of point 2, in the range [&amp;minus;90&amp;deg;, 90&amp;deg;].
+     * @param lon2   longitude of point 2.
+     * @param result instance where the final azimuth is stored, expressed in radians.
+     * @return the provided result instance.
+     * @throws IllegalArgumentException if a latitude is outside [&amp;minus;90&amp;deg;, 90&amp;deg;] or an input is not finite.
+     */
+    public Angle finalAzimuth(
+            final Angle lat1, final Angle lon1, final Angle lat2, final Angle lon2, final Angle result) {
+<span class="fc" id="L668">        return toAngle(inverseAngles(lat1, lon1, lat2, lon2, GeodesicMask.AZIMUTH).getAzi2(), result);</span>
+    }
+
+    /**
+     * Computes the final azimuth of the shortest geodesic between two positions on the surface of the ellipsoid,
+     * this is, its azimuth at point 2, measured clockwise from north in the forward direction.
+     * Heights are ignored.
+     *
+     * @param start position of point 1. Its height is ignored.
+     * @param end   position of point 2. Its height is ignored.
+     * @return a new angle containing the final azimuth, expressed in radians in the range [&amp;minus;&amp;pi;, &amp;pi;].
+     * @throws IllegalArgumentException if a latitude is outside [&amp;minus;&amp;pi;/2, &amp;pi;/2] radians, or a latitude or
+     *                                  longitude is not finite.
+     */
+    public Angle finalAzimuth(final NEDPosition start, final NEDPosition end) {
+<span class="fc" id="L683">        return finalAzimuth(start, end, new Angle(0.0, AngleUnit.RADIANS));</span>
+    }
+
+    /**
+     * Computes the final azimuth of the shortest geodesic between two positions on the surface of the ellipsoid,
+     * this is, its azimuth at point 2, measured clockwise from north in the forward direction.
+     * Heights are ignored.
+     *
+     * @param start  position of point 1. Its height is ignored.
+     * @param end    position of point 2. Its height is ignored.
+     * @param result instance where the final azimuth is stored, expressed in radians.
+     * @return the provided result instance.
+     * @throws IllegalArgumentException if a latitude is outside [&amp;minus;&amp;pi;/2, &amp;pi;/2] radians, or a latitude or
+     *                                  longitude is not finite.
+     */
+    public Angle finalAzimuth(final NEDPosition start, final NEDPosition end, final Angle result) {
+<span class="fc" id="L699">        return toAngle(inversePositions(start, end, GeodesicMask.AZIMUTH).getAzi2(), result);</span>
+    }
+
+    /**
+     * Computes the point reached by travelling a distance along the geodesic leaving point 1 with a given azimuth.
+     *
+     * @param lat1     latitude of point 1 (radians), in the range [&amp;minus;&amp;pi;/2, &amp;pi;/2].
+     * @param lon1     longitude of point 1 (radians).
+     * @param azimuth  azimuth at point 1 (radians).
+     * @param distance distance to travel (meters); it can be negative.
+     * @return a {@link GeodesicData} object with the same fields as {@link #direct(double, double, double, double)}.
+     * Its symbolic getters express angles in degrees and distances in meters.
+     * @throws IllegalArgumentException if the latitude is outside [&amp;minus;&amp;pi;/2, &amp;pi;/2] radians or an input is not
+     *                                  finite.
+     */
+    public GeodesicData destination(
+            final double lat1, final double lon1, final double azimuth, final double distance) {
+<span class="fc" id="L716">        return directDegrees(toLatitudeDegrees(lat1), toDegrees(lon1, LONGITUDE_NAME),</span>
+<span class="fc" id="L717">                toDegrees(azimuth, AZIMUTH_NAME), distance);</span>
+    }
+
+    /**
+     * Computes the point reached by travelling a distance along the geodesic leaving point 1 with a given azimuth.
+     *
+     * @param lat1     latitude of point 1, in the range [&amp;minus;90&amp;deg;, 90&amp;deg;].
+     * @param lon1     longitude of point 1.
+     * @param azimuth  azimuth at point 1.
+     * @param distance distance to travel; it can be negative.
+     * @return a {@link GeodesicData} object with the same fields as {@link #direct(double, double, double, double)}.
+     * Its symbolic getters express angles in degrees and distances in meters.
+     * @throws IllegalArgumentException if the latitude is outside [&amp;minus;90&amp;deg;, 90&amp;deg;] or an input is not finite.
+     */
+    public GeodesicData destination(
+            final Angle lat1, final Angle lon1, final Angle azimuth, final Distance distance) {
+<span class="fc" id="L733">        return directDegrees(toLatitudeDegrees(lat1), toDegrees(lon1, LONGITUDE_NAME),</span>
+<span class="fc" id="L734">                toDegrees(azimuth, AZIMUTH_NAME), toMetersValue(distance));</span>
+    }
+
+    /**
+     * Computes the point reached by travelling a distance along the geodesic leaving point 1 with a given azimuth.
+     *
+     * @param start    position of point 1. Its height is ignored.
+     * @param azimuth  azimuth at point 1.
+     * @param distance distance to travel; it can be negative.
+     * @return a {@link GeodesicData} object with the same fields as {@link #direct(double, double, double, double)}.
+     * Its symbolic getters express angles in degrees and distances in meters.
+     * @throws IllegalArgumentException if the latitude is outside [&amp;minus;&amp;pi;/2, &amp;pi;/2] radians or an input is not
+     *                                  finite.
+     */
+    public GeodesicData destination(final NEDPosition start, final Angle azimuth, final Distance distance) {
+<span class="fc" id="L749">        return directDegrees(toLatitudeDegrees(start.getLatitude()), toDegrees(start.getLongitude(), LONGITUDE_NAME),</span>
+<span class="fc" id="L750">                toDegrees(azimuth, AZIMUTH_NAME), toMetersValue(distance));</span>
+    }
+
+    /**
+     * Computes the length of an open path, made of the shortest geodesics joining consecutive points. The last point
+     * is not joined with the first one. Points are on the surface of the ellipsoid, so heights are not taken into
+     * account. Use {@link PolygonArea} to add points incrementally.
+     *
+     * @param latitudes  latitudes of the points (radians), in the range [&amp;minus;&amp;pi;/2, &amp;pi;/2].
+     * @param longitudes longitudes of the points (radians), in the same order as the latitudes.
+     * @return length of the path (meters), which is zero for fewer than two points.
+     * @throws IllegalArgumentException if both arrays have different lengths, a latitude is outside
+     *                                  [&amp;minus;&amp;pi;/2, &amp;pi;/2] radians, or a latitude or longitude is not finite.
+     */
+    public double pathLength(final double[] latitudes, final double[] longitudes) {
+<span class="fc" id="L765">        return computePolygon(latitudes, longitudes, true).getPerimeter();</span>
+    }
+
+    /**
+     * Computes the length of an open path, made of the shortest geodesics joining consecutive points. The last point
+     * is not joined with the first one. Points are on the surface of the ellipsoid, so heights are not taken into
+     * account. Use {@link PolygonArea} to add points incrementally.
+     *
+     * @param positions positions of the points. Their heights are ignored.
+     * @return length of the path (meters), which is zero for fewer than two points.
+     * @throws IllegalArgumentException if a latitude is outside [&amp;minus;&amp;pi;/2, &amp;pi;/2] radians, or a latitude or
+     *                                  longitude is not finite.
+     */
+    public double pathLength(final List&lt;NEDPosition&gt; positions) {
+<span class="fc" id="L779">        return pathLength(latitudesOf(positions), longitudesOf(positions));</span>
+    }
+
+    /**
+     * Computes the perimeter of a closed polygon, made of the shortest geodesics joining consecutive points and the
+     * last point with the first one. The first point does not need to be repeated at the end. Points are on the
+     * surface of the ellipsoid, so heights are not taken into account. Use {@link PolygonArea} to add points
+     * incrementally.
+     *
+     * @param latitudes  latitudes of the points (radians), in the range [&amp;minus;&amp;pi;/2, &amp;pi;/2].
+     * @param longitudes longitudes of the points (radians), in the same order as the latitudes.
+     * @return perimeter of the polygon (meters), which is zero for fewer than two points.
+     * @throws IllegalArgumentException if both arrays have different lengths, a latitude is outside
+     *                                  [&amp;minus;&amp;pi;/2, &amp;pi;/2] radians, or a latitude or longitude is not finite.
+     */
+    public double perimeter(final double[] latitudes, final double[] longitudes) {
+<span class="fc" id="L795">        return computePolygon(latitudes, longitudes, false).getPerimeter();</span>
+    }
+
+    /**
+     * Computes the perimeter of a closed polygon, made of the shortest geodesics joining consecutive points and the
+     * last point with the first one. The first point does not need to be repeated at the end. Points are on the
+     * surface of the ellipsoid, so heights are not taken into account. Use {@link PolygonArea} to add points
+     * incrementally.
+     *
+     * @param positions positions of the points. Their heights are ignored.
+     * @return perimeter of the polygon (meters), which is zero for fewer than two points.
+     * @throws IllegalArgumentException if a latitude is outside [&amp;minus;&amp;pi;/2, &amp;pi;/2] radians, or a latitude or
+     *                                  longitude is not finite.
+     */
+    public double perimeter(final List&lt;NEDPosition&gt; positions) {
+<span class="fc" id="L810">        return perimeter(latitudesOf(positions), longitudesOf(positions));</span>
+    }
+
+    /**
+     * Computes the area of a closed polygon, whose sides are the shortest geodesics joining consecutive points and
+     * the last point with the first one. The first point does not need to be repeated at the end. The area is signed:
+     * it is positive if the polygon is traversed counter-clockwise and negative if it is traversed clockwise. Points
+     * are on the surface of the ellipsoid, so heights are not taken into account. Use {@link PolygonArea} to add
+     * points incrementally.
+     *
+     * @param latitudes  latitudes of the points (radians), in the range [&amp;minus;&amp;pi;/2, &amp;pi;/2].
+     * @param longitudes longitudes of the points (radians), in the same order as the latitudes.
+     * @return signed area of the polygon (square meters), which is zero for fewer than two points.
+     * @throws IllegalArgumentException if both arrays have different lengths, a latitude is outside
+     *                                  [&amp;minus;&amp;pi;/2, &amp;pi;/2] radians, or a latitude or longitude is not finite.
+     */
+    public double area(final double[] latitudes, final double[] longitudes) {
+<span class="fc" id="L827">        return computePolygon(latitudes, longitudes, false).getArea();</span>
+    }
+
+    /**
+     * Computes the area of a closed polygon, whose sides are the shortest geodesics joining consecutive points and
+     * the last point with the first one. The first point does not need to be repeated at the end. The area is signed:
+     * it is positive if the polygon is traversed counter-clockwise and negative if it is traversed clockwise. Points
+     * are on the surface of the ellipsoid, so heights are not taken into account. Use {@link PolygonArea} to add
+     * points incrementally.
+     *
+     * @param positions positions of the points. Their heights are ignored.
+     * @return signed area of the polygon (square meters), which is zero for fewer than two points.
+     * @throws IllegalArgumentException if a latitude is outside [&amp;minus;&amp;pi;/2, &amp;pi;/2] radians, or a latitude or
+     *                                  longitude is not finite.
+     */
+    public double area(final List&lt;NEDPosition&gt; positions) {
+<span class="fc" id="L843">        return area(latitudesOf(positions), longitudesOf(positions));</span>
+    }
+
+    /**
+     * Solve the direct geodesic problem where the length of the geodesic is specified in terms of distance.
+     * If either point is at a pole, the azimuth is defined by keeping the longitude fixed, writing
+     * &lt;i&gt;lat&lt;/i&gt; = &amp;plusmn;(90&amp;deg; &amp;minus; &amp;epsilon;), and taking the limit &amp;epsilon; &amp;rarr; 0+. An arc length greater
+     * than 180&amp;deg; signifies a geodesic which is not the shortest path. (For a prolate ellipsoid, an additional
+     * condition is necessary for the shortest path: the longitudinal extent must not exceed of 180&amp;deg;.)
+     *
+     * @param lat1 latitude of point 1 (degrees). &lt;i&gt;lat1&lt;/i&gt; should be in the range [&amp;minus;90&amp;deg;, 90&amp;deg;].
+     * @param lon1 longitude of point 1 (degrees).
+     * @param azi1 azimuth at point 1 (degrees).
+     * @param s12  distance between point 1 and point 2 (meters); it can be negative.
+     * @return a {@link GeodesicData} object with the following fields: &lt;i&gt;lat1&lt;/i&gt;, &lt;i&gt;lon1&lt;/i&gt;, &lt;i&gt;azi1&lt;/i&gt;,
+     * &lt;i&gt;lat2&lt;/i&gt;, &lt;i&gt;lon2&lt;/i&gt;, &lt;i&gt;azi2&lt;/i&gt;, &lt;i&gt;s12&lt;/i&gt;, &lt;i&gt;a12&lt;/i&gt;. The values of &lt;i&gt;lon2&lt;/i&gt; and &lt;i&gt;azi2&lt;/i&gt;
+     * returned are in the range [&amp;minus;180&amp;deg;, 180&amp;deg;].
+     */
+    public GeodesicData direct(final double lat1, final double lon1, final double azi1, final double s12) {
+<span class="fc" id="L862">        return genDirect(lat1, lon1, azi1, false, s12, GeodesicMask.STANDARD);</span>
+    }
+
+    /**
+     * Solve the direct geodesic problem where the length of the geodesic is specified in terms of distance with a
+     * subset of the geodesic results returned.
+     *
+     * @param lat1    latitude of point 1 (degrees).
+     * @param lon1    longitude of point 1 (degrees).
+     * @param azi1    azimuth at point 1 (degrees).
+     * @param s12     distance between point 1 and point 2 (meters); it can be negative.
+     * @param outputs quantities to be computed.
+     * @return a {@link GeodesicData} object with the fields specified by &lt;i&gt;outputs&lt;/i&gt; computed. &lt;i&gt;lat1&lt;/i&gt;,
+     * &lt;i&gt;lon1&lt;/i&gt;, &lt;i&gt;azi1&lt;/i&gt;, &lt;i&gt;s12&lt;/i&gt;, and &lt;i&gt;a12&lt;/i&gt; are always included in the returned result. The value of
+     * &lt;i&gt;lon2&lt;/i&gt; returned is in the range [&amp;minus;180&amp;deg;, 180&amp;deg;], unless &lt;i&gt;outputs&lt;/i&gt; includes
+     * {@link GeodesicOutput#LONG_UNROLL}.
+     */
+    public GeodesicData direct(
+            final double lat1, final double lon1, final double azi1, final double s12,
+            final Set&lt;GeodesicOutput&gt; outputs) {
+<span class="fc" id="L882">        return genDirect(lat1, lon1, azi1, false, s12, GeodesicOutput.toMask(outputs));</span>
+    }
+
+    /**
+     * Solve the direct geodesic problem where the length of the geodesic is specified in terms of arc length.
+     * If either point is at a pole, the azimuth is defined by keeping the longitude fixed, writing
+     * &lt;i&gt;lat&lt;/i&gt; = &amp;plusmn;(90&amp;deg; &amp;minus; &amp;epsilon;), and taking the limit &amp;epsilon; &amp;rarr; 0+. An arc length
+     * greater than 180&amp;deg; signifies a geodesic which is not the shortest path. (For a prolate ellipsoid, an additional
+     * condition is necessary for the shortest path: the longitudinal extent must not exceed of 180&amp;deg;.)
+     *
+     * @param lat1 latitude of point 1 (degrees). &lt;i&gt;lat1&lt;/i&gt; should be in the range [&amp;minus;90&amp;deg;, 90&amp;deg;].
+     * @param lon1 longitude of point 1 (degrees).
+     * @param azi1 azimuth at point 1 (degrees).
+     * @param a12  arc length between point 1 and point 2 (degrees); it can be negative.
+     * @return a {@link GeodesicData} object with the following fields: &lt;i&gt;lat1&lt;/i&gt;, &lt;i&gt;lon1&lt;/i&gt;, &lt;i&gt;azi1&lt;/i&gt;,
+     * &lt;i&gt;lat2&lt;/i&gt;, &lt;i&gt;lon2&lt;/i&gt;, &lt;i&gt;azi2&lt;/i&gt;, &lt;i&gt;s12&lt;/i&gt;, &lt;i&gt;a12&lt;/i&gt;. The values of &lt;i&gt;lon2&lt;/i&gt; and &lt;i&gt;azi2&lt;/i&gt;
+     * returned are in the range [&amp;minus;180&amp;deg;, 180&amp;deg;].
+     */
+    public GeodesicData arcDirect(final double lat1, final double lon1, final double azi1, final double a12) {
+<span class="fc" id="L901">        return genDirect(lat1, lon1, azi1, true, a12, GeodesicMask.STANDARD);</span>
+    }
+
+    /**
+     * Solve the direct geodesic problem where the length of the geodesic is specified in terms of arc length and with
+     * a subset of the geodesic results returned.
+     *
+     * @param lat1    latitude of point 1 (degrees).
+     * @param lon1    longitude of point 1 (degrees).
+     * @param azi1    azimuth at point 1 (degrees).
+     * @param a12     arc length between point 1 and point 2 (degrees); it can be negative.
+     * @param outputs quantities to be computed.
+     * @return a {@link GeodesicData} object with the fields specified by &lt;i&gt;outputs&lt;/i&gt; computed. &lt;i&gt;lat1&lt;/i&gt;,
+     * &lt;i&gt;lon1&lt;/i&gt;, &lt;i&gt;azi1&lt;/i&gt;, and &lt;i&gt;a12&lt;/i&gt; are always included in the returned result. The value of &lt;i&gt;lon2&lt;/i&gt;
+     * returned is in the range [&amp;minus;180&amp;deg;, 180&amp;deg;], unless &lt;i&gt;outputs&lt;/i&gt; includes
+     * {@link GeodesicOutput#LONG_UNROLL}.
+     */
+    public GeodesicData arcDirect(
+            final double lat1, final double lon1, final double azi1, final double a12,
+            final Set&lt;GeodesicOutput&gt; outputs) {
+<span class="fc" id="L921">        return genDirect(lat1, lon1, azi1, true, a12, GeodesicOutput.toMask(outputs));</span>
+    }
+
+    /**
+     * Define a {@link GeodesicLine} in terms of the direct geodesic problem specified in terms of
+     * distance with all capabilities included.
+     * This function sets point 3 of the GeodesicLine to correspond to point 2 of the direct geodesic
+     * problem.
+     *
+     * @param lat1 latitude of point 1 (degrees). &lt;i&gt;lat1&lt;/i&gt; should be in the range [&amp;minus;90&amp;deg;, 90&amp;deg;].
+     * @param lon1 longitude of point 1 (degrees).
+     * @param azi1 azimuth at point 1 (degrees).
+     * @param s12  distance between point 1 and point 2 (meters); it can be negative.
+     * @return a {@link GeodesicLine} object.
+     */
+    public GeodesicLine directLine(
+            final double lat1, final double lon1, final double azi1, final double s12) {
+<span class="fc" id="L938">        return genDirectLine(lat1, lon1, azi1, false, s12, GeodesicMask.ALL);</span>
+    }
+
+    /**
+     * Define a {@link GeodesicLine} in terms of the direct geodesic problem specified in terms of
+     * distance with a subset of the capabilities included.
+     * This function sets point 3 of the GeodesicLine to correspond to point 2 of the direct geodesic
+     * problem.
+     *
+     * @param lat1 latitude of point 1 (Degrees). &lt;i&gt;lat1&lt;/i&gt; should be in the range [&amp;minus;90&amp;deg;, 90&amp;deg;].
+     * @param lon1 longitude of point 1 (degrees).
+     * @param azi1 azimuth at point 1 (degrees).
+     * @param s12  distance between point 1 and point 2 (meters); it can be negative.
+     * @param caps quantities that the GeodesicLine object should be able to compute, i.e., which quantities can be
+     *             requested in calls to {@link GeodesicLine#position(double, Set)}.
+     * @return a {@link GeodesicLine} object.
+     */
+    public GeodesicLine directLine(
+            final double lat1, final double lon1, final double azi1, final double s12,
+            final Set&lt;GeodesicOutput&gt; caps) {
+<span class="fc" id="L958">        return genDirectLine(lat1, lon1, azi1, false, s12, GeodesicOutput.toMask(caps));</span>
+    }
+
+    /**
+     * Define a {@link GeodesicLine} in terms of the direct geodesic problem specified in terms of
+     * arc length with all capabilities included.
+     * This function sets point 3 of the GeodesicLine to correspond to point 2 of the direct geodesic
+     * problem.
+     *
+     * @param lat1 latitude of point 1 (degrees). &lt;i&gt;lat1&lt;/i&gt; should be in the range [&amp;minus;90&amp;deg;, 90&amp;deg;].
+     * @param lon1 longitude of point 1 (degrees).
+     * @param azi1 azimuth at point 1 (degrees).
+     * @param a12  arc length between point 1 and point 2 (degrees); it can be negative.
+     * @return a {@link GeodesicLine} object.
+     */
+    public GeodesicLine arcDirectLine(final double lat1, final double lon1, final double azi1, final double a12) {
+<span class="fc" id="L974">        return genDirectLine(lat1, lon1, azi1, true, a12, GeodesicMask.ALL);</span>
+    }
+
+    /**
+     * Define a {@link GeodesicLine} in terms of the direct geodesic problem specified in terms of
+     * arc length with a subset of the capabilities included.
+     * This function sets point 3 of the GeodesicLine to correspond to point 2 of the direct geodesic problem.
+     *
+     * @param lat1 latitude of point 1 (degrees). &lt;i&gt;lat1&lt;/i&gt; should be in the range [&amp;minus;90&amp;deg;, 90&amp;deg;].
+     * @param lon1 longitude of point 1 (degrees).
+     * @param azi1 azimuth at point 1 (degrees).
+     * @param a12  arc length between point 1 and point 2 (degrees); it can be negative.
+     * @param caps quantities that the GeodesicLine object should be able to compute, i.e., which quantities can be
+     *             requested in calls to {@link GeodesicLine#position(double, Set)}.
+     * @return a {@link GeodesicLine} object.
+     */
+    public GeodesicLine arcDirectLine(
+            final double lat1, final double lon1, final double azi1, final double a12,
+            final Set&lt;GeodesicOutput&gt; caps) {
+<span class="fc" id="L993">        return genDirectLine(lat1, lon1, azi1, true, a12,</span>
+<span class="fc" id="L994">                GeodesicOutput.toMask(caps) | GeodesicMask.DISTANCE_IN);</span>
+    }
+
+    /**
+     * Solve the inverse geodesic problem.
+     * &lt;i&gt;lat1&lt;/i&gt; and &lt;i&gt;lat2&lt;/i&gt; should be in the range [&amp;minus;90&amp;deg;, 90&amp;deg;]. The values of
+     * &lt;i&gt;azi1&lt;/i&gt; and &lt;i&gt;azi2&lt;/i&gt; returned are in the range [&amp;minus;180&amp;deg;, 180&amp;deg;].
+     * If either point is at a pole, the azimuth is defined by keeping the longitude fixed, writing
+     * &lt;i&gt;lat&lt;/i&gt; = &amp;plusmn;(90&amp;deg; &amp;minus; &amp;epsilon;), taking the limit &amp;epsilon; &amp;rarr; 0+.
+     * The solution to the inverse problem is found using Newton's method. If this fails to converge
+     * (this is very unlikely in geodetic applications but does occur for very eccentric ellipsoids),
+     * then the bisection method is used to refine the solution.
+     *
+     * @param lat1 latitude of point 1 (degrees).
+     * @param lon1 longitude of point 1 (degrees).
+     * @param lat2 latitude of point 2 (degrees).
+     * @param lon2 longitude of point 2 (degrees).
+     * @return a {@link GeodesicData} object with the following fields: &lt;i&gt;lat1&lt;/i&gt;, &lt;i&gt;lon1&lt;/i&gt;,
+     * &lt;i&gt;azi1&lt;/i&gt;, &lt;i&gt;lat2&lt;/i&gt;, &lt;i&gt;lon2&lt;/i&gt;, &lt;i&gt;azi2&lt;/i&gt;, &lt;i&gt;s12&lt;/i&gt;, &lt;i&gt;a12&lt;/i&gt;.
+     */
+    public GeodesicData inverse(final double lat1, final double lon1, final double lat2, final double lon2) {
+<span class="fc" id="L1015">        return genInverse(lat1, lon1, lat2, lon2, GeodesicMask.STANDARD);</span>
+    }
+
+    /**
+     * Solve the inverse geodesic problem with a subset of the geodesic results returned.
+     *
+     * @param lat1    latitude of point 1 (degrees).
+     * @param lon1    longitude of point 1 (degrees).
+     * @param lat2    latitude of point 2 (degrees).
+     * @param lon2    longitude of point 2 (degrees)
+     * @param outputs quantities to be computed.
+     * @return a {@link GeodesicData} object with the fields specified by &lt;i&gt;outputs&lt;/i&gt; computed. With
+     * {@link GeodesicOutput#LONG_UNROLL}, &lt;i&gt;lon1&lt;/i&gt; is unchanged and &lt;i&gt;lon2&lt;/i&gt; &amp;minus; &lt;i&gt;lon1&lt;/i&gt; indicates
+     * whether the geodesic is east going or west going.
+     * &lt;i&gt;lat1&lt;/i&gt;, &lt;i&gt;lon1&lt;/i&gt;, &lt;i&gt;lat2&lt;/i&gt;, &lt;i&gt;lon2&lt;/i&gt;, and &lt;i&gt;a12&lt;/i&gt; are always included in the
+     * returned result.
+     */
+    public GeodesicData inverse(
+            final double lat1, final double lon1, final double lat2, final double lon2,
+            final Set&lt;GeodesicOutput&gt; outputs) {
+<span class="fc" id="L1035">        return genInverse(lat1, lon1, lat2, lon2, GeodesicOutput.toMask(outputs));</span>
+    }
+
+    /**
+     * Solve the inverse geodesic problem between two positions on the surface of the ellipsoid. Heights are ignored.
+     * Positions express their latitude and longitude in radians, whereas the symbolic getters of the result express
+     * angles in degrees and distances in meters.
+     *
+     * @param start position of point 1. Its height is ignored.
+     * @param end   position of point 2. Its height is ignored.
+     * @return a {@link GeodesicData} object with the same fields as
+     * {@link #inverse(double, double, double, double)}.
+     * @throws IllegalArgumentException if a latitude is outside [&amp;minus;&amp;pi;/2, &amp;pi;/2] radians, or a latitude or
+     *                                  longitude is not finite.
+     */
+    public GeodesicData inverse(final NEDPosition start, final NEDPosition end) {
+<span class="fc" id="L1051">        return inversePositions(start, end, GeodesicMask.STANDARD);</span>
+    }
+
+    /**
+     * Define a {@link GeodesicLine} in terms of the inverse geodesic problem with all capabilities
+     * included.
+     * This function sets point 3 of the GeodesicLine to correspond to point 2 of the inverse
+     * geodesic problem.
+     * &lt;i&gt;lat2&lt;/i&gt; and &lt;i&gt;lat2&lt;/i&gt; should be in the range [&amp;minus;90&amp;deg;, 90&amp;deg;].
+     *
+     * @param lat1 latitude of point 1 (degrees).
+     * @param lon1 longitude of point 1 (degrees).
+     * @param lat2 latitude of point 2 (degrees).
+     * @param lon2 longitude of point 2 (degrees).
+     * @return a {@link GeodesicLine} object.
+     */
+    public GeodesicLine inverseLine(final double lat1, final double lon1, final double lat2, final double lon2) {
+<span class="fc" id="L1068">        return genInverseLine(lat1, lon1, lat2, lon2, GeodesicMask.ALL);</span>
+    }
+
+    /**
+     * Define a {@link GeodesicLine} in terms of the inverse geodesic problem with a subet of the
+     * capabilities included.
+     * This function sets point 3 of the GeodesicLine to correspond to point 2 of the inverse
+     * geodesic problem.
+     * &lt;i&gt;lat1&lt;/i&gt; and &lt;i&gt;lat2&lt;/i&gt; should be in the range [&amp;minus;90&amp;deg;, 90&amp;deg;].
+     *
+     * @param lat1 latitude of point 1 (degrees).
+     * @param lon1 longitude of point 1 (degrees).
+     * @param lat2 latitude of point 2 (degrees).
+     * @param lon2 longitude of point 2 (degrees).
+     * @param caps quantities that the GeodesicLine object should be able to compute, i.e., which quantities can be
+     *             requested in calls to {@link GeodesicLine#position(double, Set)}.
+     * @return a {@link GeodesicLine} object.
+     */
+    public GeodesicLine inverseLine(
+            final double lat1, final double lon1, final double lat2, final double lon2,
+            final Set&lt;GeodesicOutput&gt; caps) {
+<span class="fc" id="L1089">        return genInverseLine(lat1, lon1, lat2, lon2,</span>
+<span class="fc" id="L1090">                GeodesicOutput.toMask(caps) | GeodesicMask.DISTANCE_IN);</span>
+    }
+
+    /**
+     * Set up to compute several points on a single geodesic with all capabilities included.
+     * If the point is at a pole, the azimuth is defined by keeping the &lt;i&gt;lon1&lt;/i&gt; fixed, writing
+     * &lt;i&gt;lat1&lt;/i&gt; = &amp;plusmn; (90 &amp;minus; &amp;epsilon;), taking the limit &amp;epsilon; &amp;rarr; 0+.
+     *
+     * @param lat1 latitude of point 1 (degrees). &lt;i&gt;lat1&lt;/i&gt; should be in the range
+     *             [&amp;minus;90&amp;deg;, 90&amp;deg;].
+     * @param lon1 longitude of point 1 (degrees).
+     * @param azi1 azimuth at point 1 (degrees).
+     * @return a {@link GeodesicLine} object. The full set of capabilities is included.
+     */
+    public GeodesicLine line(final double lat1, final double lon1, final double azi1) {
+<span class="fc" id="L1105">        return new GeodesicLine(this, lat1, lon1, azi1, GeodesicMask.ALL);</span>
+    }
+
+    /**
+     * Set up to compute several points on a single geodesic with a subset of the capabilities
+     * included.
+     * Lines always have the {@link GeodesicOutput#LATITUDE}, {@link GeodesicOutput#AZIMUTH} and
+     * {@link GeodesicOutput#LONG_UNROLL} capabilities, and their length can be given in terms of either distance or
+     * arc length.
+     * If the point is at a pole, the azimuth is defined by keeping &lt;i&gt;lon1&lt;/i&gt; fixed, writing
+     * &lt;i&gt;lat1&lt;/i&gt; = &amp;plusmn; (90 &amp;minus; &amp;epsilon;), and taking the limit &amp;epsilon; &amp;rarr; 0+.
+     *
+     * @param lat1 latitude of point 1 (degrees).
+     * @param lon1 longitude of point 1 (degrees).
+     * @param azi1 azimuth at point 1 (degrees).
+     * @param caps quantities that the GeodesicLine object should be able to compute, i.e., which quantities can be
+     *             requested in calls to {@link GeodesicLine#position(double, Set)}.
+     * @return a {@link GeodesicLine} object.
+     */
+    public GeodesicLine line(
+            final double lat1, final double lon1, final double azi1, final Set&lt;GeodesicOutput&gt; caps) {
+<span class="fc" id="L1126">        return new GeodesicLine(this, lat1, lon1, azi1, caps);</span>
+    }
+
+    /**
+     * Gets the equatorial radius of the ellipsoid (meters). This is the value used in the
+     * constructor.
+     *
+     * @return &lt;i&gt;a&lt;/i&gt; the equatorial radius of the ellipsoid (meters).
+     */
+    public double getMajorRadius() {
+<span class="fc" id="L1136">        return a;</span>
+    }
+
+    /**
+     * Gets the flattening of the ellipsoid (dimensionless). This is the value used in the constructor.
+     *
+     * @return &lt;i&gt;f&lt;/i&gt; the flattening of the ellipsoid (dimensionless).
+     */
+    public double getFlattening() {
+<span class="fc" id="L1145">        return f;</span>
+    }
+
+    /**
+     * Total area of ellipsoid in meters&lt;sup&gt;2&lt;/sup&gt;. The area of a polygon encircling a pole can
+     * be found by adding ellipsoidArea()/2 to the sum of &lt;i&gt;S12&lt;/i&gt; for each side of the polygon.
+     *
+     * @return total area of ellipsoid in meters&lt;sup&gt;2&lt;/sup&gt;.
+     */
+    public double getEllipsoidArea() {
+<span class="fc" id="L1155">        return 4 * Math.PI * c2;</span>
+    }
+
+    /**
+     * This is a reformulation of the geodesic problem. The notation is as follows:
+     * - at a general point (no suffix or 1 or 2 as suffix)
+     * - phi = latitude
+     * - beta = latitude on auxiliary sphere
+     * - omega = longitude on auxiliary sphere
+     * - lambda = longitude
+     * - alpha = azimuth of great circle
+     * - sigma = arc length along great circle
+     * - s = distance
+     * - tau = scaled distance (= sigma at multiples of pi/2)
+     * - at northwards equator crossing
+     * - beta = phi = 0
+     * - omega = lambda = 0
+     * - alpha = alpha0
+     * - sigma = s = 0
+     * - a 12 suggix means a difference, e.g., s12 = s2 - s1.
+     * - s and c prefixes mean sin and cos
+     *
+     * @param sinp sinus of p
+     * @param sinx sinus of x
+     * @param cosx cosinus of x
+     * @param c    c
+     * @return sin cos series.
+     */
+    protected static double sinCosSeries(final boolean sinp, final double sinx, final double cosx, final double[] c) {
+        // evaluate
+        // y = sinp ? sum(c[i] * sin(2 * i * x), i, 1, n) :
+        //       sum(c[i] * cos((2 * i + 1) * x), i, 0, n - 1)
+        // using Clenshaw summation. N.B. c[0] is unused for sin series
+        // Approx operation count = (n + 5) mult and (2 * n + 2) add
+
+        // point to one beyond last element
+<span class="fc" id="L1191">        var k = c.length;</span>
+<span class="fc bfc" id="L1192" title="All 2 branches covered.">        var n = k - (sinp ? 1 : 0);</span>
+
+        // 2 * cos(2 * x)
+<span class="fc" id="L1195">        final var ar = 2 * (cosx - sinx) * (cosx + sinx);</span>
+        // accumulators for sum
+<span class="fc bfc" id="L1197" title="All 2 branches covered.">        var y0 = (n &amp; 1) != 0 ? c[--k] : 0;</span>
+<span class="fc" id="L1198">        var y1 = 0.0;</span>
+
+        // now n is even
+<span class="fc" id="L1201">        n /= 2;</span>
+<span class="fc bfc" id="L1202" title="All 2 branches covered.">        while (n-- != 0) {</span>
+            // unroll loop x 2, so accumulators return to their original role
+<span class="fc" id="L1204">            y1 = ar * y0 - y1 + c[--k];</span>
+<span class="fc" id="L1205">            y0 = ar * y1 - y0 + c[--k];</span>
+        }
+
+        // sin(2 * x) * y0 or cos(x) * (y0 - y1)
+<span class="fc bfc" id="L1209" title="All 2 branches covered.">        return sinp ? 2 * sinx * cosx * y0 : cosx * (y0 - y1);</span>
+    }
+
+    /**
+     * Evaluates a3.
+     *
+     * @param eps expansion parameter.
+     * @return value of a3.
+     */
+    protected double a3f(final double eps) {
+<span class="fc" id="L1219">        return GeoMath.polyval(NA3 - 1, a3x, 0, eps);</span>
+    }
+
+    /**
+     * Evaluates the c3 coefficients.
+     *
+     * @param eps expansion parameter.
+     * @param c   array where coefficients are stored; elements {@code c[1]} thru {@code c[NC3 - 1]} are set.
+     */
+    protected void c3f(final double eps, final double[] c) {
+<span class="fc" id="L1229">        var mult = 1.0;</span>
+<span class="fc" id="L1230">        var o = 0;</span>
+
+        // 1 is index of c3[l]
+<span class="fc bfc" id="L1233" title="All 2 branches covered.">        for (var l = 1; l &lt; NC3; ++l) {</span>
+            // order of polynomial in eps
+<span class="fc" id="L1235">            final var m = NC3 - l - 1;</span>
+<span class="fc" id="L1236">            mult *= eps;</span>
+<span class="fc" id="L1237">            c[l] = mult * GeoMath.polyval(m, c3x, o, eps);</span>
+<span class="fc" id="L1238">            o += m + 1;</span>
+        }
+<span class="fc" id="L1240">    }</span>
+
+    /**
+     * Evaluates the c4 coefficients.
+     *
+     * @param eps expansion parameter.
+     * @param c   array where coefficients are stored; elements {@code c[0]} thru {@code c[NC4 - 1]} are set.
+     */
+    protected void c4f(final double eps, final double[] c) {
+<span class="fc" id="L1249">        var mult = 1.0;</span>
+<span class="fc" id="L1250">        var o = 0;</span>
+
+        // l is index of c4[l]
+<span class="fc bfc" id="L1253" title="All 2 branches covered.">        for (var l = 0; l &lt; NC4; ++l) {</span>
+            // order of polynomial in eps
+<span class="fc" id="L1255">            final var m = NC4 - l - 1;</span>
+<span class="fc" id="L1256">            c[l] = mult * GeoMath.polyval(m, c4x, o, eps);</span>
+<span class="fc" id="L1257">            o += m + 1;</span>
+<span class="fc" id="L1258">            mult *= eps;</span>
+        }
+<span class="fc" id="L1260">    }</span>
+
+    /**
+     * Computes the scale factor a1 - 1 = mean value of (d/dsigma) i1 - 1.
+     *
+     * @param eps expansion parameter.
+     * @return the scale factor a1 - 1.
+     */
+    protected static double a1m1f(final double eps) {
+<span class="fc" id="L1269">        final double[] coeffs = {</span>
+            // (1 - eps) * a1 - 1, polynomial in eps2 of order3
+            1, 4, 64, 0, 256,
+        };
+<span class="fc" id="L1273">        final var m = NA1 / 2;</span>
+<span class="fc" id="L1274">        final var t = GeoMath.polyval(m, coeffs, 0, GeoMath.sq(eps)) / coeffs[m + 1];</span>
+<span class="fc" id="L1275">        return (t + eps) / (1 - eps);</span>
+    }
+
+    /**
+     * Computes the coefficients c1[l] in the Fourier expansion of b1.
+     *
+     * @param eps expansion parameter.
+     * @param c   array where coefficients are stored; element zero is unused.
+     */
+    protected static void c1f(final double eps, final double[] c) {
+<span class="fc" id="L1285">        final double[] coeff = {</span>
+            // c1[1]/eps^1, polynomial in eps2 of order 2
+            -1, 6, -16, 32,
+            // c1[2]/eps^2, polynomial in eps2 of order 2
+            -9, 64, -128, 2048,
+            // c1[3]/eps^3, polynomial in eps2 of order 1
+            9, -16, 768,
+            // c1[4]/eps^4, polynomial in eps2 of order 1
+            3, -5, 512,
+            // c1[5]/eps^5, polynomial in eps2 of order 0
+            -7, 1280,
+            // c1[6]/eps^6, polynomial in eps2 of order 0
+            -7, 2048,
+        };
+
+<span class="fc" id="L1300">        final var eps2 = GeoMath.sq(eps);</span>
+<span class="fc" id="L1301">        var d = eps;</span>
+<span class="fc" id="L1302">        var o = 0;</span>
+<span class="fc bfc" id="L1303" title="All 2 branches covered.">        for (var l = 1; l &lt;= NC1; ++l) {</span>
+            // l is index of c1p[l]
+            // order of polynomial in eps^2
+<span class="fc" id="L1306">            final var m = (NC1 - l) / 2;</span>
+<span class="fc" id="L1307">            c[l] = d * GeoMath.polyval(m, coeff, o, eps2) / coeff[o + m + 1];</span>
+<span class="fc" id="L1308">            o += m + 2;</span>
+<span class="fc" id="L1309">            d *= eps;</span>
+        }
+<span class="fc" id="L1311">    }</span>
+
+    /**
+     * Computes the coefficients c1p[l] in the Fourier expansion of b1p.
+     *
+     * @param eps expansion parameter.
+     * @param c   array where coefficients are stored; element zero is unused.
+     */
+    protected static void c1pf(final double eps, final double[] c) {
+<span class="fc" id="L1320">        final double[] coeff = {</span>
+            // c1p[l]/eps^1, polynomial in eps2 of order 2
+            205, -432, 768, 1536,
+            // c1p[2]/eps^2, polynomial in eps2 of order 2
+            4005, -4736, 3840, 12288,
+            // c1p[3]/eps^3, polynomial in eps2 of order 1
+            -225, 116, 384,
+            // c1p[4]/eps^4, polynomial in eps2 of order 1
+            -7173, 2695, 7680,
+            // c1p[5]/eps^5, polynomial in eps2 of order 0
+            3467, 7680,
+            // c1p[6]/eps^6, polynomial in eps2 of order 0
+            38081, 61440,
+        };
+
+<span class="fc" id="L1335">        final var eps2 = GeoMath.sq(eps);</span>
+<span class="fc" id="L1336">        var d = eps;</span>
+<span class="fc" id="L1337">        var o = 0;</span>
+
+        // l is index of c1p[l]
+<span class="fc bfc" id="L1340" title="All 2 branches covered.">        for (var l = 1; l &lt;= NC1P; ++l) {</span>
+            // order of polynomial in eps^2
+<span class="fc" id="L1342">            final var m = (NC1P - l) / 2;</span>
+<span class="fc" id="L1343">            c[l] = d * GeoMath.polyval(m, coeff, o, eps2) / coeff[o + m + 1];</span>
+<span class="fc" id="L1344">            o += m + 2;</span>
+<span class="fc" id="L1345">            d *= eps;</span>
+        }
+<span class="fc" id="L1347">    }</span>
+
+    /**
+     * Computes the scale factor a2 - 1 = mean value of (d/dsigma)i2 - 1.
+     *
+     * @param eps expansion parameter.
+     * @return the scale factor a2 - 1.
+     */
+    protected static double a2m1f(final double eps) {
+<span class="fc" id="L1356">        final double[] coeff = {</span>
+            // (eps + 1)*a2 - 1, polynomial in eps2 of order 3
+            -11, -28, -192, 0, 256,
+        };
+
+<span class="fc" id="L1361">        final var m = NA2 / 2;</span>
+<span class="fc" id="L1362">        final var t = GeoMath.polyval(m, coeff, 0, GeoMath.sq(eps)) / coeff[m + 1];</span>
+<span class="fc" id="L1363">        return (t - eps) / (1 + eps);</span>
+    }
+
+    /**
+     * Computes the coefficients c2[l] in the Fourier expansion of b2.
+     *
+     * @param eps expansion parameter.
+     * @param c   array where coefficients are stored; element zero is unused.
+     */
+    protected static void c2f(final double eps, final double[] c) {
+<span class="fc" id="L1373">        final double[] coeff = {</span>
+            // c2[1]/eps^1, polynomial in eps2 of order 2
+            1, 2, 16, 32,
+            // c2[2]/eps^2, polynomial in eps2 of order 2
+            35, 64, 384, 2048,
+            // c2[3]/eps^3, polynomial in eps2 of order 1
+            15, 80, 768,
+            // c2[4]/eps^4, polynomial in eps2 of order 1
+            7, 35, 512,
+            // c2[5]/eps^5, polynomial in eps2 of order 0
+            63, 1280,
+            // c2[6]/eps^6, polynomial in eps2 of order 0
+            77, 2048,
+        };
+
+<span class="fc" id="L1388">        final var eps2 = GeoMath.sq(eps);</span>
+<span class="fc" id="L1389">        var d = eps;</span>
+<span class="fc" id="L1390">        var o = 0;</span>
+
+        // l is index of c2[l]
+<span class="fc bfc" id="L1393" title="All 2 branches covered.">        for (var l = 1; l &lt;= NC2; ++l) {</span>
+            // order of polynomial in eps^2
+<span class="fc" id="L1395">            final var m = (NC2 - l) / 2;</span>
+<span class="fc" id="L1396">            c[l] = d * GeoMath.polyval(m, coeff, o, eps2) / coeff[o + m + 1];</span>
+<span class="fc" id="L1397">            o += m + 2;</span>
+<span class="fc" id="L1398">            d *= eps;</span>
+        }
+<span class="fc" id="L1400">    }</span>
+
+    /**
+     * The general direct geodesic problem. {@link #direct} and {@link #arcDirect} are defined in terms of this
+     * function.
+     * The {@link GeodesicMask} values possible for &lt;i&gt;outmask&lt;/i&gt; are
+     * &lt;ul&gt;
+     *     &lt;li&gt;
+     *         &lt;i&gt;outmask&lt;/i&gt; |= {@link GeodesicMask#LATITUDE} for the latitude &lt;i&gt;lat2&lt;/i&gt;;
+     *     &lt;/li&gt;
+     *     &lt;li&gt;
+     *         &lt;i&gt;outmask&lt;/i&gt; |= {@link GeodesicMask#LONGITUDE} for the longitude &lt;i&gt;lon2&lt;/i&gt;;
+     *     &lt;/li&gt;
+     *     &lt;li&gt;
+     *         &lt;i&gt;outmask&lt;/i&gt; |= {@link GeodesicMask#AZIMUTH} for the azimuth &lt;i&gt;azi2&lt;/i&gt;;
+     *     &lt;/li&gt;
+     *     &lt;li&gt;
+     *         &lt;i&gt;outmask&lt;/i&gt; |= {@link GeodesicMask#DISTANCE} for the distance &lt;i&gt;s12&lt;/i&gt;;
+     *     &lt;/li&gt;
+     *     &lt;li&gt;
+     *         &lt;i&gt;outmask&lt;/i&gt; |= {@link GeodesicMask#REDUCED_LENGTH} for the reduced length &lt;i&gt;m12&lt;/i&gt;;
+     *     &lt;/li&gt;
+     *     &lt;li&gt;
+     *         &lt;i&gt;outmask&lt;/i&gt; |= {@link GeodesicMask#GEODESIC_SCALE} for the geodesic scales &lt;i&gt;M12&lt;/i&gt; and &lt;i&gt;M21&lt;/i&gt;;
+     *     &lt;/li&gt;
+     *     &lt;li&gt;
+     *         &lt;i&gt;outmask&lt;/i&gt; |= {@link GeodesicMask#AREA} for the area &lt;i&gt;S12&lt;/i&gt;;
+     *     &lt;/li&gt;
+     *     &lt;li&gt;
+     *         &lt;i&gt;outmask&lt;/i&gt; |= {@link GeodesicMask#LONG_UNROLL}, if set then &lt;i&gt;lon1&lt;/i&gt; is unchanged and &lt;i&gt;lon2&lt;/i&gt;
+     *         &amp;minus; &lt;i&gt;lon1&lt;/i&gt; indicates how many times and in what sense the geodesic encircles the ellipsoid.
+     *         Otherwise &lt;i&gt;lon1&lt;/i&gt; and &lt;i&gt;lon2&lt;/i&gt; are both reduced to the range [&amp;minus;180&amp;deg;, 180&amp;deg;].
+     *     &lt;/li&gt;
+     * &lt;/ul&gt;
+     * The function value &lt;i&gt;a12&lt;/i&gt; is always computed and returned and this equals &lt;i&gt;s12A12&lt;/i&gt; is &lt;i&gt;arcmode&lt;/i&gt; is
+     * true. If &lt;i&gt;outmask&lt;/i&gt; includes {@link GeodesicMask#DISTANCE} and &lt;i&gt;arcmode&lt;/i&gt; is false, then &lt;i&gt;s12&lt;/i&gt; =
+     * &lt;i&gt;s12A12&lt;/i&gt;. It is not necessary to include {@link GeodesicMask#DISTANCE_IN} in &lt;i&gt;outmask&lt;/i&gt;; this is
+     * automatically included if &lt;i&gt;arcmode&lt;/i&gt; is false.
+     *
+     * @param lat1    latitude of point 1 (degrees).
+     * @param lon1    longitude of point 1 (degrees).
+     * @param azi1    azimuth at point 1 (degrees).
+     * @param arcmode boolean flag determining the meaning of the &lt;i&gt;s12A12&lt;/i&gt;.
+     * @param s12A12  &lt;i&gt;arcmode&lt;/i&gt; is false, this is the distance between point 1 and point 2 (meters); otherwise it
+     *                is the arc length between point 1 and point 2 (degrees); it can be negative.
+     * @param outmask a bitor'ed combination of {@link GeodesicMask} values specifying which results should be returned.
+     * @return a {@link GeodesicData} object with the fields specified by &lt;i&gt;outmask&lt;/i&gt; computed.
+     */
+    GeodesicData genDirect(
+            final double lat1, final double lon1, final double azi1, final boolean arcmode, final double s12A12,
+            final int outmask) {
+        // automatically supply DISTANCE_IN if necessary
+<span class="fc bfc" id="L1452" title="All 2 branches covered.">        final var mask = arcmode ? outmask : outmask | GeodesicMask.DISTANCE_IN;</span>
+<span class="fc" id="L1453">        return new GeodesicLine(this, lat1, lon1, azi1, mask).genPosition(arcmode, s12A12, mask);</span>
+    }
+
+    /**
+     * Define a {@link GeodesicLine} in terms of the direct geodesic problem specified in terms of
+     * either distance or arc length with a subset of the capabilities included.
+     * This function sets point 3 of the GeodesicLine to correspond to point 2 of the direct geodesic
+     * problem.
+     *
+     * @param lat1    latitude of point 1 (degrees). &lt;i&gt;lat1&lt;/i&gt; should be in the range [&amp;minus;90&amp;deg;, 90&amp;deg;].
+     * @param lon1    longitude of point 1 (degrees).
+     * @param azi1    azimuth at point 1 (degrees).
+     * @param arcmode boolean flag determining the meaning of the &lt;i&gt;s12A12&lt;/i&gt;.
+     * @param s12A12  if &lt;i&gt;arcmode&lt;/i&gt; is false, this is the distance between point 1 and point 2 (meters); otherwise
+     *                it is the arc length between point 1 and point 2 (degrees); it can be negative.
+     * @param caps    bitor'ed combination of {@link GeodesicMask} values specifying the capabilities the
+     *                GeodesicLine object should possess, i.e., which quantities can be returned in calls
+     *                to {@link GeodesicLine#genPosition}.
+     * @return a {@link GeodesicLine} object.
+     */
+    GeodesicLine genDirectLine(
+            final double lat1, final double lon1, final double azi1, final boolean arcmode, final double s12A12,
+            final int caps) {
+<span class="fc" id="L1476">        final var azimuth = GeoMath.angNormalize(azi1);</span>
+        final double salp1;
+        final double calp1;
+
+        // Guard against underflow in salp0. Also -0 is converted to +0.
+<span class="fc" id="L1481">        final var p = GeoMath.sincosd(GeoMath.angRound(azimuth));</span>
+<span class="fc" id="L1482">        salp1 = p.getFirst();</span>
+<span class="fc" id="L1483">        calp1 = p.getSecond();</span>
+
+        // Automatically supply DISTANCE_IN if necessary
+<span class="fc bfc" id="L1486" title="All 2 branches covered.">        final var capabilities = arcmode ? caps : caps | GeodesicMask.DISTANCE_IN;</span>
+
+<span class="fc" id="L1488">        return new GeodesicLine(this, lat1, lon1, azimuth, salp1, calp1, capabilities, arcmode, s12A12);</span>
+    }
+
+    /**
+     * Solve the inverse geodesic problem with a subset of the geodesic results returned.
+     * The {@link GeodesicMask} values possible for &lt;i&gt;outmask&lt;/i&gt; are
+     * &lt;ul&gt;
+     *     &lt;li&gt;
+     *         &lt;i&gt;outmask&lt;/i&gt; |= {@link GeodesicMask#DISTANCE} for the distance &lt;i&gt;s12&lt;/i&gt;;
+     *     &lt;/li&gt;
+     *     &lt;li&gt;
+     *         &lt;i&gt;outmask&lt;/i&gt; |= {@link GeodesicMask#AZIMUTH} for the latitude &lt;i&gt;azi2&lt;/i&gt;.
+     *     &lt;/li&gt;
+     *     &lt;li&gt;
+     *         &lt;i&gt;outmask&lt;/i&gt; |= {@link GeodesicMask#REDUCED_LENGTH} for the reduced length
+     *         &lt;i&gt;m12&lt;/i&gt;;
+     *     &lt;/li&gt;
+     *     &lt;li&gt;
+     *         &lt;i&gt;outmask&lt;/i&gt; |= {@link GeodesicMask#GEODESIC_SCALE} for the geodesic scales
+     *         &lt;i&gt;M12&lt;/i&gt; and &lt;i&gt;M21&lt;/i&gt;;
+     *     &lt;/li&gt;
+     *     &lt;li&gt;
+     *         &lt;i&gt;outmask&lt;/i&gt; |= {@link GeodesicMask#AREA} for the area &lt;i&gt;S12&lt;/i&gt;;
+     *     &lt;/li&gt;
+     *     &lt;li&gt;
+     *         &lt;i&gt;outmask&lt;/i&gt; |= {@link GeodesicMask#ALL} for all of the above.
+     *     &lt;/li&gt;
+     *     &lt;li&gt;
+     *         &lt;i&gt;outmask&lt;/i&gt; |= {@link GeodesicMask#LONG_UNROLL}, if set then &lt;i&gt;lon1&lt;/i&gt; is
+     *         unchanged and &lt;i&gt;lon2&lt;/i&gt; &amp;minus; &lt;i&gt;lon1&lt;/i&gt; indicates whether the geodesic is
+     *         east going or west going. Otherwise &lt;i&gt;lon1&lt;/i&gt; and &lt;i&gt;lon2&lt;/i&gt; are both reduced to
+     *         the range [&amp;minus;180&amp;deg;, 180&amp;deg;].
+     *     &lt;/li&gt;
+     * &lt;/ul&gt;
+     *
+     * @param lat1    latitude of point 1 (degrees).
+     * @param lon1    longitude of point 1 (degrees).
+     * @param lat2    latitude of point 2 (degrees).
+     * @param lon2    longitude of point 2 (degrees)
+     * @param outmask a bitor'ed combination of {@link GeodesicMask} values specifying which
+     *                results should be returned.
+     * @return a {@link GeodesicData} object with the fields specified by &lt;i&gt;outmask&lt;/i&gt; computed.
+     * &lt;i&gt;lat1&lt;/i&gt;, &lt;i&gt;lon1&lt;/i&gt;, &lt;i&gt;lat2&lt;/i&gt;, &lt;i&gt;lon2&lt;/i&gt;, and &lt;i&gt;a12&lt;/i&gt; are always included in the
+     * returned result.
+     */
+    GeodesicData genInverse(
+            final double lat1, final double lon1, final double lat2, final double lon2, final int outmask) {
+<span class="fc" id="L1535">        final var mask = outmask &amp; GeodesicMask.OUT_MASK;</span>
+<span class="fc" id="L1536">        final var result = inverseInt(lat1, lon1, lat2, lon2, mask);</span>
+<span class="fc" id="L1537">        final var r = result.g;</span>
+
+<span class="fc bfc" id="L1539" title="All 2 branches covered.">        if ((mask &amp; GeodesicMask.AZIMUTH) != 0) {</span>
+<span class="fc" id="L1540">            r.setAzi1(GeoMath.atan2d(result.salp1, result.calp1));</span>
+<span class="fc" id="L1541">            r.setAzi2(GeoMath.atan2d(result.salp2, result.calp2));</span>
+        }
+<span class="fc" id="L1543">        return r;</span>
+    }
+
+    /**
+     * Defines a {@link GeodesicLine} in terms of the inverse geodesic problem, with its capabilities given as a mask.
+     *
+     * @param lat1 latitude of point 1 (degrees).
+     * @param lon1 longitude of point 1 (degrees).
+     * @param lat2 latitude of point 2 (degrees).
+     * @param lon2 longitude of point 2 (degrees).
+     * @param caps bitor'ed combination of {@link GeodesicMask} values specifying the capabilities of the line.
+     * @return a {@link GeodesicLine} object with point 3 set to point 2.
+     */
+    private GeodesicLine genInverseLine(
+            final double lat1, final double lon1, final double lat2, final double lon2, final int caps) {
+<span class="fc" id="L1558">        final var result = inverseInt(lat1, lon1, lat2, lon2, 0);</span>
+<span class="fc" id="L1559">        final var salp1 = result.salp1;</span>
+<span class="fc" id="L1560">        final var calp1 = result.calp1;</span>
+<span class="fc" id="L1561">        final var azi1 = GeoMath.atan2d(salp1, calp1);</span>
+<span class="fc" id="L1562">        final var a12 = result.g.getA12();</span>
+        // ensure that a12 can be converted to a distance
+<span class="pc bpc" id="L1564" title="1 of 2 branches missed.">        final var capabilities = (caps &amp; GeodesicMask.OUT_MASK &amp; GeodesicMask.DISTANCE_IN) != 0</span>
+<span class="pc" id="L1565">                ? caps | GeodesicMask.DISTANCE : caps;</span>
+<span class="fc" id="L1566">        return new GeodesicLine(this, lat1, lon1, azi1, salp1, calp1, capabilities, true, a12);</span>
+    }
+
+    /**
+     * Computes the coefficients of the scale factor a3 = mean value of (d/dsigma)i3.
+     */
+    private void a3coeff() {
+<span class="fc" id="L1573">        final double[] coeff = {</span>
+            // a3, coeff of eps^5, polynomial in n of order 0
+            -3, 128,
+            // a3, coeff of eps^4, polynomial in n of order 1
+            -2, -3, 64,
+            // a3, coeff of eps^3, polynomial in n of order 2
+            -1, -3, -1, 16,
+            // a3, coeff of eps^2, polynomial in n of order 2
+            3, -1, -2, 8,
+            // a3, coeff of eps^1, polynomial in n of order 1
+            1, -1, 2,
+            // a3, coeff of eps^0, polynomial in n of order 0
+            1, 1,
+        };
+
+<span class="fc" id="L1588">        var o = 0;</span>
+<span class="fc" id="L1589">        var k = 0;</span>
+
+        // coeff of eps^j
+<span class="fc bfc" id="L1592" title="All 2 branches covered.">        for (var j = NA3 - 1; j &gt;= 0; --j) {</span>
+            // order of polynomial in n
+<span class="fc" id="L1594">            final var m = Math.min(NA3 - j - 1, j);</span>
+<span class="fc" id="L1595">            a3x[k++] = GeoMath.polyval(m, coeff, o, n) / coeff[o + m + 1];</span>
+<span class="fc" id="L1596">            o += m + 2;</span>
+        }
+<span class="fc" id="L1598">    }</span>
+
+    /**
+     * Computes the polynomials in n of the coefficients c3[l] in the Fourier expansion of b3.
+     */
+    private void c3coeff() {
+<span class="fc" id="L1604">        final double[] coeff = {</span>
+            // c3[1], coeff of eps^5, polynomial in n of order 0
+            3, 128,
+            // c3[1], coeff of eps^4, polynomial in n of order 1
+            2, 5, 128,
+            // c3[1], coeff of eps^3, polynomial in n of order 2
+            -1, 3, 3, 64,
+            // c3[1], coeff of eps^2, polynomial in n of order 2
+            -1, 0, 1, 8,
+            // c3[1], coeff of eps^1, polynomial in n of order 1
+            -1, 1, 4,
+            // c3[2], coeff of eps^5, polynomial in n of order 0
+            5, 256,
+            // c3[2], coeff of eps^4, polynomial in n of order 1
+            1, 3, 128,
+            // c3[2], coeff of eps^3, polynomial in n of order 2
+            -3, -2, 3, 64,
+            // c3[2], coeff of eps^2, polynomial in n of order 2
+            1, -3, 2, 32,
+            // c3[3], coeff of eps^5, polynomial in n of order 0
+            7, 512,
+            // c3[3], coeff of eps^4, polynomial in n of order 1
+            -10, 9, 384,
+            // c3[3], coeff of eps^3, polynomial in n of order 2
+            5, -9, 5, 192,
+            // c3[4], coeff of eps^5, polynomial in n of order 0
+            7, 512,
+            // c3[4], coeff of eps^4, polynomial in n of order 1
+            -14, 7, 512,
+            // c3[5], coeff of eps^5, polynomial in n of order 0
+            21, 2560,
+        };
+
+<span class="fc" id="L1637">        var o = 0;</span>
+<span class="fc" id="L1638">        var k = 0;</span>
+        // l is index of c3[l]
+<span class="fc bfc" id="L1640" title="All 2 branches covered.">        for (var l = 1; l &lt; NC3; ++l) {</span>
+<span class="fc bfc" id="L1641" title="All 2 branches covered.">            for (var j = NC3 - 1; j &gt;= l; --j) {</span>
+                // coeff of eps^j
+                // order of polynomial in n
+<span class="fc" id="L1644">                final var m = Math.min(NC3 - j - 1, j);</span>
+<span class="fc" id="L1645">                c3x[k++] = GeoMath.polyval(m, coeff, o, n) / coeff[o + m + 1];</span>
+<span class="fc" id="L1646">                o += m + 2;</span>
+            }
+        }
+<span class="fc" id="L1649">    }</span>
+
+    /**
+     * Computes the polynomials in n of the coefficients c4[l] in the Fourier expansion of the area integral.
+     */
+    private void c4coeff() {
+<span class="fc" id="L1655">        final double[] coeff = {</span>
+            // c4[0], coeff of eps^5, polynomial in n of order 0
+            97, 15015,
+            // c4[0], coeff of eps^4, polynomial in n of order 1
+            1088, 156, 45045,
+            // c4[0], coeff of eps^3, polynomial in n of order 2
+            -224, -4784, 1573, 45045,
+            // c4[0], coeff of eps^2, polynomial in n of order 3
+            -10656, 14144, -4576, -858, 45045,
+            // c4[0], coeff of eps^1, polynomial in n of order 4
+            64, 624, -4576, 6864, -3003, 15015,
+            // c4[0], coeff of eps^0, polynomial in n of order 5
+            100, 208, 572, 3432, -12012, 30030, 45045,
+            // c4[1], coeff of eps^5, polynomial in n of order 0
+            1, 9009,
+            // c4[1], coeff of eps^4, polynomial in n of order 1
+            -2944, 468, 135135,
+            // c4[1], coeff of eps^3, polynomial in n of order 2
+            5792, 1040, -1287, 135135,
+            // c4[1], coeff of eps^2, polynomial in n of order 3
+            5952, -11648, 9152, -2574, 135135,
+            // c4[1], coeff of eps^1, polynomial in n of order 4
+            -64, -624, 4576, -6864, 3003, 135135,
+            // c4[2], coeff of eps^5, polynomial in n of order 0
+            8, 10725,
+            // c4[2], coeff of eps^4, polynomial in n of order 1
+            1856, -936, 225225,
+            // c4[2], coeff of eps^3, polynomial in n of order 2
+            -8448, 4992, -1144, 225225,
+            // c4[2], coeff of eps^2, polynomial in n of order 3
+            -1440, 4160, -4576, 1716, 225225,
+            // c4[3], coeff of eps^5, polynomial in n of order 0
+            -136, 63063,
+            // c4[3], coeff of eps^4, polynomial in n of order 1
+            1024, -208, 105105,
+            // c4[3], coeff of eps^3, polynomial in n of order 2
+            3584, -3328, 1144, 315315,
+            // c4[4], coeff of eps^5, polynomial in n of order 0
+            -128, 135135,
+            // c4[4], coeff of eps^4, polynomial in n of order 1
+            -2560, 832, 405405,
+            // c4[5], coeff of eps^5, polynomial in n of order 0
+            128, 99099,
+        };
+<span class="fc" id="L1699">        var o = 0;</span>
+<span class="fc" id="L1700">        var k = 0;</span>
+        // l is index of c3[l]
+<span class="fc bfc" id="L1702" title="All 2 branches covered.">        for (var l = 0; l &lt; NC4; ++l) {</span>
+            // coeff of eps^j
+<span class="fc bfc" id="L1704" title="All 2 branches covered.">            for (var j = NC4 - 1; j &gt;= l; --j) {</span>
+                // order of polynomial in n
+<span class="fc" id="L1706">                final var m = NC4 - j - 1;</span>
+<span class="fc" id="L1707">                c4x[k++] = GeoMath.polyval(m, coeff, o, n) / coeff[o + m + 1];</span>
+<span class="fc" id="L1708">                o += m + 2;</span>
+            }
+        }
+<span class="fc" id="L1711">    }</span>
+
+    /**
+     * Solves the inverse geodesic problem, computing also the azimuths as sines and cosines.
+     *
+     * @param inputLat1 latitude of point 1 (degrees).
+     * @param lon1      longitude of point 1 (degrees).
+     * @param inputLat2 latitude of point 2 (degrees).
+     * @param lon2      longitude of point 2 (degrees).
+     * @param outmask   a bitor'ed combination of {@link GeodesicMask} values specifying which results should
+     *                  be computed.
+     * @return the computed geodesic data along with the sines and cosines of the azimuths.
+     */
+    // LogicInversion: !(Math.abs(v) &gt;= tmp * TOL0) is not equivalent to Math.abs(v) &lt; tmp * TOL0 when v is NaN,
+    // and the reversed test is needed so that NaN escapes the iteration
+    @SuppressWarnings(&quot;PMD.LogicInversion&quot;)
+    private InverseData inverseInt(
+            final double inputLat1, final double lon1, final double inputLat2, final double lon2, final int outmask) {
+<span class="fc" id="L1729">        final var result = new InverseData();</span>
+<span class="fc" id="L1730">        final var r = result.g;</span>
+
+        // Compute longitude difference (angDiff does this carefully). Result is in [-180, 180] but
+        // -180 is only for west-going geodesics. 180 is for east-going and meridional geodesics.
+<span class="fc" id="L1734">        var lat1 = GeoMath.latFix(inputLat1);</span>
+<span class="fc" id="L1735">        var lat2 = GeoMath.latFix(inputLat2);</span>
+<span class="fc" id="L1736">        r.setLat1(lat1);</span>
+<span class="fc" id="L1737">        r.setLat2(lat2);</span>
+
+        // if really close to the equator, treat as on equator
+<span class="fc" id="L1740">        lat1 = GeoMath.angRound(lat1);</span>
+<span class="fc" id="L1741">        lat2 = GeoMath.angRound(lat2);</span>
+
+<span class="fc" id="L1743">        var p = GeoMath.angDiff(lon1, lon2);</span>
+<span class="fc" id="L1744">        var lon12 = p.getFirst();</span>
+<span class="fc" id="L1745">        var lon12s = p.getSecond();</span>
+
+<span class="fc bfc" id="L1747" title="All 2 branches covered.">        if ((outmask &amp; GeodesicMask.LONG_UNROLL) != 0) {</span>
+<span class="fc" id="L1748">            r.setLon1(lon1);</span>
+<span class="fc" id="L1749">            r.setLon2(lon1 + lon12 + lon12s);</span>
+        } else {
+<span class="fc" id="L1751">            r.setLon1(GeoMath.angNormalize(lon1));</span>
+<span class="fc" id="L1752">            r.setLon2(GeoMath.angNormalize(lon2));</span>
+        }
+
+        // make longitude difference positive
+<span class="fc bfc" id="L1756" title="All 2 branches covered.">        var lonsign = lon12 &gt;= 0 ? 1 : -1;</span>
+
+        // if very close to being on the same half-meridian, then make it so
+<span class="fc" id="L1759">        lon12 = lonsign * GeoMath.angRound(lon12);</span>
+<span class="fc" id="L1760">        lon12s = GeoMath.angRound(180 - lon12 - lonsign * lon12s);</span>
+<span class="fc" id="L1761">        final var lam12 = Math.toRadians(lon12);</span>
+
+<span class="fc bfc" id="L1763" title="All 2 branches covered.">        p = GeoMath.sincosd(lon12 &gt; 90 ? lon12s : lon12);</span>
+<span class="fc" id="L1764">        final var slam12 = p.getFirst();</span>
+<span class="fc bfc" id="L1765" title="All 2 branches covered.">        final var clam12 = (lon12 &gt; 90 ? -1 : 1) * p.getSecond();</span>
+
+        // swap points so that point with higher (abs) latitude is point 1
+        // if one latitude is a nan, then it becomes lat1
+<span class="fc bfc" id="L1769" title="All 2 branches covered.">        final var swapp = Math.abs(lat1) &lt; Math.abs(lat2) ? -1 : 1;</span>
+<span class="fc bfc" id="L1770" title="All 2 branches covered.">        if (swapp &lt; 0) {</span>
+<span class="fc" id="L1771">            lonsign *= -1;</span>
+
+<span class="fc" id="L1773">            final var t = lat1;</span>
+<span class="fc" id="L1774">            lat1 = lat2;</span>
+<span class="fc" id="L1775">            lat2 = t;</span>
+        }
+
+        // make lat1 &lt;= 0
+<span class="fc bfc" id="L1779" title="All 2 branches covered.">        final var latsign = lat1 &lt; 0 ? 1 : -1;</span>
+<span class="fc" id="L1780">        lat1 *= latsign;</span>
+<span class="fc" id="L1781">        lat2 *= latsign;</span>
+
+        // now we have
+        // 0 &lt;= lon2 &lt;= 180
+        // -90 &lt;= lat1 &lt;= 0
+        // lat1 &lt;= lat2 &lt;= -lat1
+        // longsign, swapp, latsign register the transformation to bring the coordinates to this
+        // canonical form. In all cases, 1 means no change was made. We make these transformations
+        // so that there are few cases to check, e.g., on verifying quadrants in atan2. In addition,
+        // this enforces some symmetries in the results returned.
+
+<span class="fc" id="L1792">        var m12x = Double.NaN;</span>
+<span class="fc" id="L1793">        var s12x = Double.NaN;</span>
+
+<span class="fc" id="L1795">        p = GeoMath.sincosd(lat1);</span>
+<span class="fc" id="L1796">        var sbet1 = f1 * p.getFirst();</span>
+<span class="fc" id="L1797">        var cbet1 = p.getSecond();</span>
+
+        // ensure cbet1 = +epsilon at poles; doing the fix on beta means that sig12 will be &lt;= 2*tiny
+        // for two points at the same pole.
+<span class="fc" id="L1801">        p = GeoMath.norm(sbet1, cbet1);</span>
+<span class="fc" id="L1802">        sbet1 = p.getFirst();</span>
+<span class="fc" id="L1803">        cbet1 = p.getSecond();</span>
+
+<span class="fc" id="L1805">        cbet1 = Math.max(TINY, cbet1);</span>
+
+<span class="fc" id="L1807">        p = GeoMath.sincosd(lat2);</span>
+<span class="fc" id="L1808">        var sbet2 = f1 * p.getFirst();</span>
+<span class="fc" id="L1809">        var cbet2 = p.getSecond();</span>
+
+        // ensure cbet2 = +epsilon at poles
+<span class="fc" id="L1812">        p = GeoMath.norm(sbet2, cbet2);</span>
+<span class="fc" id="L1813">        sbet2 = p.getFirst();</span>
+<span class="fc" id="L1814">        cbet2 = p.getSecond();</span>
+
+<span class="fc" id="L1816">        cbet2 = Math.max(TINY, cbet2);</span>
+
+        // if cbet1 &lt; -sbet1, then cbet2 - cbet1 is a sensitive measure of the |bet1| - |bet2|.
+        // Alternatively (cbet1 &gt;= -sbet1), abs(sbet2) + sbet1 is a better measure.
+        // This logic is used in assigning calp2 in lambda12.
+        // Sometimes these quantities vanish and in that case we force bet2 = +/- bet1 exactly.
+        // An example where it is necessary is the inverse problem
+        // 48.522876735459 0 -48.522876735458293 179.599720456223079643
+
+<span class="fc bfc" id="L1825" title="All 2 branches covered.">        if (cbet1 &lt; -sbet1) {</span>
+<span class="fc bfc" id="L1826" title="All 2 branches covered.">            if (cbet2 == cbet1) {</span>
+<span class="fc bfc" id="L1827" title="All 2 branches covered.">                sbet2 = sbet2 &lt; 0 ? sbet1 : -sbet1;</span>
+            }
+        } else {
+<span class="fc bfc" id="L1830" title="All 2 branches covered.">            if (Math.abs(sbet2) == -sbet1) {</span>
+<span class="fc" id="L1831">                cbet2 = cbet1;</span>
+            }
+        }
+
+<span class="fc" id="L1835">        final var dn1 = Math.sqrt(1.0 + ep2 * GeoMath.sq(sbet1));</span>
+<span class="fc" id="L1836">        final var dn2 = Math.sqrt(1.0 + ep2 * GeoMath.sq(sbet2));</span>
+
+        double sig12;
+<span class="fc" id="L1839">        var calp1 = Double.NaN;</span>
+<span class="fc" id="L1840">        var salp1 = Double.NaN;</span>
+<span class="fc" id="L1841">        var calp2 = Double.NaN;</span>
+<span class="fc" id="L1842">        var salp2 = Double.NaN;</span>
+<span class="fc" id="L1843">        var a12 = Double.NaN;</span>
+
+        // index zero elements of these arrays are unused
+<span class="fc" id="L1846">        final var c1a = new double[NC1 + 1];</span>
+<span class="fc" id="L1847">        final var c2a = new double[NC2 + 1];</span>
+<span class="fc" id="L1848">        final var c3a = new double[NC3];</span>
+
+<span class="fc bfc" id="L1850" title="All 4 branches covered.">        var meridian = lat1 == -90 || slam12 == 0;</span>
+
+<span class="fc bfc" id="L1852" title="All 2 branches covered.">        if (meridian) {</span>
+            // endpoints are on a single full meridian, so the geodesic might lie on a meridian
+
+            // head to the target longitude
+<span class="fc" id="L1856">            calp1 = clam12;</span>
+<span class="fc" id="L1857">            salp1 = slam12;</span>
+
+            // at the target we're heading north
+<span class="fc" id="L1860">            calp2 = 1;</span>
+<span class="fc" id="L1861">            salp2 = 0;</span>
+
+            // tan(bet) = tan(sig) * cos(alp)
+            //noinspection all
+<span class="fc" id="L1865">            final var ssig1 = sbet1;</span>
+<span class="fc" id="L1866">            final var csig1 = calp1 * cbet1;</span>
+<span class="fc" id="L1867">            final var csig2 = calp2 * cbet2;</span>
+
+            // sig12 = sig2 - sig1
+<span class="fc" id="L1870">            sig12 = Math.atan2(Math.max(0.0, csig1 * sbet2 - ssig1 * csig2),</span>
+                    csig1 * csig2 + ssig1 * sbet2);
+
+<span class="fc" id="L1873">            final var v = lengths(n, sig12, ssig1, csig1, dn1, sbet2, csig2, dn2, cbet1, cbet2,</span>
+                    outmask | GeodesicMask.DISTANCE | GeodesicMask.REDUCED_LENGTH, c1a, c2a);
+<span class="fc" id="L1875">            s12x = v.s12b;</span>
+<span class="fc" id="L1876">            m12x = v.m12b;</span>
+
+<span class="pc bpc" id="L1878" title="1 of 2 branches missed.">            if ((outmask &amp; GeodesicMask.GEODESIC_SCALE) != 0) {</span>
+<span class="nc" id="L1879">                r.setScaleM12(v.m12);</span>
+<span class="nc" id="L1880">                r.setScaleM21(v.m21);</span>
+            }
+
+            // add the check for sig12 since zero length geodesics might yield m12 &lt; 0. Test case was
+            // echo 20.001 0 20.001 0 | GeodSolve -i
+            // in fact, we will have sig12 &gt; pi/2 for meridional geodesic which is not the shortest path.
+<span class="fc bfc" id="L1886" title="All 4 branches covered.">            if (sig12 &lt; 1 || m12x &gt;= 0) {</span>
+                // need at least 2, to handle 90 0 90 180
+<span class="fc bfc" id="L1888" title="All 2 branches covered.">                if (sig12 &lt; 3 * TINY) {</span>
+<span class="fc" id="L1889">                    sig12 = m12x = s12x = 0;</span>
+                }
+<span class="fc" id="L1891">                m12x *= b;</span>
+<span class="fc" id="L1892">                s12x *= b;</span>
+<span class="fc" id="L1893">                a12 = Math.toDegrees(sig12);</span>
+            } else {
+                // m12 &lt; 0, i.e., prolate and too close to anti-podal
+<span class="fc" id="L1896">                meridian = false;</span>
+            }
+        }
+
+<span class="fc" id="L1900">        var omg12 = Double.NaN;</span>
+<span class="fc" id="L1901">        var somg12 = 2.0;</span>
+<span class="fc" id="L1902">        var comg12 = Double.NaN;</span>
+        // and sbet2 == 0 mimic the way Lambda12 works with calp1 = 0
+<span class="fc bfc" id="L1904" title="All 8 branches covered.">        if (!meridian &amp;&amp; sbet1 == 0.0 &amp;&amp; (f &lt;= 0.0 || lon12s &gt;= f * 180.0)) {</span>
+            // geodesic runs along equator
+<span class="fc" id="L1906">            calp1 = calp2 = 0.0;</span>
+<span class="fc" id="L1907">            salp1 = salp2 = 1.0;</span>
+<span class="fc" id="L1908">            s12x = a * lam12;</span>
+<span class="fc" id="L1909">            sig12 = omg12 = lam12 / f1;</span>
+<span class="fc" id="L1910">            m12x = b * Math.sin(sig12);</span>
+<span class="pc bpc" id="L1911" title="1 of 2 branches missed.">            if ((outmask &amp; GeodesicMask.GEODESIC_SCALE) != 0) {</span>
+<span class="nc" id="L1912">                final var value = Math.cos(sig12);</span>
+<span class="nc" id="L1913">                r.setScaleM12(value);</span>
+<span class="nc" id="L1914">                r.setScaleM21(value);</span>
+            }
+<span class="fc" id="L1916">            a12 = lon12 / f1;</span>
+
+<span class="fc bfc" id="L1918" title="All 2 branches covered.">        } else if (!meridian) {</span>
+            // now point1 and point2 belong within a hemisphere bounded by a
+            // meridian and geodesic is neither meridional nor equatorial
+
+            // figure a starting point for Newton's method
+<span class="fc" id="L1923">            final var iv = inverseStart(sbet1, cbet1, dn1, sbet2, cbet2, dn2, lam12, slam12, clam12, c1a, c2a);</span>
+<span class="fc" id="L1924">            sig12 = iv.sig12;</span>
+<span class="fc" id="L1925">            salp1 = iv.salp1;</span>
+<span class="fc" id="L1926">            calp1 = iv.calp1;</span>
+<span class="fc" id="L1927">            salp2 = iv.salp2;</span>
+<span class="fc" id="L1928">            calp2 = iv.calp2;</span>
+<span class="fc" id="L1929">            final var dnm = iv.dnm;</span>
+
+<span class="fc bfc" id="L1931" title="All 2 branches covered.">            if (sig12 &gt;= 0) {</span>
+                // short lines (inverseStart sets salp2, calp2, dnm)
+<span class="fc" id="L1933">                s12x = sig12 * b * dnm;</span>
+<span class="fc" id="L1934">                m12x = GeoMath.sq(dnm) * b * Math.sin(sig12 / dnm);</span>
+<span class="pc bpc" id="L1935" title="1 of 2 branches missed.">                if ((outmask &amp; GeodesicMask.GEODESIC_SCALE) != 0) {</span>
+<span class="nc" id="L1936">                    final var value = Math.cos(sig12 / dnm);</span>
+<span class="nc" id="L1937">                    r.setScaleM12(value);</span>
+<span class="nc" id="L1938">                    r.setScaleM21(value);</span>
+                }
+<span class="fc" id="L1940">                a12 = Math.toDegrees(sig12);</span>
+<span class="fc" id="L1941">                omg12 = lam12 / (f1 * dnm);</span>
+            } else {
+                // Newton's method. This is a straightforward solution of f(alp1) =
+                // lambda12(alp1) - lam12 = 0 with one wrinkle. f(alp) has exactly one
+                // root in the interval (0, pi) and its derivative is positive at the
+                // root. Thus f(alp) is positive for alp &gt; alp1 and negative for alp &lt; alp1.
+                // During the course of the iteration, a range (alp1a, alp1b) is maintained
+                // which brackets the root and with each evaluation of f(alp) the range is
+                // shrunk, if possible. Newton's method is restarted whenever the derivative
+                // of f is negative (because the new value of alp1 is then further from the
+                // solution) or if the new estimate of alp1 lies outside (0,pi); in this
+                // case, the new starting guess is taken to be (alp1a + alp1b) / 2.
+<span class="fc" id="L1953">                var ssig1 = Double.NaN;</span>
+<span class="fc" id="L1954">                var csig1 = Double.NaN;</span>
+<span class="fc" id="L1955">                var ssig2 = Double.NaN;</span>
+<span class="fc" id="L1956">                var csig2 = Double.NaN;</span>
+<span class="fc" id="L1957">                var eps = Double.NaN;</span>
+<span class="fc" id="L1958">                var domg12 = Double.NaN;</span>
+<span class="fc" id="L1959">                var numit = 0;</span>
+                // bracketing range
+<span class="fc" id="L1961">                var salp1a = TINY;</span>
+<span class="fc" id="L1962">                var calp1a = 1.0;</span>
+<span class="fc" id="L1963">                var salp1b = TINY;</span>
+<span class="fc" id="L1964">                var calp1b = -1.0;</span>
+<span class="pc bpc" id="L1965" title="1 of 2 branches missed.">                for (boolean tripn = false, tripb = false; numit &lt; MAXIT2; ++numit) {</span>
+                    // the WGS84 test set: mean = 1.47, sd = 1.25, max = 16
+                    // WGS84 and random input: mean = 2.85, sd = 0.60
+                    final double v;
+                    final double dv;
+
+<span class="pc bpc" id="L1971" title="1 of 2 branches missed.">                    final var w = lambda12(sbet1, cbet1, dn1, sbet2, cbet2, dn2, salp1, calp1, slam12, clam12,</span>
+                            numit &lt; MAXIT1, c1a, c2a, c3a);
+<span class="fc" id="L1973">                    v = w.lam12;</span>
+<span class="fc" id="L1974">                    salp2 = w.salp2;</span>
+<span class="fc" id="L1975">                    calp2 = w.calp2;</span>
+<span class="fc" id="L1976">                    sig12 = w.sig12;</span>
+<span class="fc" id="L1977">                    ssig1 = w.ssig1;</span>
+<span class="fc" id="L1978">                    csig1 = w.csig1;</span>
+<span class="fc" id="L1979">                    ssig2 = w.ssig2;</span>
+<span class="fc" id="L1980">                    csig2 = w.csig2;</span>
+<span class="fc" id="L1981">                    eps = w.eps;</span>
+<span class="fc" id="L1982">                    domg12 = w.domg12;</span>
+<span class="fc" id="L1983">                    dv = w.dlam12;</span>
+
+                    // 2 * TOL0 is approximately 1 ulp for a number in [0, pi].
+                    // reversed test to allow escape with NaNs
+<span class="fc bfc" id="L1987" title="All 2 branches covered.">                    final var tmp = tripn ? 8 : 1;</span>
+<span class="pc bpc" id="L1988" title="1 of 4 branches missed.">                    if (tripb || !(Math.abs(v) &gt;= tmp * TOL0)) {</span>
+<span class="fc" id="L1989">                        break;</span>
+                    }
+
+                    // update bracketing values
+<span class="pc bpc" id="L1993" title="2 of 6 branches missed.">                    if (v &gt; 0 &amp;&amp; (numit &gt; MAXIT1 || calp1 / salp1 &gt; calp1b / salp1b)) {</span>
+<span class="fc" id="L1994">                        salp1b = salp1;</span>
+<span class="fc" id="L1995">                        calp1b = calp1;</span>
+<span class="pc bpc" id="L1996" title="3 of 6 branches missed.">                    } else if (v &lt; 0 &amp;&amp; (numit &gt; MAXIT1 || calp1 / salp1 &lt; calp1a / salp1a)) {</span>
+<span class="fc" id="L1997">                        salp1a = salp1;</span>
+<span class="fc" id="L1998">                        calp1a = calp1;</span>
+                    }
+
+<span class="pc bpc" id="L2001" title="1 of 4 branches missed.">                    if (numit &lt; MAXIT1 &amp;&amp; dv &gt; 0) {</span>
+<span class="fc" id="L2002">                        final var dalp1 = -v / dv;</span>
+<span class="fc" id="L2003">                        final var sdalp1 = Math.sin(dalp1);</span>
+<span class="fc" id="L2004">                        final var cdalp1 = Math.cos(dalp1);</span>
+<span class="fc" id="L2005">                        final var nsalp1 = salp1 * cdalp1 + calp1 * sdalp1;</span>
+<span class="pc bpc" id="L2006" title="2 of 4 branches missed.">                        if (nsalp1 &gt; 0 &amp;&amp; Math.abs(dalp1) &lt; Math.PI) {</span>
+<span class="fc" id="L2007">                            calp1 = calp1 * cdalp1 - salp1 * sdalp1;</span>
+<span class="fc" id="L2008">                            salp1 = nsalp1;</span>
+
+<span class="fc" id="L2010">                            p = GeoMath.norm(salp1, calp1);</span>
+<span class="fc" id="L2011">                            salp1 = p.getFirst();</span>
+<span class="fc" id="L2012">                            calp1 = p.getSecond();</span>
+
+                            // in some regimes we don't get quadratic convergence because
+                            // slope -&gt; 0. So use convergence conditions based on epsilon
+                            // instead of sqrt(epsilon).
+<span class="fc bfc" id="L2017" title="All 2 branches covered.">                            tripn = Math.abs(v) &lt;= 16 * TOL0;</span>
+<span class="fc" id="L2018">                            continue;</span>
+                        }
+                    }
+
+                    // either dv was not positive or updated value was outside legal range.
+                    // Use the midpoint of the bracket as the next estimate.
+                    // This mechanism is not needed for the WGS84 ellipsoid, but it does
+                    // catch problems with more eccentric ellipsoids. Its efficacy is such
+                    // for the WGS84 test set with the starting guess set to alp1 = 90deg
+                    // the WGS84 test set: mean = 5.21, sd = 3.93, max = 24
+                    // WGS84 and random input: mean = 4.74, sd = 0.99
+<span class="fc" id="L2029">                    salp1 = (salp1a + salp1b) / 2;</span>
+<span class="fc" id="L2030">                    calp1 = (calp1a + calp1b) / 2;</span>
+
+<span class="fc" id="L2032">                    p = GeoMath.norm(salp1, calp1);</span>
+<span class="fc" id="L2033">                    salp1 = p.getFirst();</span>
+<span class="fc" id="L2034">                    calp1 = p.getSecond();</span>
+
+<span class="fc" id="L2036">                    tripn = false;</span>
+<span class="pc bpc" id="L2037" title="1 of 2 branches missed.">                    tripb = (Math.abs(salp1a - salp1) + (calp1a - calp1) &lt; TOLB</span>
+<span class="pc bpc" id="L2038" title="1 of 2 branches missed.">                            || Math.abs(salp1 - salp1b) + (calp1 - calp1b) &lt; TOLB);</span>
+                }
+
+                // ensure that the reduced length and geodesic scale are computed in a
+                // &quot;canonical&quot; way, with the I2 integral.
+<span class="fc" id="L2043">                final var lengthmask = outmask | ((outmask &amp; (GeodesicMask.REDUCED_LENGTH</span>
+<span class="fc bfc" id="L2044" title="All 2 branches covered.">                        | GeodesicMask.GEODESIC_SCALE)) != 0 ? GeodesicMask.DISTANCE : GeodesicMask.NONE);</span>
+<span class="fc" id="L2045">                final var v = lengths(eps, sig12, ssig1, csig1, dn1, ssig2, csig2, dn2, cbet1, cbet2, lengthmask, c1a,</span>
+                        c2a);
+<span class="fc" id="L2047">                s12x = v.s12b;</span>
+<span class="fc" id="L2048">                m12x = v.m12b;</span>
+<span class="fc bfc" id="L2049" title="All 2 branches covered.">                if ((outmask &amp; GeodesicMask.GEODESIC_SCALE) != 0) {</span>
+<span class="fc" id="L2050">                    r.setScaleM12(v.m12);</span>
+<span class="fc" id="L2051">                    r.setScaleM21(v.m21);</span>
+                }
+
+<span class="fc" id="L2054">                m12x *= b;</span>
+<span class="fc" id="L2055">                s12x *= b;</span>
+<span class="fc" id="L2056">                a12 = Math.toDegrees(sig12);</span>
+<span class="fc bfc" id="L2057" title="All 2 branches covered.">                if ((outmask &amp; GeodesicMask.AREA) != 0) {</span>
+                    // omg12 = lam12 - domg12
+<span class="fc" id="L2059">                    final var sdomg12 = Math.sin(domg12);</span>
+<span class="fc" id="L2060">                    final var cdomg12 = Math.cos(domg12);</span>
+<span class="fc" id="L2061">                    somg12 = slam12 * cdomg12 - clam12 * sdomg12;</span>
+<span class="fc" id="L2062">                    comg12 = clam12 * cdomg12 + slam12 * sdomg12;</span>
+                }
+            }
+        }
+
+<span class="fc bfc" id="L2067" title="All 2 branches covered.">        if ((outmask &amp; GeodesicMask.DISTANCE) != 0) {</span>
+            // convert -0 to 0
+<span class="fc" id="L2069">            r.setS12(0.0 + s12x);</span>
+        }
+
+<span class="fc bfc" id="L2072" title="All 2 branches covered.">        if ((outmask &amp; GeodesicMask.REDUCED_LENGTH) != 0) {</span>
+            // convert -0 to 0
+<span class="fc" id="L2074">            r.setM12(0.0 + m12x);</span>
+        }
+
+<span class="fc bfc" id="L2077" title="All 2 branches covered.">        if ((outmask &amp; GeodesicMask.AREA) != 0) {</span>
+            // from lambda12: sin(alp1) * cos(bet1) = sin(alp0)
+            // calp0 &gt; 0
+<span class="fc" id="L2080">            final var salp0 = salp1 * cbet1;</span>
+<span class="fc" id="L2081">            final var calp0 = GeoMath.hypot(calp1, salp1 * sbet1);</span>
+            final double alp12;
+<span class="fc bfc" id="L2083" title="All 4 branches covered.">            if (calp0 != 0 &amp;&amp; salp0 != 0) {</span>
+                // from lambda12: tan(bet) = tan(sig) * cos(alp)
+                // multiplier = a^2 * e^2 * cos(alpha0) * sin(alpha0).
+<span class="fc" id="L2086">                var ssig1 = sbet1;</span>
+<span class="fc" id="L2087">                var csig1 = calp1 * cbet1;</span>
+<span class="fc" id="L2088">                var ssig2 = sbet2;</span>
+<span class="fc" id="L2089">                var csig2 = calp2 * cbet2;</span>
+<span class="fc" id="L2090">                final var k2 = GeoMath.sq(calp0) * ep2;</span>
+<span class="fc" id="L2091">                final var eps = k2 / (2 * (1 + Math.sqrt(1 + k2)) + k2);</span>
+<span class="fc" id="L2092">                final var a4 = GeoMath.sq(a) * calp0 * salp0 * e2;</span>
+
+<span class="fc" id="L2094">                p = GeoMath.norm(ssig1, csig1);</span>
+<span class="fc" id="L2095">                ssig1 = p.getFirst();</span>
+<span class="fc" id="L2096">                csig1 = p.getSecond();</span>
+
+<span class="fc" id="L2098">                p = GeoMath.norm(ssig2, csig2);</span>
+<span class="fc" id="L2099">                ssig2 = p.getFirst();</span>
+<span class="fc" id="L2100">                csig2 = p.getSecond();</span>
+
+<span class="fc" id="L2102">                final var c4a = new double[NC4];</span>
+<span class="fc" id="L2103">                c4f(eps, c4a);</span>
+<span class="fc" id="L2104">                final var b41 = sinCosSeries(false, ssig1, csig1, c4a);</span>
+<span class="fc" id="L2105">                final var b42 = sinCosSeries(false, ssig2, csig2, c4a);</span>
+<span class="fc" id="L2106">                r.setAreaS12(a4 * (b42 - b41));</span>
+<span class="fc" id="L2107">            } else {</span>
+                // avoid problems with indeterminate sig1, sig2 on equator
+<span class="fc" id="L2109">                r.setAreaS12(0.0);</span>
+            }
+
+<span class="fc bfc" id="L2112" title="All 4 branches covered.">            if (!meridian &amp;&amp; somg12 &gt; 1) {</span>
+<span class="fc" id="L2113">                somg12 = Math.sin(omg12);</span>
+<span class="fc" id="L2114">                comg12 = Math.cos(omg12);</span>
+            }
+
+            // long difference not too big
+            // lat difference not too big
+<span class="fc bfc" id="L2119" title="All 6 branches covered.">            if (!meridian &amp;&amp; comg12 &gt; -0.7071 &amp;&amp; sbet2 - sbet1 &lt; 1.75) {</span>
+                // use tan(gamma/2) = tan(omg12/2) * (tan(bet1/2)+tan(bet2/2))/
+                // (1+tan(bet1/2)*tan(bet2/2)) with tan(x/2) = sin(x)/(1 + cos(x))
+<span class="fc" id="L2122">                final var domg12 = 1.0 + comg12;</span>
+<span class="fc" id="L2123">                final var dbet1 = 1.0 + cbet1;</span>
+<span class="fc" id="L2124">                final var dbet2 = 1.0 + cbet2;</span>
+<span class="fc" id="L2125">                alp12 = 2.0 * Math.atan2(somg12 * (sbet1 * dbet2 + sbet2 * dbet1),</span>
+                        domg12 * (sbet1 * sbet2 + dbet1 * dbet2));
+<span class="fc" id="L2127">            } else {</span>
+                // alp12 = alp2 - alp1, used in atan2 so no need to normalize
+<span class="fc" id="L2129">                var salp12 = salp2 * calp1 - calp2 * salp1;</span>
+<span class="fc" id="L2130">                var calp12 = calp2 * calp1 + salp2 * salp1;</span>
+
+                // the right thing appears to happen if alp1 = +/-180 and alp2 = 0, viz
+                // salp12 = -0 and alp12 = -180. However, this depends on the sign
+                // being attached to 0 correctly. The following ensures the correct
+                // behavior.
+<span class="fc bfc" id="L2136" title="All 4 branches covered.">                if (salp12 == 0.0 &amp;&amp; calp12 &lt; 0.0) {</span>
+<span class="fc" id="L2137">                    salp12 = TINY * calp1;</span>
+<span class="fc" id="L2138">                    calp12 = -1.0;</span>
+                }
+<span class="fc" id="L2140">                alp12 = Math.atan2(salp12, calp12);</span>
+            }
+<span class="fc" id="L2142">            r.setAreaS12(r.getAreaS12() + c2 * alp12);</span>
+<span class="fc" id="L2143">            r.setAreaS12(r.getAreaS12() * swapp * lonsign * latsign);</span>
+
+            // convert -0 to 0
+<span class="fc" id="L2146">            r.setAreaS12(r.getAreaS12() + 0.0);</span>
+        }
+
+        // convert calp, salp to azimuth accounting for lonsign, swapp, latsign
+<span class="fc bfc" id="L2150" title="All 2 branches covered.">        if (swapp &lt; 0) {</span>
+<span class="fc" id="L2151">            var t = salp1;</span>
+<span class="fc" id="L2152">            salp1 = salp2;</span>
+<span class="fc" id="L2153">            salp2 = t;</span>
+
+<span class="fc" id="L2155">            t = calp1;</span>
+<span class="fc" id="L2156">            calp1 = calp2;</span>
+<span class="fc" id="L2157">            calp2 = t;</span>
+
+<span class="fc bfc" id="L2159" title="All 2 branches covered.">            if ((outmask &amp; GeodesicMask.GEODESIC_SCALE) != 0) {</span>
+<span class="fc" id="L2160">                t = r.getScaleM12();</span>
+<span class="fc" id="L2161">                r.setScaleM12(r.getScaleM21());</span>
+<span class="fc" id="L2162">                r.setScaleM21(t);</span>
+            }
+        }
+
+<span class="fc" id="L2166">        salp1 *= swapp * lonsign;</span>
+<span class="fc" id="L2167">        calp1 *= swapp * latsign;</span>
+<span class="fc" id="L2168">        salp2 *= swapp * lonsign;</span>
+<span class="fc" id="L2169">        calp2 *= swapp * latsign;</span>
+
+        // returned value in [0, 180]
+<span class="fc" id="L2172">        r.setA12(a12);</span>
+<span class="fc" id="L2173">        result.salp1 = salp1;</span>
+<span class="fc" id="L2174">        result.calp1 = calp1;</span>
+<span class="fc" id="L2175">        result.salp2 = salp2;</span>
+<span class="fc" id="L2176">        result.calp2 = calp2;</span>
+<span class="fc" id="L2177">        return result;</span>
+    }
+
+    /**
+     * Computes m12b = (reduced length)/b, s12b = distance/b, m0 = coefficient of the secular term in the
+     * expression for the reduced length, and the geodesic scales.
+     *
+     * @param eps          expansion parameter.
+     * @param sig12        arc length between points on the auxiliary sphere (radians).
+     * @param ssig1        sine of sigma at point 1.
+     * @param csig1        cosine of sigma at point 1.
+     * @param dn1          value of dn at point 1.
+     * @param ssig2        sine of sigma at point 2.
+     * @param csig2        cosine of sigma at point 2.
+     * @param dn2          value of dn at point 2.
+     * @param cbet1        cosine of the reduced latitude of point 1.
+     * @param cbet2        cosine of the reduced latitude of point 2.
+     * @param inputOutmask a bitor'ed combination of {@link GeodesicMask} values specifying which results
+     *                     should be computed.
+     * @param c1a          scratch area of the right size for the C1 coefficients.
+     * @param c2a          scratch area of the right size for the C2 coefficients.
+     * @return the computed lengths; values not requested are {@code NaN}.
+     */
+    // Parentheses on the right hand side of products keep the floating point evaluation order, needed for cancellation
+    @SuppressWarnings(&quot;PMD.UselessParentheses&quot;)
+    private LengthsV lengths(
+            final double eps, final double sig12, final double ssig1, final double csig1,
+            final double dn1, final double ssig2, final double csig2, final double dn2,
+            final double cbet1, final double cbet2,
+            // scratch areas of the right size
+            final int inputOutmask, final double[] c1a, final double[] c2a) {
+<span class="fc" id="L2208">        final var outmask = inputOutmask &amp; GeodesicMask.OUT_MASK;</span>
+
+        // to hold s12b, m12b, m0, M12, M21
+<span class="fc" id="L2211">        final var v = new LengthsV();</span>
+
+<span class="fc" id="L2213">        var m0x = 0.0;</span>
+<span class="fc" id="L2214">        var j12 = 0.0;</span>
+<span class="fc" id="L2215">        var a1 = 0.0;</span>
+<span class="fc" id="L2216">        var a2 = 0.0;</span>
+<span class="fc bfc" id="L2217" title="All 2 branches covered.">        if ((outmask &amp; (GeodesicMask.DISTANCE | GeodesicMask.REDUCED_LENGTH | GeodesicMask.GEODESIC_SCALE)) != 0) {</span>
+<span class="fc" id="L2218">            a1 = a1m1f(eps);</span>
+<span class="fc" id="L2219">            c1f(eps, c1a);</span>
+<span class="fc bfc" id="L2220" title="All 2 branches covered.">            if ((outmask &amp; (GeodesicMask.REDUCED_LENGTH | GeodesicMask.GEODESIC_SCALE)) != 0) {</span>
+<span class="fc" id="L2221">                a2 = a2m1f(eps);</span>
+<span class="fc" id="L2222">                c2f(eps, c2a);</span>
+<span class="fc" id="L2223">                m0x = a1 - a2;</span>
+<span class="fc" id="L2224">                a2 = 1 + a2;</span>
+            }
+<span class="fc" id="L2226">            a1 = 1 + a1;</span>
+        }
+
+<span class="fc bfc" id="L2229" title="All 2 branches covered.">        if ((outmask &amp; GeodesicMask.DISTANCE) != 0) {</span>
+<span class="fc" id="L2230">            final var b1 = sinCosSeries(true, ssig2, csig2, c1a) - sinCosSeries(true, ssig1, csig1, c1a);</span>
+            // missing a factor of mB
+<span class="fc" id="L2232">            v.s12b = a1 * (sig12 + b1);</span>
+<span class="fc bfc" id="L2233" title="All 2 branches covered.">            if ((outmask &amp; (GeodesicMask.REDUCED_LENGTH | GeodesicMask.GEODESIC_SCALE)) != 0) {</span>
+<span class="fc" id="L2234">                final var b2 = sinCosSeries(true, ssig2, csig2, c2a) - sinCosSeries(true, ssig1, csig1, c2a);</span>
+<span class="fc" id="L2235">                j12 = m0x * sig12 + (a1 * b1 - a2 * b2);</span>
+            }
+<span class="fc bfc" id="L2237" title="All 2 branches covered.">        } else if ((outmask &amp; (GeodesicMask.REDUCED_LENGTH | GeodesicMask.GEODESIC_SCALE)) != 0) {</span>
+            // assume here that NC1 &gt;= NC2
+<span class="fc bfc" id="L2239" title="All 2 branches covered.">            for (var l = 1; l &lt;= NC2; ++l) {</span>
+<span class="fc" id="L2240">                c2a[l] = a1 * c1a[l] - a2 * c2a[l];</span>
+            }
+<span class="fc" id="L2242">            j12 = m0x * sig12 + (sinCosSeries(true, ssig2, csig2, c2a)</span>
+<span class="fc" id="L2243">                    - sinCosSeries(true, ssig1, csig1, c2a));</span>
+        }
+
+<span class="fc bfc" id="L2246" title="All 2 branches covered.">        if ((outmask &amp; GeodesicMask.REDUCED_LENGTH) != 0) {</span>
+<span class="fc" id="L2247">            v.m0 = m0x;</span>
+            // Missing a factor of mB.
+            // Add parens around (csig1 * ssig2) and (ssig1 * csig2) to ensure
+            // accurate cancellation in the case of coincident points
+<span class="fc" id="L2251">            v.m12b = dn2 * (csig1 * ssig2) - dn1 * (ssig1 * csig2) - csig1 * csig2 * j12;</span>
+        }
+
+<span class="fc bfc" id="L2254" title="All 2 branches covered.">        if ((outmask &amp; GeodesicMask.GEODESIC_SCALE) != 0) {</span>
+<span class="fc" id="L2255">            final var csig12 = csig1 * csig2 + ssig1 * ssig2;</span>
+<span class="fc" id="L2256">            final var t = ep2 * (cbet1 - cbet2) * (cbet1 + cbet2) / (dn1 + dn2);</span>
+<span class="fc" id="L2257">            v.m12 = csig12 + (t * ssig2 - csig2 * j12) * ssig1 / dn1;</span>
+<span class="fc" id="L2258">            v.m21 = csig12 - (t * ssig1 - csig1 * j12) * ssig2 / dn2;</span>
+        }
+<span class="fc" id="L2260">        return v;</span>
+    }
+
+    /**
+     * Solves k^4 + 2 * k^3 - (x^2 + y^2 - 1) * k^2 - 2 * y^2 * k - y^2 = 0 for the positive root k.
+     * This solution is adapted from Geocentric.reverse.
+     *
+     * @param x x coordinate of the astroid problem.
+     * @param y y coordinate of the astroid problem.
+     * @return the positive root k, or zero if y = 0 and {@code |x| &lt;= 1}.
+     */
+    private static double astroid(final double x, final double y) {
+        final double k;
+<span class="fc" id="L2273">        final var p = GeoMath.sq(x);</span>
+        //noinspection all
+<span class="fc" id="L2275">        final var q = GeoMath.sq(y);</span>
+<span class="fc" id="L2276">        final var r = (p + q - 1) / 6;</span>
+
+<span class="pc bpc" id="L2278" title="3 of 4 branches missed.">        if (!(q == 0 &amp;&amp; r &lt;= 0)) {</span>
+            // avoid possible division by zero when r = 0 by multiplying equations for s and t by
+            // r^3 and r, resp.
+
+            // s = r^3 * s
+<span class="fc" id="L2283">            final var s = p * q / 4;</span>
+<span class="fc" id="L2284">            final var r2 = GeoMath.sq(r);</span>
+<span class="fc" id="L2285">            final var r3 = r * r2;</span>
+            // the discriminant of the quadratic equation for T3. This is zero on the
+            // evolute curve p^(1/3) + q^(1/3) = 1
+<span class="fc" id="L2288">            final var disc = s * (s + 2 * r3);</span>
+<span class="fc" id="L2289">            var u = r;</span>
+<span class="fc bfc" id="L2290" title="All 2 branches covered.">            if (disc &gt;= 0) {</span>
+<span class="fc" id="L2291">                var t3 = s + r3;</span>
+
+                // pick the sign on the sqrt to maximize abs(t3). This minimizes loss of precision
+                // due to cancellation. The result is unchanged because of the way the T is used in
+                // definition of u.
+
+                // t3 = (r * t)^3
+<span class="pc bpc" id="L2298" title="1 of 2 branches missed.">                t3 += t3 &lt; 0 ? -Math.sqrt(disc) : Math.sqrt(disc);</span>
+
+                // N.B. cbrt always returns the double root. cbrt(-8) = -2.
+                // t = r * t
+<span class="fc" id="L2302">                final var t = GeoMath.cbrt(t3);</span>
+
+                // t can be zero; but then r2 / t -&gt; 0.
+<span class="pc bpc" id="L2305" title="1 of 2 branches missed.">                u += t + (t != 0 ? r2 / t : 0);</span>
+<span class="fc" id="L2306">            } else {</span>
+                // t is complex, but the way u is defined the result is double.
+<span class="fc" id="L2308">                final var ang = Math.atan2(Math.sqrt(-disc), -(s + r3));</span>
+                // there are three possible cube roots. We choose the root which
+                // avoids cancellation. Note that disc &lt; 0 implies that r &lt; 0.
+<span class="fc" id="L2311">                u += 2 * r * Math.cos(ang / 3);</span>
+            }
+
+            // guaranteed positive
+<span class="fc" id="L2315">            final var v = Math.sqrt(GeoMath.sq(u) + q);</span>
+            // avoid loss of accuracy when u &lt; 0
+            // u + v, guaranteed positive
+<span class="pc bpc" id="L2318" title="1 of 2 branches missed.">            final var uv = u &lt; 0 ? q / (v - u) : u + v;</span>
+            // positive?
+<span class="fc" id="L2320">            final var w = (uv - q) / (2 * v);</span>
+
+            // rearrange expression for k to avoid loss of accuracy due to subtraction. Division
+            // by 0 not possible because uv &gt; 0, w &gt;= 0
+
+            // guaranteed positive
+<span class="fc" id="L2326">            k = uv / (Math.sqrt(uv + GeoMath.sq(w)) + w);</span>
+<span class="fc" id="L2327">        } else {</span>
+            // y = 0 with |x| &lt;= 1. Handle this case directly
+            // for y small, positive root is k = abs(y) / sqrt(1 - x ^2)
+<span class="nc" id="L2330">            k = 0.0;</span>
+        }
+<span class="fc" id="L2332">        return k;</span>
+    }
+
+    /**
+     * Computes a starting point for Newton's method in salp1 and calp1, in which case the returned sig12 is
+     * -1. If Newton's method does not need to be used, salp2, calp2 and a non-negative sig12 are also
+     * returned.
+     *
+     * @param sbet1  sine of the reduced latitude of point 1.
+     * @param cbet1  cosine of the reduced latitude of point 1.
+     * @param dn1    value of dn at point 1.
+     * @param sbet2  sine of the reduced latitude of point 2.
+     * @param cbet2  cosine of the reduced latitude of point 2.
+     * @param dn2    value of dn at point 2.
+     * @param lam12  longitude difference (radians).
+     * @param slam12 sine of the longitude difference.
+     * @param clam12 cosine of the longitude difference.
+     * @param c1a    scratch area of the right size for the C1 coefficients.
+     * @param c2a    scratch area of the right size for the C2 coefficients.
+     * @return the starting point for Newton's method.
+     */
+    // LogicInversion: !(w.salp1 &lt;= 0.0) is not equivalent to w.salp1 &gt; 0.0 when salp1 is NaN, which must go through the
+    // normalization branch
+    @SuppressWarnings(&quot;PMD.LogicInversion&quot;)
+    private InverseStartV inverseStart(
+            final double sbet1, final double cbet1, final double dn1,
+            final double sbet2, final double cbet2, final double dn2,
+            final double lam12, final double slam12, final double clam12,
+            // scratch areas of the right size
+            final double[] c1a, final double[] c2a) {
+        // to hold sig12, salp1, calp1, salp2, calp2, dnm.
+<span class="fc" id="L2363">        final var w = new InverseStartV();</span>
+
+        // return value
+<span class="fc" id="L2366">        w.sig12 = -1;</span>
+
+        // bet12 = bet2 - bet1 in [0, pi); bet12a = bet2 + bet1 in (-pi, 0]
+<span class="fc" id="L2369">        final var sbet12 = sbet2 * cbet1 - cbet2 * sbet1;</span>
+<span class="fc" id="L2370">        final var cbet12 = cbet2 * cbet1 + sbet2 * sbet1;</span>
+<span class="fc" id="L2371">        final var sbet12a = sbet2 * cbet1 + cbet2 * sbet1;</span>
+<span class="fc bfc" id="L2372" title="All 6 branches covered.">        final var shortline = cbet12 &gt;= 0 &amp;&amp; sbet12 &lt; 0.5 &amp;&amp; cbet2 * lam12 &lt; 0.5;</span>
+        double somg12;
+        double comg12;
+<span class="fc bfc" id="L2375" title="All 2 branches covered.">        if (shortline) {</span>
+<span class="fc" id="L2376">            var sbetm2 = GeoMath.sq(sbet1 + sbet2);</span>
+
+            // sin((bet1 + bet2) / 2)^2
+            // = (sbet1 + sbet2)^2 / ((sbet1 + sbet2)^2 + (cbet1 + cbet2)^2)
+<span class="fc" id="L2380">            sbetm2 /= sbetm2 + GeoMath.sq(cbet1 + cbet2);</span>
+<span class="fc" id="L2381">            w.dnm = Math.sqrt(1 + ep2 * sbetm2);</span>
+<span class="fc" id="L2382">            final var omg12 = lam12 / (f1 * w.dnm);</span>
+<span class="fc" id="L2383">            somg12 = Math.sin(omg12);</span>
+<span class="fc" id="L2384">            comg12 = Math.cos(omg12);</span>
+<span class="fc" id="L2385">        } else {</span>
+<span class="fc" id="L2386">            somg12 = slam12;</span>
+<span class="fc" id="L2387">            comg12 = clam12;</span>
+        }
+
+<span class="fc" id="L2390">        w.salp1 = cbet2 * somg12;</span>
+<span class="fc bfc" id="L2391" title="All 2 branches covered.">        w.calp1 = comg12 &gt;= 0.0</span>
+<span class="fc" id="L2392">                ? sbet12 + cbet2 * sbet1 * GeoMath.sq(somg12) / (1.0 + comg12)</span>
+<span class="fc" id="L2393">                : sbet12a - cbet2 * sbet1 * GeoMath.sq(somg12) / (1.0 - comg12);</span>
+
+<span class="fc" id="L2395">        final var ssig12 = GeoMath.hypot(w.salp1, w.calp1);</span>
+<span class="fc" id="L2396">        final var csig12 = sbet1 * sbet2 + cbet1 * cbet2 * comg12;</span>
+
+<span class="fc bfc" id="L2398" title="All 4 branches covered.">        if (shortline &amp;&amp; ssig12 &lt; etol2) {</span>
+            // really short lines
+<span class="fc" id="L2400">            w.salp2 = cbet1 * somg12;</span>
+<span class="pc bpc" id="L2401" title="1 of 2 branches missed.">            w.calp2 = sbet12 - cbet1 * sbet2 * (comg12 &gt;= 0.0 ? GeoMath.sq(somg12) / (1.0 + comg12) : 1.0 - comg12);</span>
+
+<span class="fc" id="L2403">            final var p = GeoMath.norm(w.salp2, w.calp2);</span>
+<span class="fc" id="L2404">            w.salp2 = p.getFirst();</span>
+<span class="fc" id="L2405">            w.calp2 = p.getSecond();</span>
+
+            // set return value
+<span class="fc" id="L2408">            w.sig12 = Math.atan2(ssig12, csig12);</span>
+            // skip astroid calc if too eccentric
+<span class="fc bfc" id="L2410" title="All 6 branches covered.">        } else if (!(Math.abs(n) &gt; 0.1 || csig12 &gt;= 0 || ssig12 &gt;= 6 * Math.abs(n) * Math.PI * GeoMath.sq(cbet1))) {</span>
+            // scale lam12 and bet2 to x, y coordinate system where antipodal point is at origin and
+            // singular point is at y = 0, x = -1
+            final double y;
+            final double lamscale;
+            final double betscale;
+
+            // In C++ volatile declaration needed to fix inverse case
+            // 56.320923501171 0 -56.320923501171 179.664747671772880215
+            final double x;
+            // lam12 - pi
+<span class="fc" id="L2421">            final var lam12x = Math.atan2(-slam12, -clam12);</span>
+<span class="fc bfc" id="L2422" title="All 2 branches covered.">            if (f &gt;= 0) {</span>
+                // in fact f == 0 does not get here
+
+                // x = dlong, y = dlat
+<span class="fc" id="L2426">                final var k2 = GeoMath.sq(sbet1) * ep2;</span>
+<span class="fc" id="L2427">                final var eps = k2 / (2 * (1 + Math.sqrt(1 + k2)) + k2);</span>
+<span class="fc" id="L2428">                lamscale = f * cbet1 * a3f(eps) * Math.PI;</span>
+
+<span class="fc" id="L2430">                betscale = lamscale * cbet1;</span>
+
+<span class="fc" id="L2432">                x = lam12x / lamscale;</span>
+<span class="fc" id="L2433">                y = sbet12a / betscale;</span>
+<span class="fc" id="L2434">            } else {</span>
+                // mF &lt; 0
+                // x = dlat, y = dlong
+<span class="fc" id="L2437">                final var cbet12a = cbet2 * cbet1 - sbet2 * sbet1;</span>
+<span class="fc" id="L2438">                final var bet12a = Math.atan2(sbet12a, cbet12a);</span>
+                final double m12b;
+                final double m0;
+
+                // in the case of lon12 = 180, this repeats a calculation made in inverse
+<span class="fc" id="L2443">                final var v = lengths(n, Math.PI + bet12a, sbet1, -cbet1, dn1, sbet2, cbet2, dn2, cbet1, cbet2,</span>
+                        GeodesicMask.REDUCED_LENGTH, c1a, c2a);
+<span class="fc" id="L2445">                m12b = v.m12b;</span>
+<span class="fc" id="L2446">                m0 = v.m0;</span>
+
+<span class="fc" id="L2448">                x = -1 + m12b / (cbet1 * cbet2 * m0 * Math.PI);</span>
+<span class="fc bfc" id="L2449" title="All 2 branches covered.">                betscale = x &lt; -0.01 ? sbet12a / x : -f * GeoMath.sq(cbet1) * Math.PI;</span>
+<span class="fc" id="L2450">                lamscale = betscale / cbet1;</span>
+<span class="fc" id="L2451">                y = lam12x / lamscale;</span>
+            }
+
+<span class="pc bpc" id="L2454" title="1 of 4 branches missed.">            if (y &gt; -TOL1 &amp;&amp; x &gt; -1 - XTHRESH) {</span>
+                // strip near cut
+<span class="fc bfc" id="L2456" title="All 2 branches covered.">                if (f &gt;= 0) {</span>
+<span class="fc" id="L2457">                    w.salp1 = Math.min(1.0, -x);</span>
+<span class="fc" id="L2458">                    w.calp1 = -Math.sqrt(1.0 - GeoMath.sq(w.salp1));</span>
+                } else {
+<span class="fc bfc" id="L2460" title="All 2 branches covered.">                    w.calp1 = Math.max(x &gt; -TOL1 ? 0.0 : -1.0, x);</span>
+<span class="fc" id="L2461">                    w.salp1 = Math.sqrt(1.0 - GeoMath.sq(w.calp1));</span>
+                }
+            } else {
+                // estimate alp1, by solving the astroid problem
+
+                // could estimate alpha1 = theta + pi/2, directly, i.e.,
+                // calp1 = y / k; salp1 = -x / (1 + k); for mF &gt;= 0
+                // calp1 = x / (1 + k); salp1 = -y / k; for mF &lt; 0 (need to check)
+
+                // However, it's better to estimate omg12 from astroid and use spherical
+                // formula to compute alp1. This reduces the mean number of Newton iterations
+                // for astroid cases from 2.24 (min 0, max 6) to 2.12 (min 0 max 5). The changes
+                // in the number of iterations are as follows:
+
+                // change    percent
+                //   1           5
+                //   0           78
+                //  -1          16
+                //  -2          0.6
+                //  -3          0.04
+                //  -4          0.002
+
+                // The histogram of iterations is (m = number of iterations estimating alp1 directly,
+                // n = number of iterations estimating via omg12, total number of trials = 148605):
+
+                // iter      m       n
+                //   0       148     186
+                //   1       13046   13845
+                //   2       93315   102225
+                //   3       36189   32341
+                //   4       5396    7
+                //   5       455     1
+                //   6       56      0
+
+                // Because omg12 is near pi, estimate work with omg12a = pi - omg12
+<span class="fc" id="L2496">                final var k = astroid(x, y);</span>
+<span class="pc bpc" id="L2497" title="1 of 2 branches missed.">                final var omg12a = lamscale * (f &gt;= 0.0 ? -x * k / (1.0 + k) : -y * (1 + k) / k);</span>
+<span class="fc" id="L2498">                somg12 = Math.sin(omg12a);</span>
+<span class="fc" id="L2499">                comg12 = -Math.cos(omg12a);</span>
+
+                // update spherical estimate of alp1 using omg12 instead of lam12
+<span class="fc" id="L2502">                w.salp1 = cbet2 * somg12;</span>
+<span class="fc" id="L2503">                w.calp1 = sbet12a - cbet2 * sbet1 * GeoMath.sq(somg12) / (1.0 - comg12);</span>
+            }
+        }
+
+        // sanity check on starting guess. Backwards check allows NaN through
+<span class="fc bfc" id="L2508" title="All 2 branches covered.">        if (!(w.salp1 &lt;= 0.0)) {</span>
+<span class="fc" id="L2509">            final var p = GeoMath.norm(w.salp1, w.calp1);</span>
+<span class="fc" id="L2510">            w.salp1 = p.getFirst();</span>
+<span class="fc" id="L2511">            w.calp1 = p.getSecond();</span>
+<span class="fc" id="L2512">        } else {</span>
+<span class="fc" id="L2513">            w.salp1 = 1;</span>
+<span class="fc" id="L2514">            w.calp1 = 0;</span>
+        }
+<span class="fc" id="L2516">        return w;</span>
+    }
+
+    /**
+     * Computes the longitude difference for a given azimuth at point 1, and optionally its derivative.
+     *
+     * @param sbet1      sine of the reduced latitude of point 1.
+     * @param cbet1      cosine of the reduced latitude of point 1.
+     * @param dn1        value of dn at point 1.
+     * @param sbet2      sine of the reduced latitude of point 2.
+     * @param cbet2      cosine of the reduced latitude of point 2.
+     * @param dn2        value of dn at point 2.
+     * @param salp1      sine of the azimuth at point 1.
+     * @param inputCalp1 cosine of the azimuth at point 1.
+     * @param slam120    sine of the target longitude difference.
+     * @param clam120    cosine of the target longitude difference.
+     * @param diffp      true to also compute the derivative with respect to the azimuth at point 1.
+     * @param c1a        scratch area of the right size for the C1 coefficients.
+     * @param c2a        scratch area of the right size for the C2 coefficients.
+     * @param c3a        scratch area of the right size for the C3 coefficients.
+     * @return the longitude difference error and the quantities computed along with it.
+     */
+    private Lambda12V lambda12(
+            final double sbet1, final double cbet1, final double dn1,
+            final double sbet2, final double cbet2, final double dn2,
+            final double salp1, final double inputCalp1,
+            final double slam120, final double clam120, final boolean diffp,
+            // scratch areas of the right size
+            final double[] c1a, final double[] c2a, final double[] c3a) {
+        // object to hold lam12, salp2, calp2, sig12, ssig1, csig1, ssig2, csig2, eps, domg12, dlam12
+<span class="fc" id="L2546">        final var w = new Lambda12V();</span>
+
+        // break degeneracy of equatorial line. This case has already been handled
+<span class="pc bpc" id="L2549" title="1 of 4 branches missed.">        final var calp1 = sbet1 == 0 &amp;&amp; inputCalp1 == 0 ? -TINY : inputCalp1;</span>
+
+        // sin(alp1) * cos(bet1) = sin(alp0)
+<span class="fc" id="L2552">        final var salp0 = salp1 * cbet1;</span>
+        // calp0 &gt; 0
+<span class="fc" id="L2554">        final var calp0 = GeoMath.hypot(calp1, salp1 * sbet1);</span>
+
+        final double somg1;
+        final double comg1;
+        final double somg2;
+        final double comg2;
+        final double somg12;
+        final double comg12;
+        // tan(bet1) = tan(sig1) * cos(alp1)
+        // tan(omg1) = sin(alp0) * tan(sig1) = tan(omg1) = tan(alp1) * sin(bet1)
+<span class="fc" id="L2564">        w.ssig1 = sbet1;</span>
+<span class="fc" id="L2565">        somg1 = salp0 * sbet1;</span>
+<span class="fc" id="L2566">        w.csig1 = comg1 = calp1 * cbet1;</span>
+
+<span class="fc" id="L2568">        var p = GeoMath.norm(w.ssig1, w.csig1);</span>
+<span class="fc" id="L2569">        w.ssig1 = p.getFirst();</span>
+<span class="fc" id="L2570">        w.csig1 = p.getSecond();</span>
+
+        // GeoMath.norm(somg1, comg1); -- don't need to normalize!
+
+        // Enforce symmetries in the case abs(bet2) = -bet1. Need to be careful about this case,
+        // since this can yield singularities in the Newton iteration.
+        // sin(alp2) * cos(bet2) = sin(alp0)
+<span class="fc bfc" id="L2577" title="All 2 branches covered.">        w.salp2 = cbet2 != cbet1 ? salp0 / cbet2 : salp1;</span>
+        // calp2 = sqrt(1 - sq(salp2))
+        //       = sqrt(sq(calp0) - sq(sbet2)) / cbet2
+        // and subst for calp0 and rearrange to give (choose positive sqrt
+        // to give alp2 in [0, pi/2]).
+<span class="fc bfc" id="L2582" title="All 2 branches covered.">        final var tmp = cbet1 &lt; -sbet1 ? (cbet2 - cbet1) * (cbet1 + cbet2) : (sbet1 - sbet2) * (sbet1 + sbet2);</span>
+<span class="pc bpc" id="L2583" title="1 of 4 branches missed.">        w.calp2 = cbet2 != cbet1 || Math.abs(sbet2) != -sbet1</span>
+<span class="fc" id="L2584">                ? Math.sqrt(GeoMath.sq(calp1 * cbet1) + tmp) / cbet2 : Math.abs(calp1);</span>
+        // tan(bet2) = tan(sig2) * cos(alp2)
+        // tan(omg2) = sin(alp0) * tan(sig2)
+<span class="fc" id="L2587">        w.ssig2 = sbet2;</span>
+<span class="fc" id="L2588">        somg2 = salp0 * sbet2;</span>
+<span class="fc" id="L2589">        w.csig2 = comg2 = w.calp2 * cbet2;</span>
+
+<span class="fc" id="L2591">        p = GeoMath.norm(w.ssig2, w.csig2);</span>
+<span class="fc" id="L2592">        w.ssig2 = p.getFirst();</span>
+<span class="fc" id="L2593">        w.csig2 = p.getSecond();</span>
+
+        // GeoMath.norm(somg2, comg2); -- don't need to normalize!
+
+        // sig12 = sig2 - sig1, limit to [0, pi]
+<span class="fc" id="L2598">        w.sig12 = Math.atan2(Math.max(0.0, w.csig1 * w.ssig2 - w.ssig1 * w.csig2),</span>
+                w.csig1 * w.csig2 + w.ssig1 * w.ssig2);
+
+        // omg12 = omg2 - omg1, limit to [0, pi]
+<span class="fc" id="L2602">        somg12 = Math.max(0.0, comg1 * somg2 - somg1 * comg2);</span>
+<span class="fc" id="L2603">        comg12 = comg1 * comg2 + somg1 * somg2;</span>
+        // eta = omg12 - lam120
+<span class="fc" id="L2605">        final var eta = Math.atan2(somg12 * clam120 - comg12 * slam120, comg12 * clam120 + somg12 * slam120);</span>
+
+<span class="fc" id="L2607">        final var k2 = GeoMath.sq(calp0) * ep2;</span>
+<span class="fc" id="L2608">        w.eps = k2 / (2 * (1 + Math.sqrt(1 + k2)) + k2);</span>
+<span class="fc" id="L2609">        c3f(w.eps, c3a);</span>
+<span class="fc" id="L2610">        final var b312 = sinCosSeries(true, w.ssig2, w.csig2, c3a)</span>
+<span class="fc" id="L2611">                - sinCosSeries(true, w.ssig1, w.csig1, c3a);</span>
+<span class="fc" id="L2612">        w.domg12 = -f * a3f(w.eps) * salp0 * (w.sig12 + b312);</span>
+<span class="fc" id="L2613">        w.lam12 = eta + w.domg12;</span>
+
+<span class="pc bpc" id="L2615" title="1 of 2 branches missed.">        if (diffp) {</span>
+<span class="fc bfc" id="L2616" title="All 2 branches covered.">            if (w.calp2 == 0) {</span>
+<span class="fc" id="L2617">                w.dlam12 = -2 * f1 * dn1 / sbet1;</span>
+            } else {
+<span class="fc" id="L2619">                final var v = lengths(w.eps, w.sig12, w.ssig1, w.csig1, dn1, w.ssig2, w.csig2, dn2, cbet1, cbet2,</span>
+                        GeodesicMask.REDUCED_LENGTH, c1a, c2a);
+<span class="fc" id="L2621">                w.dlam12 = v.m12b;</span>
+<span class="fc" id="L2622">                w.dlam12 *= f1 / (w.calp2 * cbet2);</span>
+            }
+        }
+
+<span class="fc" id="L2626">        return w;</span>
+    }
+
+    /**
+     * Validates inputs expressed in radians and solves the inverse problem.
+     *
+     * @param lat1    latitude of point 1 (radians).
+     * @param lon1    longitude of point 1 (radians).
+     * @param lat2    latitude of point 2 (radians).
+     * @param lon2    longitude of point 2 (radians).
+     * @param outmask a bitor'ed combination of {@link GeodesicMask} values.
+     * @return the solution of the inverse problem.
+     * @throws IllegalArgumentException if a latitude is out of range or an input is not finite.
+     */
+    private GeodesicData inverseRadians(
+            final double lat1, final double lon1, final double lat2, final double lon2, final int outmask) {
+<span class="fc" id="L2642">        return genInverse(toLatitudeDegrees(lat1), toDegrees(lon1, LONGITUDE_NAME),</span>
+<span class="fc" id="L2643">                toLatitudeDegrees(lat2), toDegrees(lon2, LONGITUDE_NAME), outmask);</span>
+    }
+
+    /**
+     * Validates inputs expressed as angles and solves the inverse problem.
+     *
+     * @param lat1    latitude of point 1.
+     * @param lon1    longitude of point 1.
+     * @param lat2    latitude of point 2.
+     * @param lon2    longitude of point 2.
+     * @param outmask a bitor'ed combination of {@link GeodesicMask} values.
+     * @return the solution of the inverse problem.
+     * @throws IllegalArgumentException if a latitude is out of range or an input is not finite.
+     */
+    private GeodesicData inverseAngles(
+            final Angle lat1, final Angle lon1, final Angle lat2, final Angle lon2, final int outmask) {
+<span class="fc" id="L2659">        return genInverse(toLatitudeDegrees(lat1), toDegrees(lon1, LONGITUDE_NAME),</span>
+<span class="fc" id="L2660">                toLatitudeDegrees(lat2), toDegrees(lon2, LONGITUDE_NAME), outmask);</span>
+    }
+
+    /**
+     * Validates the latitudes and longitudes of two positions and solves the inverse problem.
+     *
+     * @param start   position of point 1.
+     * @param end     position of point 2.
+     * @param outmask a bitor'ed combination of {@link GeodesicMask} values.
+     * @return the solution of the inverse problem.
+     * @throws IllegalArgumentException if a latitude is out of range, or a latitude or longitude is not finite.
+     */
+    private GeodesicData inversePositions(final NEDPosition start, final NEDPosition end, final int outmask) {
+<span class="fc" id="L2673">        return inverseRadians(start.getLatitude(), start.getLongitude(), end.getLatitude(), end.getLongitude(),</span>
+                outmask);
+    }
+
+    /**
+     * Validates the distance and solves the direct problem for already validated angles.
+     *
+     * @param lat1     latitude of point 1 (degrees).
+     * @param lon1     longitude of point 1 (degrees).
+     * @param azi1     azimuth at point 1 (degrees).
+     * @param distance distance between point 1 and point 2 (meters).
+     * @return the solution of the direct problem.
+     * @throws IllegalArgumentException if the distance is not finite.
+     */
+    private GeodesicData directDegrees(
+            final double lat1, final double lon1, final double azi1, final double distance) {
+<span class="fc" id="L2689">        return direct(lat1, lon1, azi1, requireFinite(distance, DISTANCE_NAME));</span>
+    }
+
+    /**
+     * Validates the coordinates of a set of points and accumulates them into a polyline or polygon.
+     *
+     * @param latitudes  latitudes of the points (radians).
+     * @param longitudes longitudes of the points (radians).
+     * @param polyline   true for an open polyline, false for a closed polygon.
+     * @return the results of the polyline or polygon, where counter-clockwise traversal has positive area.
+     * @throws IllegalArgumentException if both arrays have different lengths, a latitude is out of range, or a
+     *                                  latitude or longitude is not finite.
+     */
+    private PolygonResult computePolygon(
+            final double[] latitudes, final double[] longitudes, final boolean polyline) {
+<span class="fc bfc" id="L2704" title="All 2 branches covered.">        if (latitudes.length != longitudes.length) {</span>
+<span class="fc" id="L2705">            throw new IllegalArgumentException(&quot;Latitudes and longitudes must have the same length&quot;);</span>
+        }
+<span class="fc" id="L2707">        final var polygon = PolygonArea.builder()</span>
+<span class="fc" id="L2708">                .geodesic(this)</span>
+<span class="fc" id="L2709">                .polyline(polyline)</span>
+<span class="fc" id="L2710">                .build();</span>
+<span class="fc bfc" id="L2711" title="All 2 branches covered.">        for (var i = 0; i &lt; latitudes.length; i++) {</span>
+<span class="fc" id="L2712">            polygon.addPoint(toLatitudeDegrees(latitudes[i]), toDegrees(longitudes[i], LONGITUDE_NAME));</span>
+        }
+<span class="fc" id="L2714">        return polygon.compute();</span>
+    }
+
+    /**
+     * Gets the latitudes of a list of positions.
+     *
+     * @param positions positions.
+     * @return latitudes (radians).
+     */
+    private static double[] latitudesOf(final List&lt;NEDPosition&gt; positions) {
+<span class="fc" id="L2724">        return positions.stream().mapToDouble(NEDPosition::getLatitude).toArray();</span>
+    }
+
+    /**
+     * Gets the longitudes of a list of positions.
+     *
+     * @param positions positions.
+     * @return longitudes (radians).
+     */
+    private static double[] longitudesOf(final List&lt;NEDPosition&gt; positions) {
+<span class="fc" id="L2734">        return positions.stream().mapToDouble(NEDPosition::getLongitude).toArray();</span>
+    }
+
+    /**
+     * Validates that a value is finite.
+     *
+     * @param value value to be validated.
+     * @param name  name of the value, used in the exception message.
+     * @return the provided value.
+     * @throws IllegalArgumentException if the value is not finite.
+     */
+    private static double requireFinite(final double value, final String name) {
+<span class="fc bfc" id="L2746" title="All 2 branches covered.">        if (!GeoMath.isFinite(value)) {</span>
+<span class="fc" id="L2747">            throw new IllegalArgumentException(name + &quot; is not finite&quot;);</span>
+        }
+<span class="fc" id="L2749">        return value;</span>
+    }
+
+    /**
+     * Validates a latitude expressed in radians and converts it to degrees.
+     *
+     * @param latitude latitude (radians).
+     * @return latitude (degrees).
+     * @throws IllegalArgumentException if the latitude is not finite or is outside [-&amp;pi;/2, &amp;pi;/2].
+     */
+    private static double toLatitudeDegrees(final double latitude) {
+<span class="fc bfc" id="L2760" title="All 2 branches covered.">        if (Math.abs(requireFinite(latitude, LATITUDE_NAME)) &gt; MAX_LATITUDE_RADIANS) {</span>
+<span class="fc" id="L2761">            throw new IllegalArgumentException(LATITUDE_OUT_OF_RANGE_MESSAGE);</span>
+        }
+<span class="fc" id="L2763">        return Math.toDegrees(latitude);</span>
+    }
+
+    /**
+     * Converts a latitude to degrees and validates it.
+     *
+     * @param latitude latitude.
+     * @return latitude (degrees).
+     * @throws IllegalArgumentException if the latitude is not finite or is outside [-90, 90] degrees.
+     */
+    private static double toLatitudeDegrees(final Angle latitude) {
+<span class="fc" id="L2774">        final var degrees = toDegrees(latitude, LATITUDE_NAME);</span>
+<span class="fc bfc" id="L2775" title="All 2 branches covered.">        if (Math.abs(degrees) &gt; MAX_LATITUDE_DEGREES) {</span>
+<span class="fc" id="L2776">            throw new IllegalArgumentException(LATITUDE_OUT_OF_RANGE_MESSAGE);</span>
+        }
+<span class="fc" id="L2778">        return degrees;</span>
+    }
+
+    /**
+     * Validates an angle expressed in radians and converts it to degrees.
+     *
+     * @param angle angle (radians).
+     * @param name  name of the angle, used in the exception message.
+     * @return angle (degrees).
+     * @throws IllegalArgumentException if the angle is not finite.
+     */
+    private static double toDegrees(final double angle, final String name) {
+<span class="fc" id="L2790">        return Math.toDegrees(requireFinite(angle, name));</span>
+    }
+
+    /**
+     * Converts an angle to degrees and validates it. An angle already expressed in degrees is returned unchanged,
+     * because converting it through radians could alter its last bits.
+     *
+     * @param angle angle.
+     * @param name  name of the angle, used in the exception message.
+     * @return angle (degrees).
+     * @throws IllegalArgumentException if the angle is not finite.
+     */
+    private static double toDegrees(final Angle angle, final String name) {
+<span class="fc" id="L2803">        final var value = angle.getValue().doubleValue();</span>
+<span class="fc bfc" id="L2804" title="All 2 branches covered.">        final var degrees = angle.getUnit() == AngleUnit.DEGREES</span>
+<span class="fc" id="L2805">                ? value : AngleConverter.convert(value, angle.getUnit(), AngleUnit.DEGREES);</span>
+<span class="fc" id="L2806">        return requireFinite(degrees, name);</span>
+    }
+
+    /**
+     * Converts a distance to meters. Finiteness is not validated.
+     *
+     * @param distance distance.
+     * @return distance (meters).
+     */
+    private static double toMetersValue(final Distance distance) {
+<span class="fc" id="L2816">        return DistanceConverter.convert(distance.getValue().doubleValue(), distance.getUnit(), DistanceUnit.METER);</span>
+    }
+
+    /**
+     * Stores a distance in meters into the provided instance.
+     *
+     * @param meters distance (meters).
+     * @param result instance where the distance is stored.
+     * @return the provided result instance.
+     */
+    private static Distance toMeters(final double meters, final Distance result) {
+<span class="fc" id="L2827">        result.setValue(meters);</span>
+<span class="fc" id="L2828">        result.setUnit(DistanceUnit.METER);</span>
+<span class="fc" id="L2829">        return result;</span>
+    }
+
+    /**
+     * Stores an angle given in degrees into the provided instance, expressed in radians.
+     *
+     * @param degrees angle (degrees).
+     * @param result  instance where the angle is stored.
+     * @return the provided result instance.
+     */
+    private static Angle toAngle(final double degrees, final Angle result) {
+<span class="fc" id="L2840">        result.setValue(Math.toRadians(degrees));</span>
+<span class="fc" id="L2841">        result.setUnit(AngleUnit.RADIANS);</span>
+<span class="fc" id="L2842">        return result;</span>
+    }
+
+    /**
+     * Values computed by {@code lambda12}.
+     */
+    private static final class Lambda12V {
+        /**
+         * Longitude difference (radians) minus the target longitude difference.
+         */
+        private double lam12;
+
+        /**
+         * Sine of the azimuth at point 2.
+         */
+        private double salp2;
+
+        /**
+         * Cosine of the azimuth at point 2.
+         */
+        private double calp2;
+
+        /**
+         * Arc length on the auxiliary sphere (radians).
+         */
+        private double sig12;
+
+        /**
+         * Sine of sigma at point 1.
+         */
+        private double ssig1;
+
+        /**
+         * Cosine of sigma at point 1.
+         */
+        private double csig1;
+
+        /**
+         * Sine of sigma at point 2.
+         */
+        private double ssig2;
+
+        /**
+         * Cosine of sigma at point 2.
+         */
+        private double csig2;
+
+        /**
+         * Expansion parameter.
+         */
+        private double eps;
+
+        /**
+         * Difference between the longitude on the ellipsoid and on the auxiliary sphere.
+         */
+        private double domg12;
+
+        /**
+         * Derivative of lam12 with respect to the azimuth at point 1.
+         */
+        private double dlam12;
+
+        /**
+         * Creates an instance with all values set to NaN.
+         */
+<span class="fc" id="L2907">        private Lambda12V() {</span>
+<span class="fc" id="L2908">            lam12 = salp2 = calp2 = sig12 = ssig1 = csig1 = ssig2 = csig2 = eps = domg12 = dlam12 = Double.NaN;</span>
+<span class="fc" id="L2909">        }</span>
+    }
+
+    /**
+     * Values computed by {@code inverseStart}.
+     */
+    private static final class InverseStartV {
+        /**
+         * Arc length (radians), negative if not yet determined.
+         */
+        private double sig12;
+
+        /**
+         * Sine of the azimuth at point 1.
+         */
+        private double salp1;
+
+        /**
+         * Cosine of the azimuth at point 1.
+         */
+        private double calp1;
+
+        /**
+         * Sine of the azimuth at point 2, only updated if sig12 is non-negative.
+         */
+        private double salp2;
+
+        /**
+         * Cosine of the azimuth at point 2, only updated if sig12 is non-negative.
+         */
+        private double calp2;
+
+        /**
+         * Mean value of dn, only updated for short lines.
+         */
+        private double dnm;
+
+        /**
+         * Creates an instance with all values set to NaN.
+         */
+<span class="fc" id="L2949">        private InverseStartV() {</span>
+<span class="fc" id="L2950">            sig12 = salp1 = calp1 = salp2 = calp2 = dnm = Double.NaN;</span>
+<span class="fc" id="L2951">        }</span>
+    }
+
+    /**
+     * Values computed by {@code lengths}.
+     */
+    private static final class LengthsV {
+        /**
+         * Distance divided by the polar semi-axis.
+         */
+        private double s12b;
+
+        /**
+         * Reduced length divided by the polar semi-axis.
+         */
+        private double m12b;
+
+        /**
+         * Coefficient of the secular term in the expression for the reduced length.
+         */
+        private double m0;
+
+        /**
+         * Geodesic scale M12.
+         */
+        private double m12;
+
+        /**
+         * Geodesic scale M21.
+         */
+        private double m21;
+
+        /**
+         * Creates an instance with all values set to NaN.
+         */
+<span class="fc" id="L2986">        private LengthsV() {</span>
+<span class="fc" id="L2987">            s12b = m12b = m0 = m12 = m21 = Double.NaN;</span>
+<span class="fc" id="L2988">        }</span>
+    }
+
+    /**
+     * Values computed by {@code inverseInt}.
+     */
+    private static final class InverseData {
+        /**
+         * Geodesic data being computed.
+         */
+        private final GeodesicData g;
+
+        /**
+         * Sine of the azimuth at point 1.
+         */
+        private double salp1;
+
+        /**
+         * Cosine of the azimuth at point 1.
+         */
+        private double calp1;
+
+        /**
+         * Sine of the azimuth at point 2.
+         */
+        private double salp2;
+
+        /**
+         * Cosine of the azimuth at point 2.
+         */
+        private double calp2;
+
+        /**
+         * Creates an instance with empty geodesic data and all azimuth values set to NaN.
+         */
+<span class="fc" id="L3023">        private InverseData() {</span>
+<span class="fc" id="L3024">            g = new GeodesicData();</span>
+<span class="fc" id="L3025">            salp1 = calp1 = salp2 = calp2 = Double.NaN;</span>
+<span class="fc" id="L3026">        }</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

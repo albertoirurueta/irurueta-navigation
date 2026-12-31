@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>NEDtoECEFPositionConverter.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">com.irurueta:irurueta-navigation</a> &gt; <a href="index.source.html" class="el_package">com.irurueta.navigation.frames.converters</a> &gt; <span class="el_source">NEDtoECEFPositionConverter.java</span></div><h1>NEDtoECEFPositionConverter.java</h1><pre class="source lang-java linenums">/*
+ * Copyright (C) 2026 Alberto Irurueta Carro (alberto@irurueta.com)
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.irurueta.navigation.frames.converters;
+
+import com.irurueta.navigation.Constants;
+import com.irurueta.navigation.frames.ECEFPosition;
+import com.irurueta.navigation.frames.NEDPosition;
+
+/**
+ * Converts curvilinear (geodetic) position to cartesian position resolving axes from NED to ECEF.
+ * &lt;p&gt;
+ * Latitude and longitude are expressed in radians (rad). Height and cartesian coordinates are expressed in
+ * meters (m). The WGS84 ellipsoid is used.
+ * &lt;p&gt;
+ * The transverse radius of curvature is obtained with equation (2.105), and the position with equation (2.112) of
+ * &quot;Principles of GNSS, Inertial, and Multi-sensor Integrated Navigation Systems, Second Edition&quot;.
+ * &lt;p&gt;
+ * At the poles (latitude &amp;plusmn;PI/2) the resulting x and y coordinates are zero up to rounding errors, whatever
+ * the longitude is.
+ * &lt;p&gt;
+ * Conversions store their result into the provided instance and create no object per call.
+ */
+<span class="fc" id="L36">public class NEDtoECEFPositionConverter {</span>
+
+    /**
+     * The equatorial radius of WGS84 ellipsoid (6378137 m) defining Earth's shape.
+     */
+    public static final double EARTH_EQUATORIAL_RADIUS_WGS84 = Constants.EARTH_EQUATORIAL_RADIUS_WGS84;
+
+    /**
+     * Earth eccentricity as defined on the WGS84 ellipsoid.
+     */
+    public static final double EARTH_ECCENTRICITY_WGS84 = Constants.EARTH_ECCENTRICITY_WGS84;
+
+    /**
+     * Converts curvilinear position to cartesian position resolving axes from NED to ECEF.
+     * No object is created.
+     *
+     * @param source      source position resolved on NED frame, with latitude and longitude expressed in
+     *                    radians (rad) and height expressed in meters (m).
+     * @param destination instance where position resolved on ECEF frame, expressed in meters (m), will be stored.
+     */
+    public void convert(final NEDPosition source, final ECEFPosition destination) {
+<span class="fc" id="L57">        convertNEDtoECEF(source, destination);</span>
+<span class="fc" id="L58">    }</span>
+
+    /**
+     * Converts curvilinear position to cartesian position resolving axes from NED to ECEF.
+     * No object is created.
+     *
+     * @param latitude    latitude expressed in radians (rad).
+     * @param longitude   longitude expressed in radians (rad).
+     * @param height      height expressed in meters (m).
+     * @param destination instance where position resolved on ECEF frame, expressed in meters (m), will be stored.
+     */
+    public void convert(final double latitude, final double longitude, final double height,
+                        final ECEFPosition destination) {
+<span class="fc" id="L71">        convertNEDtoECEF(latitude, longitude, height, destination);</span>
+<span class="fc" id="L72">    }</span>
+
+    /**
+     * Converts curvilinear position to cartesian position resolving axes from NED to ECEF.
+     * No object is created.
+     *
+     * @param source      source position resolved on NED frame, with latitude and longitude expressed in
+     *                    radians (rad) and height expressed in meters (m).
+     * @param destination instance where position resolved on ECEF frame, expressed in meters (m), will be stored.
+     */
+    public static void convertNEDtoECEF(final NEDPosition source, final ECEFPosition destination) {
+<span class="fc" id="L83">        convertNEDtoECEF(source.getLatitude(), source.getLongitude(), source.getHeight(), destination);</span>
+<span class="fc" id="L84">    }</span>
+
+    /**
+     * Converts curvilinear position to cartesian position resolving axes from NED to ECEF, using equations
+     * (2.105) and (2.112). At the poles x and y are zero up to rounding errors, whatever the longitude is.
+     * No object is created.
+     *
+     * @param latitude    latitude expressed in radians (rad).
+     * @param longitude   longitude expressed in radians (rad).
+     * @param height      height expressed in meters (m).
+     * @param destination instance where position resolved on ECEF frame, expressed in meters (m), will be stored.
+     */
+    @SuppressWarnings(&quot;DuplicatedCode&quot;)
+    public static void convertNEDtoECEF(final double latitude, final double longitude, final double height,
+                                        final ECEFPosition destination) {
+        // Calculate transverse radius of curvature using (2.105)
+<span class="fc" id="L100">        final var re = EARTH_EQUATORIAL_RADIUS_WGS84</span>
+<span class="fc" id="L101">                / Math.sqrt(1.0 - Math.pow(EARTH_ECCENTRICITY_WGS84 * Math.sin(latitude), 2.0));</span>
+
+        // Convert position using (2.112)
+<span class="fc" id="L104">        final var cosLat = Math.cos(latitude);</span>
+<span class="fc" id="L105">        final var sinLat = Math.sin(latitude);</span>
+<span class="fc" id="L106">        final var cosLong = Math.cos(longitude);</span>
+<span class="fc" id="L107">        final var sinLong = Math.sin(longitude);</span>
+
+<span class="fc" id="L109">        final var x = (re + height) * cosLat * cosLong;</span>
+<span class="fc" id="L110">        final var y = (re + height) * cosLat * sinLong;</span>
+<span class="fc" id="L111">        final var z = ((1.0 - EARTH_ECCENTRICITY_WGS84 * EARTH_ECCENTRICITY_WGS84) * re + height) * sinLat;</span>
+
+<span class="fc" id="L113">        destination.setCoordinates(x, y, z);</span>
+<span class="fc" id="L114">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

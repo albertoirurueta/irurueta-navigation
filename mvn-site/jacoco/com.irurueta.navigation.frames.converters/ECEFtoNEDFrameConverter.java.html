@@ -1,0 +1,166 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ECEFtoNEDFrameConverter.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">com.irurueta:irurueta-navigation</a> &gt; <a href="index.source.html" class="el_package">com.irurueta.navigation.frames.converters</a> &gt; <span class="el_source">ECEFtoNEDFrameConverter.java</span></div><h1>ECEFtoNEDFrameConverter.java</h1><pre class="source lang-java linenums">/*
+ * Copyright (C) 2019 Alberto Irurueta Carro (alberto@irurueta.com)
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.irurueta.navigation.frames.converters;
+
+import com.irurueta.algebra.Matrix;
+import com.irurueta.algebra.WrongSizeException;
+import com.irurueta.geometry.InvalidRotationMatrixException;
+import com.irurueta.navigation.Constants;
+import com.irurueta.navigation.frames.CoordinateTransformation;
+import com.irurueta.navigation.frames.ECEFFrame;
+import com.irurueta.navigation.frames.ECIorECEFFrame;
+import com.irurueta.navigation.frames.FrameType;
+import com.irurueta.navigation.frames.InvalidSourceAndDestinationFrameTypeException;
+import com.irurueta.navigation.frames.NEDFrame;
+import com.irurueta.navigation.frames.NEDPosition;
+
+/**
+ * Converts from ECEF frame to NED frame.
+ * This implementation is based on the equations defined in &quot;Principles of GNSS, Inertial, and Multi-sensor
+ * Integrated Navigation Systems, Second Edition&quot; and on the companion software available at:
+ * &lt;a href=&quot;https://github.com/ymjdz/MATLAB-Codes/blob/master/ECEF_to_NED.m&quot;&gt;
+ *     https://github.com/ymjdz/MATLAB-Codes/blob/master/ECEF_to_NED.m
+ * &lt;/a&gt;
+ */
+<span class="fc" id="L38">public class ECEFtoNEDFrameConverter implements FrameConverter&lt;ECEFFrame, NEDFrame&gt; {</span>
+
+    /**
+     * The equatorial radius of WGS84 ellipsoid (6378137 m) defining Earth's shape.
+     */
+    public static final double EARTH_EQUATORIAL_RADIUS_WGS84 = Constants.EARTH_EQUATORIAL_RADIUS_WGS84;
+
+    /**
+     * Earth eccentricity as defined on the WGS84 ellipsoid.
+     */
+    public static final double EARTH_ECCENTRICITY_WGS84 = Constants.EARTH_ECCENTRICITY_WGS84;
+
+    /**
+     * Converts source ECEF frame to a new NED frame instance.
+     *
+     * @param source source frame to convert from.
+     * @return a new destination frame instance.
+     */
+    @Override
+    public NEDFrame convertAndReturnNew(final ECEFFrame source) {
+<span class="fc" id="L58">        final var result = new NEDFrame();</span>
+<span class="fc" id="L59">        convert(source, result);</span>
+<span class="fc" id="L60">        return result;</span>
+    }
+
+    /**
+     * Converts source ECEF frame to destination NED frame.
+     *
+     * @param source      source frame to convert from.
+     * @param destination destination frame instance to convert to.
+     */
+    @Override
+    public void convert(final ECEFFrame source, final NEDFrame destination) {
+<span class="fc" id="L71">        convertECEFtoNED(source, destination);</span>
+<span class="fc" id="L72">    }</span>
+
+    /**
+     * Gets source frame type.
+     *
+     * @return source frame type.
+     */
+    @Override
+    public FrameType getSourceType() {
+<span class="fc" id="L81">        return FrameType.EARTH_CENTERED_EARTH_FIXED_FRAME;</span>
+    }
+
+    /**
+     * Gets destination frame type.
+     *
+     * @return destination frame type.
+     */
+    @Override
+    public FrameType getDestinationType() {
+<span class="fc" id="L91">        return FrameType.LOCAL_NAVIGATION_FRAME;</span>
+    }
+
+    /**
+     * Converts source ECEF frame to a new NED frame instance.
+     *
+     * @param source source frame to convert from.
+     * @return a new destination frame instance.
+     */
+    public static NEDFrame convertECEFtoNEDAndReturnNew(final ECEFFrame source) {
+<span class="fc" id="L101">        final var result = new NEDFrame();</span>
+<span class="fc" id="L102">        convertECEFtoNED(source, result);</span>
+<span class="fc" id="L103">        return result;</span>
+    }
+
+    /**
+     * Converts source ECEF frame to destination NED frame.
+     * &lt;p&gt;
+     * Position is converted by {@link ECEFtoNEDPositionConverter}. On the polar axis (x = y = 0) latitude is
+     * &amp;plusmn;PI/2 and longitude is arbitrary but finite.
+     *
+     * @param source      source frame to convert from.
+     * @param destination destination frame instance to convert to.
+     */
+    @SuppressWarnings(&quot;DuplicatedCode&quot;)
+    public static void convertECEFtoNED(final ECEFFrame source, final NEDFrame destination) {
+        // Convert position
+<span class="fc" id="L118">        final var position = new NEDPosition();</span>
+<span class="fc" id="L119">        ECEFtoNEDPositionConverter.convertECEFtoNED(source.getX(), source.getY(), source.getZ(), position);</span>
+<span class="fc" id="L120">        final var latitude = position.getLatitude();</span>
+<span class="fc" id="L121">        final var longitude = position.getLongitude();</span>
+<span class="fc" id="L122">        final var height = position.getHeight();</span>
+
+        try {
+            // Calculate ECEF to NED coordinate transformation matrix
+<span class="fc" id="L126">            final var cen = CoordinateTransformation.ecefToNedMatrix(latitude, longitude);</span>
+
+            // Transform velocity using (2.73)
+<span class="fc" id="L129">            final var vx = source.getVx();</span>
+<span class="fc" id="L130">            final var vy = source.getVy();</span>
+<span class="fc" id="L131">            final var vz = source.getVz();</span>
+<span class="fc" id="L132">            final var vEbe = new Matrix(ECIorECEFFrame.NUM_VELOCITY_COORDINATES, 1);</span>
+<span class="fc" id="L133">            vEbe.setElementAtIndex(0, vx);</span>
+<span class="fc" id="L134">            vEbe.setElementAtIndex(1, vy);</span>
+<span class="fc" id="L135">            vEbe.setElementAtIndex(2, vz);</span>
+
+<span class="fc" id="L137">            final var vEbn = cen.multiplyAndReturnNew(vEbe);</span>
+<span class="fc" id="L138">            final var vn = vEbn.getElementAtIndex(0);</span>
+<span class="fc" id="L139">            final var ve = vEbn.getElementAtIndex(1);</span>
+<span class="fc" id="L140">            final var vd = vEbn.getElementAtIndex(2);</span>
+
+            // Transform attitude using (2.15)
+<span class="fc" id="L143">            final var cbe = source.getCoordinateTransformation().getMatrix();</span>
+            // cen is now cbn
+<span class="fc" id="L145">            cen.multiply(cbe);</span>
+
+<span class="fc" id="L147">            final var c = new CoordinateTransformation(cen, FrameType.BODY_FRAME, FrameType.LOCAL_NAVIGATION_FRAME);</span>
+
+            // Set result
+<span class="fc" id="L150">            destination.setLatitude(latitude);</span>
+<span class="fc" id="L151">            destination.setLongitude(longitude);</span>
+<span class="fc" id="L152">            destination.setHeight(height);</span>
+
+<span class="fc" id="L154">            destination.setVn(vn);</span>
+<span class="fc" id="L155">            destination.setVe(ve);</span>
+<span class="fc" id="L156">            destination.setVd(vd);</span>
+
+<span class="fc" id="L158">            destination.setCoordinateTransformation(c);</span>
+
+<span class="nc" id="L160">        } catch (final WrongSizeException | InvalidRotationMatrixException</span>
+                | InvalidSourceAndDestinationFrameTypeException ignore) {
+            // never happens
+<span class="fc" id="L163">        }</span>
+<span class="fc" id="L164">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

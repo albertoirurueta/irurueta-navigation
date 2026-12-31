@@ -1,0 +1,109 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="" lang="">
+<head><meta http-equiv="content-type" content="text/html; charset=UTF-8" />
+<title>ECEFtoNEDPositionCovarianceConverter xref</title>
+<link type="text/css" rel="stylesheet" href="../../../../../stylesheet.css" />
+</head>
+<body>
+<div id="overview"><a href="../../../../../../apidocs/com/irurueta/navigation/frames/converters/ECEFtoNEDPositionCovarianceConverter.html">View Javadoc</a></div><pre>
+<a class="jxr_linenumber" name="L1" href="#L1">1</a>   <em class="jxr_comment">/*</em>
+<a class="jxr_linenumber" name="L2" href="#L2">2</a>   <em class="jxr_comment"> * Copyright (C) 2026 Alberto Irurueta Carro (alberto@irurueta.com)</em>
+<a class="jxr_linenumber" name="L3" href="#L3">3</a>   <em class="jxr_comment"> *</em>
+<a class="jxr_linenumber" name="L4" href="#L4">4</a>   <em class="jxr_comment"> * Licensed under the Apache License, Version 2.0 (the "License");</em>
+<a class="jxr_linenumber" name="L5" href="#L5">5</a>   <em class="jxr_comment"> * you may not use this file except in compliance with the License.</em>
+<a class="jxr_linenumber" name="L6" href="#L6">6</a>   <em class="jxr_comment"> * You may obtain a copy of the License at</em>
+<a class="jxr_linenumber" name="L7" href="#L7">7</a>   <em class="jxr_comment"> *</em>
+<a class="jxr_linenumber" name="L8" href="#L8">8</a>   <em class="jxr_comment"> *         <a href="http://www.apache.org/licenses/LICENSE-2.0" target="alexandria_uri">http://www.apache.org/licenses/LICENSE-2.0</a></em>
+<a class="jxr_linenumber" name="L9" href="#L9">9</a>   <em class="jxr_comment"> *</em>
+<a class="jxr_linenumber" name="L10" href="#L10">10</a>  <em class="jxr_comment"> * Unless required by applicable law or agreed to in writing, software</em>
+<a class="jxr_linenumber" name="L11" href="#L11">11</a>  <em class="jxr_comment"> * distributed under the License is distributed on an "AS IS" BASIS,</em>
+<a class="jxr_linenumber" name="L12" href="#L12">12</a>  <em class="jxr_comment"> * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.</em>
+<a class="jxr_linenumber" name="L13" href="#L13">13</a>  <em class="jxr_comment"> * See the License for the specific language governing permissions and</em>
+<a class="jxr_linenumber" name="L14" href="#L14">14</a>  <em class="jxr_comment"> * limitations under the License.</em>
+<a class="jxr_linenumber" name="L15" href="#L15">15</a>  <em class="jxr_comment"> */</em>
+<a class="jxr_linenumber" name="L16" href="#L16">16</a>  <strong class="jxr_keyword">package</strong> com.irurueta.navigation.frames.converters;
+<a class="jxr_linenumber" name="L17" href="#L17">17</a>  
+<a class="jxr_linenumber" name="L18" href="#L18">18</a>  <strong class="jxr_keyword">import</strong> com.irurueta.algebra.Matrix;
+<a class="jxr_linenumber" name="L19" href="#L19">19</a>  <strong class="jxr_keyword">import</strong> com.irurueta.navigation.frames.CoordinateTransformation;
+<a class="jxr_linenumber" name="L20" href="#L20">20</a>  <strong class="jxr_keyword">import</strong> com.irurueta.navigation.frames.ECEFPosition;
+<a class="jxr_linenumber" name="L21" href="#L21">21</a>  <strong class="jxr_keyword">import</strong> com.irurueta.navigation.frames.NEDPosition;
+<a class="jxr_linenumber" name="L22" href="#L22">22</a>  
+<a class="jxr_linenumber" name="L23" href="#L23">23</a>  <em class="jxr_javadoccomment">/**</em>
+<a class="jxr_linenumber" name="L24" href="#L24">24</a>  <em class="jxr_javadoccomment"> * Converts a cartesian position and its covariance to a curvilinear (geodetic) position and its covariance,</em>
+<a class="jxr_linenumber" name="L25" href="#L25">25</a>  <em class="jxr_javadoccomment"> * resolving axes from ECEF to NED.</em>
+<a class="jxr_linenumber" name="L26" href="#L26">26</a>  <em class="jxr_javadoccomment"> * &lt;p&gt;</em>
+<a class="jxr_linenumber" name="L27" href="#L27">27</a>  <em class="jxr_javadoccomment"> * Cartesian coordinates and height are expressed in meters (m), latitude and longitude in radians (rad), and</em>
+<a class="jxr_linenumber" name="L28" href="#L28">28</a>  <em class="jxr_javadoccomment"> * covariances are 3x3 matrices expressed in square meters (m&amp;sup2;). The covariance of the source is resolved in</em>
+<a class="jxr_linenumber" name="L29" href="#L29">29</a>  <em class="jxr_javadoccomment"> * ECEF (x, y, z) axes, and the covariance of the destination in the local NED (north, east, down) axes at the</em>
+<a class="jxr_linenumber" name="L30" href="#L30">30</a>  <em class="jxr_javadoccomment"> * converted position. The WGS84 ellipsoid is used.</em>
+<a class="jxr_linenumber" name="L31" href="#L31">31</a>  <em class="jxr_javadoccomment"> * &lt;p&gt;</em>
+<a class="jxr_linenumber" name="L32" href="#L32">32</a>  <em class="jxr_javadoccomment"> * The covariance is rotated as {@code Cn = C Ce C'}, where {@code C} is the ECEF to NED rotation matrix of equation</em>
+<a class="jxr_linenumber" name="L33" href="#L33">33</a>  <em class="jxr_javadoccomment"> * (2.150) of Groves, P. D., "Principles of GNSS, Inertial, and Multi-sensor Integrated Navigation Systems, Second</em>
+<a class="jxr_linenumber" name="L34" href="#L34">34</a>  <em class="jxr_javadoccomment"> * Edition", 2013. The result is exactly symmetric.</em>
+<a class="jxr_linenumber" name="L35" href="#L35">35</a>  <em class="jxr_javadoccomment"> * &lt;p&gt;</em>
+<a class="jxr_linenumber" name="L36" href="#L36">36</a>  <em class="jxr_javadoccomment"> * At a pole the north and east directions are not defined by the position: the NED axes are those of the longitude</em>
+<a class="jxr_linenumber" name="L37" href="#L37">37</a>  <em class="jxr_javadoccomment"> * obtained in the conversion.</em>
+<a class="jxr_linenumber" name="L38" href="#L38">38</a>  <em class="jxr_javadoccomment"> */</em>
+<a class="jxr_linenumber" name="L39" href="#L39">39</a>  <strong class="jxr_keyword">public</strong> <strong class="jxr_keyword">class</strong> <a name="ECEFtoNEDPositionCovarianceConverter" href="../../../../../com/irurueta/navigation/frames/converters/ECEFtoNEDPositionCovarianceConverter.html#ECEFtoNEDPositionCovarianceConverter">ECEFtoNEDPositionCovarianceConverter</a> {
+<a class="jxr_linenumber" name="L40" href="#L40">40</a>  
+<a class="jxr_linenumber" name="L41" href="#L41">41</a>      <em class="jxr_javadoccomment">/**</em>
+<a class="jxr_linenumber" name="L42" href="#L42">42</a>  <em class="jxr_javadoccomment">     * Converts a position and its covariance, resolving axes from ECEF to NED.</em>
+<a class="jxr_linenumber" name="L43" href="#L43">43</a>  <em class="jxr_javadoccomment">     *</em>
+<a class="jxr_linenumber" name="L44" href="#L44">44</a>  <em class="jxr_javadoccomment">     * @param source                source position resolved on ECEF frame.</em>
+<a class="jxr_linenumber" name="L45" href="#L45">45</a>  <em class="jxr_javadoccomment">     * @param sourceCovariance      3x3 covariance of the source position in ECEF axes (m&amp;sup2;).</em>
+<a class="jxr_linenumber" name="L46" href="#L46">46</a>  <em class="jxr_javadoccomment">     * @param destination           instance where the position resolved on NED frame will be stored.</em>
+<a class="jxr_linenumber" name="L47" href="#L47">47</a>  <em class="jxr_javadoccomment">     * @param destinationCovariance instance where the covariance in NED axes (m&amp;sup2;) will be stored. It is resized</em>
+<a class="jxr_linenumber" name="L48" href="#L48">48</a>  <em class="jxr_javadoccomment">     *                              if needed and can be the source covariance.</em>
+<a class="jxr_linenumber" name="L49" href="#L49">49</a>  <em class="jxr_javadoccomment">     * @throws IllegalArgumentException if the covariance is not 3x3, or the position is within 43 km of the center of</em>
+<a class="jxr_linenumber" name="L50" href="#L50">50</a>  <em class="jxr_javadoccomment">     *                                  the Earth, or its distance to it is not finite.</em>
+<a class="jxr_linenumber" name="L51" href="#L51">51</a>  <em class="jxr_javadoccomment">     */</em>
+<a class="jxr_linenumber" name="L52" href="#L52">52</a>      <strong class="jxr_keyword">public</strong> <strong class="jxr_keyword">void</strong> convert(<strong class="jxr_keyword">final</strong> <a name="ECEFPosition" href="../../../../../com/irurueta/navigation/frames/ECEFPosition.html#ECEFPosition">ECEFPosition</a> source, <strong class="jxr_keyword">final</strong> Matrix sourceCovariance, <strong class="jxr_keyword">final</strong> <a name="NEDPosition" href="../../../../../com/irurueta/navigation/frames/NEDPosition.html#NEDPosition">NEDPosition</a> destination,
+<a class="jxr_linenumber" name="L53" href="#L53">53</a>                          <strong class="jxr_keyword">final</strong> Matrix destinationCovariance) {
+<a class="jxr_linenumber" name="L54" href="#L54">54</a>          convertECEFtoNED(source, sourceCovariance, destination, destinationCovariance);
+<a class="jxr_linenumber" name="L55" href="#L55">55</a>      }
+<a class="jxr_linenumber" name="L56" href="#L56">56</a>  
+<a class="jxr_linenumber" name="L57" href="#L57">57</a>      <em class="jxr_javadoccomment">/**</em>
+<a class="jxr_linenumber" name="L58" href="#L58">58</a>  <em class="jxr_javadoccomment">     * Converts a position and its covariance, resolving axes from ECEF to NED. Nothing is written if an argument is</em>
+<a class="jxr_linenumber" name="L59" href="#L59">59</a>  <em class="jxr_javadoccomment">     * rejected.</em>
+<a class="jxr_linenumber" name="L60" href="#L60">60</a>  <em class="jxr_javadoccomment">     *</em>
+<a class="jxr_linenumber" name="L61" href="#L61">61</a>  <em class="jxr_javadoccomment">     * @param source                source position resolved on ECEF frame.</em>
+<a class="jxr_linenumber" name="L62" href="#L62">62</a>  <em class="jxr_javadoccomment">     * @param sourceCovariance      3x3 covariance of the source position in ECEF axes (m&amp;sup2;).</em>
+<a class="jxr_linenumber" name="L63" href="#L63">63</a>  <em class="jxr_javadoccomment">     * @param destination           instance where the position resolved on NED frame will be stored.</em>
+<a class="jxr_linenumber" name="L64" href="#L64">64</a>  <em class="jxr_javadoccomment">     * @param destinationCovariance instance where the covariance in NED axes (m&amp;sup2;) will be stored. It is resized</em>
+<a class="jxr_linenumber" name="L65" href="#L65">65</a>  <em class="jxr_javadoccomment">     *                              if needed and can be the source covariance.</em>
+<a class="jxr_linenumber" name="L66" href="#L66">66</a>  <em class="jxr_javadoccomment">     * @throws IllegalArgumentException if the covariance is not 3x3, or the position is within</em>
+<a class="jxr_linenumber" name="L67" href="#L67">67</a>  <em class="jxr_javadoccomment">     *                                  {@link ECEFtoNEDPositionConverter#MIN_DISTANCE_TO_EARTH_CENTER} of the center</em>
+<a class="jxr_linenumber" name="L68" href="#L68">68</a>  <em class="jxr_javadoccomment">     *                                  of the Earth, or its distance to it is not finite.</em>
+<a class="jxr_linenumber" name="L69" href="#L69">69</a>  <em class="jxr_javadoccomment">     */</em>
+<a class="jxr_linenumber" name="L70" href="#L70">70</a>      <strong class="jxr_keyword">public</strong> <strong class="jxr_keyword">static</strong> <strong class="jxr_keyword">void</strong> convertECEFtoNED(<strong class="jxr_keyword">final</strong> <a name="ECEFPosition" href="../../../../../com/irurueta/navigation/frames/ECEFPosition.html#ECEFPosition">ECEFPosition</a> source, <strong class="jxr_keyword">final</strong> Matrix sourceCovariance,
+<a class="jxr_linenumber" name="L71" href="#L71">71</a>                                          <strong class="jxr_keyword">final</strong> <a name="NEDPosition" href="../../../../../com/irurueta/navigation/frames/NEDPosition.html#NEDPosition">NEDPosition</a> destination, <strong class="jxr_keyword">final</strong> Matrix destinationCovariance) {
+<a class="jxr_linenumber" name="L72" href="#L72">72</a>          NEDtoECEFPositionCovarianceConverter.checkSize(sourceCovariance);
+<a class="jxr_linenumber" name="L73" href="#L73">73</a>          NEDtoECEFPositionCovarianceConverter.checkDistanceToEarthCenter(source);
+<a class="jxr_linenumber" name="L74" href="#L74">74</a>  
+<a class="jxr_linenumber" name="L75" href="#L75">75</a>          ECEFtoNEDPositionConverter.convertECEFtoNED(source, destination);
+<a class="jxr_linenumber" name="L76" href="#L76">76</a>          convertCovarianceECEFtoNED(destination.getLatitude(), destination.getLongitude(), sourceCovariance,
+<a class="jxr_linenumber" name="L77" href="#L77">77</a>                  destinationCovariance);
+<a class="jxr_linenumber" name="L78" href="#L78">78</a>      }
+<a class="jxr_linenumber" name="L79" href="#L79">79</a>  
+<a class="jxr_linenumber" name="L80" href="#L80">80</a>      <em class="jxr_javadoccomment">/**</em>
+<a class="jxr_linenumber" name="L81" href="#L81">81</a>  <em class="jxr_javadoccomment">     * Rotates only a covariance, from ECEF axes to the NED axes at the given latitude and longitude.</em>
+<a class="jxr_linenumber" name="L82" href="#L82">82</a>  <em class="jxr_javadoccomment">     *</em>
+<a class="jxr_linenumber" name="L83" href="#L83">83</a>  <em class="jxr_javadoccomment">     * @param latitude    latitude of the NED axes expressed in radians (rad).</em>
+<a class="jxr_linenumber" name="L84" href="#L84">84</a>  <em class="jxr_javadoccomment">     * @param longitude   longitude of the NED axes expressed in radians (rad).</em>
+<a class="jxr_linenumber" name="L85" href="#L85">85</a>  <em class="jxr_javadoccomment">     * @param source      3x3 covariance in ECEF axes (m&amp;sup2;).</em>
+<a class="jxr_linenumber" name="L86" href="#L86">86</a>  <em class="jxr_javadoccomment">     * @param destination instance where the covariance in NED axes (m&amp;sup2;) will be stored. It is resized if needed</em>
+<a class="jxr_linenumber" name="L87" href="#L87">87</a>  <em class="jxr_javadoccomment">     *                    and can be the source covariance.</em>
+<a class="jxr_linenumber" name="L88" href="#L88">88</a>  <em class="jxr_javadoccomment">     * @throws IllegalArgumentException if the source covariance is not 3x3.</em>
+<a class="jxr_linenumber" name="L89" href="#L89">89</a>  <em class="jxr_javadoccomment">     */</em>
+<a class="jxr_linenumber" name="L90" href="#L90">90</a>      <strong class="jxr_keyword">public</strong> <strong class="jxr_keyword">static</strong> <strong class="jxr_keyword">void</strong> convertCovarianceECEFtoNED(<strong class="jxr_keyword">final</strong> <strong class="jxr_keyword">double</strong> latitude, <strong class="jxr_keyword">final</strong> <strong class="jxr_keyword">double</strong> longitude, <strong class="jxr_keyword">final</strong> Matrix source,
+<a class="jxr_linenumber" name="L91" href="#L91">91</a>                                                    <strong class="jxr_keyword">final</strong> Matrix destination) {
+<a class="jxr_linenumber" name="L92" href="#L92">92</a>          NEDtoECEFPositionCovarianceConverter.checkSize(source);
+<a class="jxr_linenumber" name="L93" href="#L93">93</a>          NEDtoECEFPositionCovarianceConverter.rotate(CoordinateTransformation.ecefToNedMatrix(latitude, longitude),
+<a class="jxr_linenumber" name="L94" href="#L94">94</a>                  source, destination);
+<a class="jxr_linenumber" name="L95" href="#L95">95</a>      }
+<a class="jxr_linenumber" name="L96" href="#L96">96</a>  }
+</pre>
+<hr/>
+<div id="footer">© 2018–2026</div>
+</body>
+</html>

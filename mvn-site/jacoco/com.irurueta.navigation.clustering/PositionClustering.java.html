@@ -1,0 +1,209 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>PositionClustering.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">com.irurueta:irurueta-navigation</a> &gt; <a href="index.source.html" class="el_package">com.irurueta.navigation.clustering</a> &gt; <span class="el_source">PositionClustering.java</span></div><h1>PositionClustering.java</h1><pre class="source lang-java linenums">/*
+ * Copyright (C) 2026 Alberto Irurueta Carro (alberto@irurueta.com)
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.irurueta.navigation.clustering;
+
+import com.irurueta.geometry.KDTree;
+import com.irurueta.geometry.KDTree3D;
+import com.irurueta.geometry.Point3D;
+import com.irurueta.navigation.frames.ECEFPosition;
+import com.irurueta.navigation.frames.NEDPosition;
+import com.irurueta.navigation.frames.converters.NEDtoECEFPositionConverter;
+
+import java.util.Comparator;
+import java.util.List;
+
+/**
+ * Result of grouping positions into clusters: the clusters, the noise (positions belonging to no cluster) and a summary
+ * of all positions.
+ *
+ * &lt;p&gt;
+ * Clusters are sorted by number of positions, largest first. Ties are sorted by sum of weights, largest first, then by
+ * the x, y and z ECEF coordinates of the average position, smallest first, with undefined averages last, and finally by
+ * their bounds, so that the order does not depend on the order in which the clusters were found.
+ *
+ * &lt;p&gt;
+ * The number of clusters and the noise follow exactly the algorithm of the clusterer. The average positions and
+ * covariances of the summaries are exact or approximate as indicated by {@link PositionCluster#isExact()}, with the
+ * accuracy described in {@link PositionCluster}.
+ *
+ * &lt;p&gt;
+ * Instances are immutable.
+ */
+public final class PositionClustering {
+
+    /**
+     * Order of positions by their ECEF x, y and z coordinates.
+     */
+<span class="fc" id="L50">    private static final Comparator&lt;ECEFPosition&gt; POSITION_ORDER = Comparator.comparingDouble(ECEFPosition::getX)</span>
+<span class="fc" id="L51">            .thenComparingDouble(ECEFPosition::getY).thenComparingDouble(ECEFPosition::getZ);</span>
+
+    /**
+     * Order of the clusters.
+     */
+<span class="fc" id="L56">    private static final Comparator&lt;PositionCluster&gt; CLUSTER_ORDER = Comparator</span>
+<span class="fc" id="L57">            .comparingLong(PositionCluster::getCount).reversed()</span>
+<span class="fc" id="L58">            .thenComparing(Comparator.comparingDouble(PositionCluster::getSumOfWeights).reversed())</span>
+<span class="fc" id="L59">            .thenComparing(PositionCluster::getAverageEcefPosition, Comparator.nullsLast(POSITION_ORDER))</span>
+<span class="fc" id="L60">            .thenComparing(PositionCluster::getMinEcefBound, POSITION_ORDER)</span>
+<span class="fc" id="L61">            .thenComparing(PositionCluster::getMaxEcefBound, POSITION_ORDER);</span>
+
+    /**
+     * Sorted and unmodifiable clusters.
+     */
+    private final List&lt;PositionCluster&gt; clusters;
+
+    /**
+     * Number of noise positions.
+     */
+    private final long noiseCount;
+
+    /**
+     * Sum of the weights of the noise positions.
+     */
+    private final double noiseSumOfWeights;
+
+    /**
+     * Summary of all positions, or null if there are none.
+     */
+    private final PositionCluster global;
+
+    /**
+     * Clusters whose average is defined.
+     */
+    private final List&lt;PositionCluster&gt; definedClusters;
+
+    /**
+     * ECEF average positions of {@link #definedClusters}, in the same order.
+     */
+    private final List&lt;Point3D&gt; means;
+
+    /**
+     * Index of {@link #means}, or null if there are too few of them to build it.
+     */
+    private final KDTree3D tree;
+
+    /**
+     * Constructor.
+     *
+     * @param clusters          clusters, in any order. The list is copied.
+     * @param noiseCount        number of positions of non-zero weight belonging to no cluster.
+     * @param noiseSumOfWeights sum of the weights of the noise positions.
+     * @param global            summary of all positions, or null if there are none.
+     */
+    PositionClustering(final List&lt;PositionCluster&gt; clusters, final long noiseCount, final double noiseSumOfWeights,
+<span class="fc" id="L107">                       final PositionCluster global) {</span>
+<span class="fc" id="L108">        this.clusters = clusters.stream().sorted(CLUSTER_ORDER).toList();</span>
+<span class="fc" id="L109">        this.noiseCount = noiseCount;</span>
+<span class="fc" id="L110">        this.noiseSumOfWeights = noiseSumOfWeights;</span>
+<span class="fc" id="L111">        this.global = global;</span>
+
+<span class="fc" id="L113">        definedClusters = this.clusters.stream().filter(PositionCluster::isAverageDefined).toList();</span>
+<span class="fc" id="L114">        means = definedClusters.stream().map(cluster -&gt; cluster.getAverageEcefPosition().getPosition()).toList();</span>
+<span class="fc bfc" id="L115" title="All 2 branches covered.">        tree = means.size() &gt;= KDTree.MIN_PTS ? new KDTree3D(means) : null;</span>
+<span class="fc" id="L116">    }</span>
+
+    /**
+     * Gets the clusters, sorted as described in this class. The accuracy of their summaries is that given by
+     * {@link PositionCluster}.
+     *
+     * @return an unmodifiable list, which is empty if no cluster was found.
+     */
+    public List&lt;PositionCluster&gt; getClusters() {
+<span class="fc" id="L125">        return clusters;</span>
+    }
+
+    /**
+     * Gets the number of positions of non-zero weight that belong to no cluster. It is exact.
+     *
+     * @return the number of noise positions.
+     */
+    public long getNoiseCount() {
+<span class="fc" id="L134">        return noiseCount;</span>
+    }
+
+    /**
+     * Gets the sum of the weights of the positions that belong to no cluster. It is exact, within rounding error.
+     *
+     * @return the sum of weights of the noise.
+     */
+    public double getNoiseSumOfWeights() {
+<span class="fc" id="L143">        return noiseSumOfWeights;</span>
+    }
+
+    /**
+     * Gets the summary of all positions, both those in clusters and the noise. Its average and
+     * covariances are exact or approximate as indicated by {@link PositionCluster#isExact()}.
+     *
+     * @return the summary, or null if there are no positions of non-zero weight.
+     */
+    public PositionCluster getGlobal() {
+<span class="fc" id="L153">        return global;</span>
+    }
+
+    /**
+     * Gets the cluster whose average position is nearest to a position. Distances are straight lines between ECEF
+     * coordinates (chords), so the height of the positions takes part in them. Clusters whose average is undefined are
+     * not considered. The search is exact, within rounding error, for the average positions of the clusters, which may
+     * themselves be approximate, as described in {@link PositionCluster}.
+     *
+     * @param position position, with latitude and longitude expressed in radians and height in meters.
+     * @return the nearest cluster, or null if there is no cluster with a defined average.
+     * @throws IllegalArgumentException if the position is null, a coordinate is not finite or the latitude is outside
+     *                                  [-PI/2, PI/2].
+     */
+    public PositionCluster nearestCluster(final NEDPosition position) {
+<span class="fc bfc" id="L168" title="All 4 branches covered.">        if (position == null || !Double.isFinite(position.getLatitude())</span>
+<span class="fc bfc" id="L169" title="All 4 branches covered.">                || !Double.isFinite(position.getLongitude()) || !Double.isFinite(position.getHeight())</span>
+<span class="fc bfc" id="L170" title="All 2 branches covered.">                || Math.abs(position.getLatitude()) &gt; Math.PI / 2.0) {</span>
+<span class="fc" id="L171">            throw new IllegalArgumentException(</span>
+                    &quot;position must have finite coordinates and a latitude within [-PI/2, PI/2]&quot;);
+        }
+<span class="fc" id="L174">        final var ecefPosition = new ECEFPosition();</span>
+<span class="fc" id="L175">        NEDtoECEFPositionConverter.convertNEDtoECEF(position, ecefPosition);</span>
+<span class="fc" id="L176">        return nearestCluster(ecefPosition);</span>
+    }
+
+    /**
+     * Gets the cluster whose average position is nearest to a position expressed in ECEF coordinates, as described in
+     * {@link #nearestCluster(NEDPosition)}.
+     *
+     * @param position ECEF position, in meters.
+     * @return the nearest cluster, or null if there is no cluster with a defined average.
+     * @throws IllegalArgumentException if the position is null or its distance to the center of the Earth is not
+     *                                  finite.
+     */
+    public PositionCluster nearestCluster(final ECEFPosition position) {
+<span class="fc bfc" id="L189" title="All 4 branches covered.">        if (position == null || !Double.isFinite(position.getNorm())) {</span>
+<span class="fc" id="L190">            throw new IllegalArgumentException(&quot;position must have finite coordinates&quot;);</span>
+        }
+<span class="fc" id="L192">        final var point = position.getPosition();</span>
+<span class="fc bfc" id="L193" title="All 2 branches covered.">        if (tree != null) {</span>
+<span class="fc" id="L194">            return definedClusters.get(tree.nearestIndex(point));</span>
+        }
+
+<span class="fc" id="L197">        PositionCluster result = null;</span>
+<span class="fc" id="L198">        var minDistance = Double.POSITIVE_INFINITY;</span>
+<span class="fc bfc" id="L199" title="All 2 branches covered.">        for (var i = 0; i &lt; means.size(); i++) {</span>
+<span class="fc" id="L200">            final var distance = means.get(i).distanceTo(point);</span>
+<span class="fc bfc" id="L201" title="All 2 branches covered.">            if (distance &lt; minDistance) {</span>
+<span class="fc" id="L202">                minDistance = distance;</span>
+<span class="fc" id="L203">                result = definedClusters.get(i);</span>
+            }
+        }
+<span class="fc" id="L206">        return result;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

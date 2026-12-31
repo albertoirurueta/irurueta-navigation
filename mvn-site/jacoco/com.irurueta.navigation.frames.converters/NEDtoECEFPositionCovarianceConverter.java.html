@@ -1,0 +1,151 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>NEDtoECEFPositionCovarianceConverter.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">com.irurueta:irurueta-navigation</a> &gt; <a href="index.source.html" class="el_package">com.irurueta.navigation.frames.converters</a> &gt; <span class="el_source">NEDtoECEFPositionCovarianceConverter.java</span></div><h1>NEDtoECEFPositionCovarianceConverter.java</h1><pre class="source lang-java linenums">/*
+ * Copyright (C) 2026 Alberto Irurueta Carro (alberto@irurueta.com)
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.irurueta.navigation.frames.converters;
+
+import com.irurueta.algebra.Matrix;
+import com.irurueta.algebra.WrongSizeException;
+import com.irurueta.navigation.frames.CoordinateTransformation;
+import com.irurueta.navigation.frames.ECEFPosition;
+import com.irurueta.navigation.frames.NEDPosition;
+
+/**
+ * Converts a curvilinear (geodetic) position and its covariance to a cartesian position and its covariance,
+ * resolving axes from NED to ECEF.
+ * &lt;p&gt;
+ * Latitude and longitude are expressed in radians (rad), height and cartesian coordinates in meters (m), and
+ * covariances are 3x3 matrices expressed in square meters (m&amp;sup2;). The covariance of the source is resolved in the
+ * local NED (north, east, down) axes at the source position, and the covariance of the destination in ECEF
+ * (x, y, z) axes. The WGS84 ellipsoid is used.
+ * &lt;p&gt;
+ * The covariance is rotated as {@code Ce = C Cn C'}, where {@code C} is the NED to ECEF rotation matrix, which is the
+ * transpose of the matrix of equation (2.150) of Groves, P. D., &quot;Principles of GNSS, Inertial, and Multi-sensor
+ * Integrated Navigation Systems, Second Edition&quot;, 2013. The result is exactly symmetric.
+ */
+<span class="fc" id="L37">public class NEDtoECEFPositionCovarianceConverter {</span>
+
+    /**
+     * Number of rows and columns of a position covariance.
+     */
+    private static final int SIZE = 3;
+
+    /**
+     * Converts a position and its covariance, resolving axes from NED to ECEF.
+     *
+     * @param source                source position resolved on NED frame.
+     * @param sourceCovariance      3x3 covariance of the source position in NED axes (m&amp;sup2;).
+     * @param destination           instance where the position resolved on ECEF frame will be stored.
+     * @param destinationCovariance instance where the covariance in ECEF axes (m&amp;sup2;) will be stored. It is resized
+     *                              if needed and can be the source covariance.
+     * @throws IllegalArgumentException if the covariance is not 3x3, or the position is within 43 km of the center of
+     *                                  the Earth, or its distance to it is not finite.
+     */
+    public void convert(final NEDPosition source, final Matrix sourceCovariance, final ECEFPosition destination,
+                        final Matrix destinationCovariance) {
+<span class="fc" id="L57">        convertNEDtoECEF(source, sourceCovariance, destination, destinationCovariance);</span>
+<span class="fc" id="L58">    }</span>
+
+    /**
+     * Converts a position and its covariance, resolving axes from NED to ECEF. Nothing is written if an argument is
+     * rejected.
+     *
+     * @param source                source position resolved on NED frame.
+     * @param sourceCovariance      3x3 covariance of the source position in NED axes (m&amp;sup2;).
+     * @param destination           instance where the position resolved on ECEF frame will be stored.
+     * @param destinationCovariance instance where the covariance in ECEF axes (m&amp;sup2;) will be stored. It is resized
+     *                              if needed and can be the source covariance.
+     * @throws IllegalArgumentException if the covariance is not 3x3, or the position is within
+     *                                  {@link ECEFtoNEDPositionConverter#MIN_DISTANCE_TO_EARTH_CENTER} of the center
+     *                                  of the Earth, or its distance to it is not finite.
+     */
+    public static void convertNEDtoECEF(final NEDPosition source, final Matrix sourceCovariance,
+                                        final ECEFPosition destination, final Matrix destinationCovariance) {
+<span class="fc" id="L75">        checkSize(sourceCovariance);</span>
+
+<span class="fc" id="L77">        final var position = new ECEFPosition();</span>
+<span class="fc" id="L78">        NEDtoECEFPositionConverter.convertNEDtoECEF(source, position);</span>
+<span class="fc" id="L79">        checkDistanceToEarthCenter(position);</span>
+
+<span class="fc" id="L81">        convertCovarianceNEDtoECEF(source.getLatitude(), source.getLongitude(), sourceCovariance,</span>
+                destinationCovariance);
+<span class="fc" id="L83">        destination.copyFrom(position);</span>
+<span class="fc" id="L84">    }</span>
+
+    /**
+     * Rotates only a covariance, from the NED axes at the given latitude and longitude to ECEF axes.
+     *
+     * @param latitude    latitude of the NED axes expressed in radians (rad).
+     * @param longitude   longitude of the NED axes expressed in radians (rad).
+     * @param source      3x3 covariance in NED axes (m&amp;sup2;).
+     * @param destination instance where the covariance in ECEF axes (m&amp;sup2;) will be stored. It is resized if needed
+     *                    and can be the source covariance.
+     * @throws IllegalArgumentException if the source covariance is not 3x3.
+     */
+    public static void convertCovarianceNEDtoECEF(final double latitude, final double longitude, final Matrix source,
+                                                  final Matrix destination) {
+<span class="fc" id="L98">        checkSize(source);</span>
+<span class="fc" id="L99">        rotate(CoordinateTransformation.nedToEcefMatrix(latitude, longitude), source, destination);</span>
+<span class="fc" id="L100">    }</span>
+
+    /**
+     * Checks that a covariance has the size of a position covariance.
+     *
+     * @param covariance covariance to be checked.
+     * @throws IllegalArgumentException if the covariance is not 3x3.
+     */
+    static void checkSize(final Matrix covariance) {
+<span class="fc bfc" id="L109" title="All 4 branches covered.">        if (covariance.getRows() != SIZE || covariance.getColumns() != SIZE) {</span>
+<span class="fc" id="L110">            throw new IllegalArgumentException(&quot;covariance must be 3x3&quot;);</span>
+        }
+<span class="fc" id="L112">    }</span>
+
+    /**
+     * Checks that a position is far enough from the center of the Earth to have meaningful NED axes, and that its
+     * distance to the center is finite. Coordinates above about 1e154 m are finite, but their distance overflows and
+     * they cannot be converted.
+     *
+     * @param position position to be checked.
+     * @throws IllegalArgumentException if the distance to the center of the Earth is not finite or is smaller than
+     *                                  {@link ECEFtoNEDPositionConverter#MIN_DISTANCE_TO_EARTH_CENTER}.
+     */
+    static void checkDistanceToEarthCenter(final ECEFPosition position) {
+<span class="fc" id="L124">        final var norm = position.getNorm();</span>
+<span class="fc bfc" id="L125" title="All 4 branches covered.">        if (!Double.isFinite(norm) || norm &lt; ECEFtoNEDPositionConverter.MIN_DISTANCE_TO_EARTH_CENTER) {</span>
+<span class="fc" id="L126">            throw new IllegalArgumentException(</span>
+                    &quot;distance of the position to the center of the Earth must be finite and at least 43 km&quot;);
+        }
+<span class="fc" id="L129">    }</span>
+
+    /**
+     * Computes {@code R S R'} and symmetrizes it.
+     *
+     * @param rotation    3x3 rotation matrix.
+     * @param source      3x3 covariance matrix.
+     * @param destination instance where the rotated covariance will be stored. It is resized if needed and can be the
+     *                    source covariance.
+     * @throws IllegalStateException if the sizes of the matrices do not match, which the callers rule out.
+     */
+    static void rotate(final Matrix rotation, final Matrix source, final Matrix destination) {
+        try {
+<span class="fc" id="L142">            final var rotated = rotation.multiplyAndReturnNew(source)</span>
+<span class="fc" id="L143">                    .multiplyAndReturnNew(rotation.transposeAndReturnNew());</span>
+<span class="fc" id="L144">            rotated.symmetrize();</span>
+<span class="fc" id="L145">            destination.copyFrom(rotated);</span>
+<span class="fc" id="L146">        } catch (final WrongSizeException e) {</span>
+<span class="fc" id="L147">            throw new IllegalStateException(e);</span>
+<span class="fc" id="L148">        }</span>
+<span class="fc" id="L149">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

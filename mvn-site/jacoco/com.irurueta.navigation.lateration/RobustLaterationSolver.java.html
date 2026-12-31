@@ -1,0 +1,1513 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>RobustLaterationSolver.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">com.irurueta:irurueta-navigation</a> &gt; <a href="index.source.html" class="el_package">com.irurueta.navigation.lateration</a> &gt; <span class="el_source">RobustLaterationSolver.java</span></div><h1>RobustLaterationSolver.java</h1><pre class="source lang-java linenums">/*
+ * Copyright (C) 2018 Alberto Irurueta Carro (alberto@irurueta.com)
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.irurueta.navigation.lateration;
+
+import com.irurueta.algebra.Matrix;
+import com.irurueta.geometry.Point;
+import com.irurueta.navigation.LockedException;
+import com.irurueta.navigation.NavigationException;
+import com.irurueta.navigation.NotReadyException;
+import com.irurueta.numerical.robust.InliersData;
+import com.irurueta.numerical.robust.RobustEstimator;
+import com.irurueta.numerical.robust.RobustEstimatorException;
+import com.irurueta.numerical.robust.RobustEstimatorListener;
+import com.irurueta.numerical.robust.RobustEstimatorMethod;
+
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.function.IntFunction;
+import java.util.function.UnaryOperator;
+
+/**
+ * This is an abstract class to robustly solve the lateration problem by finding the best
+ * pairs of positions and distances among the provided ones.
+ * Implementations of this class should be able to detect and discard outliers in order to find
+ * the best solution.
+ *
+ * @param &lt;P&gt; a {@link Point} type.
+ */
+public abstract class RobustLaterationSolver&lt;P extends Point&lt;?&gt;&gt; {
+
+    /**
+     * Indicates that by default an homogeneous linear solver is used either to estimate preliminary
+     * solutions or an initial solution for preliminary solutions that will be later refined.
+     */
+    public static final boolean DEFAULT_USE_HOMOGENEOUS_LINEAR_SOLVER = false;
+
+    /**
+     * Indicates that by default preliminary solutions are refined.
+     */
+    public static final boolean DEFAULT_REFINE_PRELIMINARY_SOLUTIONS = true;
+
+    /**
+     * Default robust estimator method when none is provided.
+     */
+<span class="fc" id="L60">    public static final RobustEstimatorMethod DEFAULT_ROBUST_METHOD = RobustEstimatorMethod.PROMEDS;</span>
+
+    /**
+     * Indicates that result is refined by default using a non-linear lateration solver
+     * (which uses Levenberg-Marquardt fitter).
+     */
+    public static final boolean DEFAULT_REFINE_RESULT = true;
+
+    /**
+     * Indicates that covariance is kept by default after refining result.
+     */
+    public static final boolean DEFAULT_KEEP_COVARIANCE = true;
+
+    /**
+     * Default amount of progress variation before notifying a change in estimation progress.
+     * By default, this is set to 5%.
+     */
+    public static final float DEFAULT_PROGRESS_DELTA = 0.05f;
+
+    /**
+     * Minimum allowed value for progress delta.
+     */
+    public static final float MIN_PROGRESS_DELTA = 0.0f;
+
+    /**
+     * Maximum allowed value for progress delta.
+     */
+    public static final float MAX_PROGRESS_DELTA = 1.0f;
+
+    /**
+     * Constant defining default confidence of the estimated result, which is
+     * 99%. This means that with a probability of 99% estimation will be
+     * accurate because chosen sub-samples will be inliers.
+     */
+    public static final double DEFAULT_CONFIDENCE = 0.99;
+
+    /**
+     * Default maximum allowed number of iterations.
+     */
+    public static final int DEFAULT_MAX_ITERATIONS = 5000;
+
+    /**
+     * Minimum allowed confidence value.
+     */
+    public static final double MIN_CONFIDENCE = 0.0;
+
+    /**
+     * Maximum allowed confidence value.
+     */
+    public static final double MAX_CONFIDENCE = 1.0;
+
+    /**
+     * Minimum allowed number of iterations.
+     */
+    public static final int MIN_ITERATIONS = 1;
+
+    /**
+     * Minimum allowed distance for a given circle or sphere.
+     */
+    public static final double EPSILON = 1e-7;
+
+    /**
+     * Indicates that by default a linear solver is used for preliminary solution estimation.
+     * The result obtained on each preliminary solution might be later refined.
+     */
+    private static final boolean DEFAULT_USE_LINEAR_SOLVER = true;
+
+    /**
+     * Known positions of static nodes.
+     */
+    protected P[] positions;
+
+    /**
+     * Euclidean distances from static nodes to mobile node.
+     */
+    protected double[] distances;
+
+    /**
+     * Listener to be notified of events such as when solving starts, ends or its
+     * progress significantly changes.
+     */
+    protected RobustLaterationSolverListener&lt;P&gt; listener;
+
+    /**
+     * Initial position to use as a starting point to find a new solution.
+     * This is optional, but if provided, when no linear solvers are used, this is
+     * taken into account. If linear solvers are used, this is ignored.
+     */
+    protected P initialPosition;
+
+    /**
+     * Indicates whether a linear solver is used or not (either homogeneous or inhomogeneous)
+     * for preliminary solutions.
+     */
+<span class="fc" id="L154">    protected boolean useLinearSolver = DEFAULT_USE_LINEAR_SOLVER;</span>
+
+    /**
+     * Indicates whether an homogeneous linear solver is used either to estimate preliminary solutions
+     * or an initial solution for preliminary solutions that will be later refined.
+     */
+<span class="fc" id="L160">    protected boolean useHomogeneousLinearSolver = DEFAULT_USE_HOMOGENEOUS_LINEAR_SOLVER;</span>
+
+    /**
+     * Indicates whether preliminary solutions must be refined after an initial linear solution is found.
+     */
+<span class="fc" id="L165">    protected boolean refinePreliminarySolutions = DEFAULT_REFINE_PRELIMINARY_SOLUTIONS;</span>
+
+    /**
+     * Estimated position.
+     */
+    protected P estimatedPosition;
+
+    /**
+     * Indicates if this instance is locked because lateration is being solved.
+     */
+    protected boolean locked;
+
+    /**
+     * Amount of progress variation before notifying a progress change during estimation.
+     */
+<span class="fc" id="L180">    protected float progressDelta = DEFAULT_PROGRESS_DELTA;</span>
+
+    /**
+     * Amount of confidence expressed as a value between 0.0 and 1.0 (which is equivalent
+     * to 100%). The amount of confidence indicates the probability that the estimated
+     * result is correct. Usually this value will be close to 1.0, but not exactly 1.0.
+     */
+<span class="fc" id="L187">    protected double confidence = DEFAULT_CONFIDENCE;</span>
+
+    /**
+     * Maximum allowed number of iterations. When the maximum number of iterations is
+     * exceeded, result will not be available, however an approximate result will be
+     * available for retrieval.
+     */
+<span class="fc" id="L194">    protected int maxIterations = DEFAULT_MAX_ITERATIONS;</span>
+
+    /**
+     * Data related to inliers found after estimation.
+     */
+    protected InliersData inliersData;
+
+    /**
+     * Indicates whether result must be refined using a non-linear lateration solver over
+     * found inliers.
+     * If true, inliers will be computed and kept in any implementation regardless of the
+     * settings.
+     */
+<span class="fc" id="L207">    protected boolean refineResult = DEFAULT_REFINE_RESULT;</span>
+
+    /**
+     * Indicates whether covariance must be kept after refining result.
+     * This setting is only taken into account if result is refined.
+     */
+<span class="fc" id="L213">    protected boolean keepCovariance = DEFAULT_KEEP_COVARIANCE;</span>
+
+    /**
+     * Estimated covariance of estimated position.
+     * This is only available when result has been refined and covariance is kept.
+     */
+    protected Matrix covariance;
+
+    /**
+     * Standard deviations of provided distances.
+     */
+    protected double[] distanceStandardDeviations;
+
+    /**
+     * Size of subsets to be checked during robust estimation.
+     */
+    protected int preliminarySubsetSize;
+
+    /**
+     * Constructor.
+     */
+<span class="fc" id="L234">    protected RobustLaterationSolver() {</span>
+<span class="fc" id="L235">    }</span>
+
+    /**
+     * Constructor.
+     *
+     * @param listener listener to be notified of events such as when estimation
+     *                 starts, ends or its progress significantly changes.
+     */
+<span class="fc" id="L243">    protected RobustLaterationSolver(final RobustLaterationSolverListener&lt;P&gt; listener) {</span>
+<span class="fc" id="L244">        this.listener = listener;</span>
+<span class="fc" id="L245">    }</span>
+
+    /**
+     * Constructor.
+     *
+     * @param positions known positions of static nodes.
+     * @param distances euclidean distances from static nodes to mobile node.
+     * @throws IllegalArgumentException if either positions or distances are null, don't have the same length or their
+     *                                  length is smaller than required (3 for 2D points or 4 for 3D points).
+     */
+<span class="fc" id="L255">    protected RobustLaterationSolver(final P[] positions, final double[] distances) {</span>
+<span class="fc" id="L256">        internalSetPositionsAndDistances(positions, distances);</span>
+<span class="fc" id="L257">    }</span>
+
+    /**
+     * Constructor.
+     *
+     * @param positions known positions of static nodes.
+     * @param distances euclidean distances from static nodes to mobile node.
+     * @param listener  listener to be notified of events such as when estimation starts, ends or its progress
+     *                  significantly changes.
+     * @throws IllegalArgumentException if either positions or distances are null, don't have the same length or their
+     *                                  length is smaller than required (3 for 2D points or 4 for 3D points).
+     */
+    protected RobustLaterationSolver(
+<span class="fc" id="L270">            final P[] positions, final double[] distances, final RobustLaterationSolverListener&lt;P&gt; listener) {</span>
+<span class="fc" id="L271">        internalSetPositionsAndDistances(positions, distances);</span>
+<span class="fc" id="L272">        this.listener = listener;</span>
+<span class="fc" id="L273">    }</span>
+
+    /**
+     * Gets listener to be notified of events raised by this instance.
+     *
+     * @return listener to be notified of events raised by this instance.
+     */
+    public RobustLaterationSolverListener&lt;P&gt; getListener() {
+<span class="fc" id="L281">        return listener;</span>
+    }
+
+    /**
+     * Sets listener to be notified of events raised by this instance.
+     *
+     * @param listener listener to be notified of events raised by this instance.
+     * @throws LockedException if instance is busy solving the lateration problem.
+     */
+    public void setListener(final RobustLaterationSolverListener&lt;P&gt; listener) throws LockedException {
+<span class="fc bfc" id="L291" title="All 2 branches covered.">        if (isLocked()) {</span>
+<span class="fc" id="L292">            throw new LockedException();</span>
+        }
+<span class="fc" id="L294">        this.listener = listener;</span>
+<span class="fc" id="L295">    }</span>
+
+    /**
+     * Gets initial position to use as a starting point to find a new solution.
+     * This is optional, but if provided, when no linear solvers are used, this is
+     * taken into account. If linear solvers are used, this is ignored.
+     *
+     * @return an initial position.
+     */
+    public P getInitialPosition() {
+<span class="fc" id="L305">        return initialPosition;</span>
+    }
+
+    /**
+     * Sets initial position to use as a starting point to find a new solution.
+     * This is optional, but if provided, when no linear solvers are used, this is
+     * taken into account. If linear solvers are used, this is ignored.
+     *
+     * @param initialPosition an initial position.
+     * @throws LockedException if instance is busy solving the lateration problem.
+     */
+    public void setInitialPosition(final P initialPosition) throws LockedException {
+<span class="fc bfc" id="L317" title="All 2 branches covered.">        if (isLocked()) {</span>
+<span class="fc" id="L318">            throw new LockedException();</span>
+        }
+
+<span class="fc" id="L321">        this.initialPosition = initialPosition;</span>
+<span class="fc" id="L322">    }</span>
+
+    /**
+     * Indicates whether a linear solver is used or not (either homogeneous or inhomogeneous)
+     * for preliminary solutions.
+     *
+     * @return true if a linear solver is used, false otherwise.
+     */
+    public boolean isLinearSolverUsed() {
+<span class="fc" id="L331">        return useLinearSolver;</span>
+    }
+
+    /**
+     * Specifies whether a linear solver is used or not (either homogeneous or inhomogeneous)
+     * for preliminary solutions.
+     *
+     * @param linearSolverUsed true if a linear solver is used, false otherwise.
+     * @throws LockedException if instance is busy solving the lateration problem.
+     */
+    public void setLinearSolverUsed(final boolean linearSolverUsed) throws LockedException {
+<span class="fc bfc" id="L342" title="All 2 branches covered.">        if (isLocked()) {</span>
+<span class="fc" id="L343">            throw new LockedException();</span>
+        }
+
+<span class="fc" id="L346">        useLinearSolver = linearSolverUsed;</span>
+<span class="fc" id="L347">    }</span>
+
+    /**
+     * Indicates whether an homogeneous linear solver is used either to estimate preliminary solutions
+     * or an initial solution for preliminary solutions that will be later refined.
+     *
+     * @return true if homogeneous linear solver is used, false otherwise.
+     */
+    public boolean isHomogeneousLinearSolverUsed() {
+<span class="fc" id="L356">        return useHomogeneousLinearSolver;</span>
+    }
+
+    /**
+     * Specifies whether an homogeneous linear solver is used either to estimate preliminary solutions
+     * or an initial solution for preliminary solutions that will be later refined.
+     *
+     * @param useHomogeneousLinearSolver true if homogeneous linear solver is used, false
+     *                                   otherwise.
+     * @throws LockedException if instance is busy solving the lateration problem.
+     */
+    public void setHomogeneousLinearSolverUsed(final boolean useHomogeneousLinearSolver) throws LockedException {
+<span class="fc bfc" id="L368" title="All 2 branches covered.">        if (isLocked()) {</span>
+<span class="fc" id="L369">            throw new LockedException();</span>
+        }
+
+<span class="fc" id="L372">        this.useHomogeneousLinearSolver = useHomogeneousLinearSolver;</span>
+<span class="fc" id="L373">    }</span>
+
+    /**
+     * Indicates whether preliminary solutions must be refined after an initial linear solution is found.
+     * If no initial solution is found using a linear solver, a non-linear solver will be
+     * used regardless of this value using an average solution as the initial value to be
+     * refined.
+     *
+     * @return true if preliminary solutions must be refined after an initial linear solution, false
+     * otherwise.
+     */
+    public boolean isPreliminarySolutionRefined() {
+<span class="fc" id="L385">        return refinePreliminarySolutions;</span>
+    }
+
+    /**
+     * Specifies whether preliminary solutions must be refined after an initial linear solution is found.
+     * If no initial solution is found using a linear solver, a non-linear solver will be
+     * used regardless of this value using an average solution as the initial value to be
+     * refined.
+     *
+     * @param preliminarySolutionRefined true if preliminary solutions must be refined after an
+     *                                   initial linear solution, false otherwise.
+     * @throws LockedException if instance is busy solving the lateration problem.
+     */
+    public void setPreliminarySolutionRefined(final boolean preliminarySolutionRefined) throws LockedException {
+<span class="fc bfc" id="L399" title="All 2 branches covered.">        if (isLocked()) {</span>
+<span class="fc" id="L400">            throw new LockedException();</span>
+        }
+
+<span class="fc" id="L403">        refinePreliminarySolutions = preliminarySolutionRefined;</span>
+<span class="fc" id="L404">    }</span>
+
+    /**
+     * Returns boolean indicating if solver is locked because estimation is under
+     * progress.
+     *
+     * @return true if solver is locked, false otherwise.
+     */
+    public boolean isLocked() {
+<span class="fc" id="L413">        return locked;</span>
+    }
+
+    /**
+     * Returns amount of progress variation before notifying a progress change during
+     * estimation.
+     *
+     * @return amount of progress variation before notifying a progress change during
+     * estimation.
+     */
+    public float getProgressDelta() {
+<span class="fc" id="L424">        return progressDelta;</span>
+    }
+
+    /**
+     * Sets amount of progress variation before notifying a progress change during
+     * estimation.
+     *
+     * @param progressDelta amount of progress variation before notifying a progress
+     *                      change during estimation.
+     * @throws IllegalArgumentException if progress delta is less than zero or greater than 1.
+     * @throws LockedException          if this solver is locked because an estimation is being computed.
+     */
+    public void setProgressDelta(final float progressDelta) throws LockedException {
+<span class="fc bfc" id="L437" title="All 2 branches covered.">        if (isLocked()) {</span>
+<span class="fc" id="L438">            throw new LockedException();</span>
+        }
+<span class="fc bfc" id="L440" title="All 4 branches covered.">        if (progressDelta &lt; MIN_PROGRESS_DELTA || progressDelta &gt; MAX_PROGRESS_DELTA) {</span>
+<span class="fc" id="L441">            throw new IllegalArgumentException();</span>
+        }
+<span class="fc" id="L443">        this.progressDelta = progressDelta;</span>
+<span class="fc" id="L444">    }</span>
+
+    /**
+     * Returns amount of confidence expressed as a value between 0.0 and 1.0
+     * (which is equivalent to 100%). The amount of confidence indicates the probability
+     * that the estimated result is correct. Usually this value will be close to 1.0, but
+     * not exactly 1.0.
+     *
+     * @return amount of confidence as a value between 0.0 and 1.0.
+     */
+    public double getConfidence() {
+<span class="fc" id="L455">        return confidence;</span>
+    }
+
+    /**
+     * Sets amount of confidence expressed as a value between 0.0 and 1.0 (which is
+     * equivalent to 100%). The amount of confidence indicates the probability that
+     * the estimated result is correct. Usually this value will be close to 1.0, but
+     * not exactly 1.0.
+     *
+     * @param confidence confidence to be set as a value between 0.0 and 1.0.
+     * @throws IllegalArgumentException if provided value is not between 0.0 and 1.0.
+     * @throws LockedException          if solver is locked because an estimation is being computed.
+     */
+    public void setConfidence(final double confidence) throws LockedException {
+<span class="fc bfc" id="L469" title="All 2 branches covered.">        if (isLocked()) {</span>
+<span class="fc" id="L470">            throw new LockedException();</span>
+        }
+<span class="fc bfc" id="L472" title="All 4 branches covered.">        if (confidence &lt; MIN_CONFIDENCE || confidence &gt; MAX_CONFIDENCE) {</span>
+<span class="fc" id="L473">            throw new IllegalArgumentException();</span>
+        }
+<span class="fc" id="L475">        this.confidence = confidence;</span>
+<span class="fc" id="L476">    }</span>
+
+    /**
+     * Returns maximum allowed number of iterations. If maximum allowed number of
+     * iterations is achieved without converging to a result when calling solve(),
+     * a RobustEstimatorException will be raised.
+     *
+     * @return maximum allowed number of iterations.
+     */
+    public int getMaxIterations() {
+<span class="fc" id="L486">        return maxIterations;</span>
+    }
+
+    /**
+     * Sets maximum allowed number of iterations. When the maximum number of iterations
+     * is exceeded, result will not be available, however an approximate result will be
+     * available for retrieval.
+     *
+     * @param maxIterations maximum allowed number of iterations to be set.
+     * @throws IllegalArgumentException if provided value is less than 1.
+     * @throws LockedException          if this solver is locked because an estimation is being
+     *                                  computed.
+     */
+    public void setMaxIterations(final int maxIterations) throws LockedException {
+<span class="fc bfc" id="L500" title="All 2 branches covered.">        if (isLocked()) {</span>
+<span class="fc" id="L501">            throw new LockedException();</span>
+        }
+<span class="fc bfc" id="L503" title="All 2 branches covered.">        if (maxIterations &lt; MIN_ITERATIONS) {</span>
+<span class="fc" id="L504">            throw new IllegalArgumentException();</span>
+        }
+<span class="fc" id="L506">        this.maxIterations = maxIterations;</span>
+<span class="fc" id="L507">    }</span>
+
+    /**
+     * Gets data related to inliers found after estimation.
+     *
+     * @return data related to inliers found after estimation.
+     */
+    public InliersData getInliersData() {
+<span class="fc" id="L515">        return inliersData;</span>
+    }
+
+    /**
+     * Indicates whether result must be refined using a non-linear solver over found inliers.
+     *
+     * @return true to refine result, false to simply use result found by robust estimator
+     * without further refining.
+     */
+    public boolean isResultRefined() {
+<span class="fc" id="L525">        return refineResult;</span>
+    }
+
+    /**
+     * Specifies whether result must be refined using a non-linear solver over found inliers.
+     *
+     * @param refineResult true to refine result, false to simply use result found by robust
+     *                     estimator without further refining.
+     * @throws LockedException if solver is locked.
+     */
+    public void setResultRefined(final boolean refineResult) throws LockedException {
+<span class="fc bfc" id="L536" title="All 2 branches covered.">        if (isLocked()) {</span>
+<span class="fc" id="L537">            throw new LockedException();</span>
+        }
+<span class="fc" id="L539">        this.refineResult = refineResult;</span>
+<span class="fc" id="L540">    }</span>
+
+    /**
+     * Indicates whether covariance must be kept after refining result.
+     * This setting is only taken into account if result is refined.
+     *
+     * @return true if covariance must be kept after refining result, false otherwise.
+     */
+    public boolean isCovarianceKept() {
+<span class="fc" id="L549">        return keepCovariance;</span>
+    }
+
+    /**
+     * Specifies whether covariance must be kept after refining result.
+     * This setting is only taken into account if result is refined.
+     *
+     * @param keepCovariance true if covariance must be kept after refining result,
+     *                       false otherwise.
+     * @throws LockedException if estimator is locked.
+     */
+    public void setCovarianceKept(final boolean keepCovariance) throws LockedException {
+<span class="fc bfc" id="L561" title="All 2 branches covered.">        if (isLocked()) {</span>
+<span class="fc" id="L562">            throw new LockedException();</span>
+        }
+<span class="fc" id="L564">        this.keepCovariance = keepCovariance;</span>
+<span class="fc" id="L565">    }</span>
+
+    /**
+     * Gets known positions of static nodes.
+     *
+     * @return known positions of static nodes.
+     */
+    public P[] getPositions() {
+<span class="fc" id="L573">        return positions;</span>
+    }
+
+    /**
+     * Gets euclidean distances from static nodes to mobile node.
+     *
+     * @return euclidean distances from static nodes to mobile node.
+     */
+    public double[] getDistances() {
+<span class="fc" id="L582">        return distances;</span>
+    }
+
+    /**
+     * Gets standard deviations of provided distances.
+     * This is used during refinement.
+     *
+     * @return standard deviations of provided distances.
+     */
+    public double[] getDistanceStandardDeviations() {
+<span class="fc" id="L592">        return distanceStandardDeviations;</span>
+    }
+
+    /**
+     * Indicates whether solver is ready to find a solution.
+     *
+     * @return true if solver is ready, false otherwise.
+     */
+    public boolean isReady() {
+<span class="pc bpc" id="L601" title="2 of 6 branches missed.">        return positions != null &amp;&amp; distances != null &amp;&amp; positions.length &gt;= getMinRequiredPositionsAndDistances();</span>
+    }
+
+    /**
+     * Returns quality scores corresponding to each pair of
+     * positions and distances (i.e. sample).
+     * The larger the score value the better the quality of the sample.
+     * This implementation always returns null.
+     * Subclasses using quality scores must implement proper behavior.
+     *
+     * @return quality scores corresponding to each sample.
+     */
+    public double[] getQualityScores() {
+<span class="fc" id="L614">        return null;</span>
+    }
+
+    /**
+     * Sets quality scores corresponding to each pair of positions and
+     * distances (i.e. sample).
+     * The larger the score value the better the quality of the sample.
+     * This implementation makes no action.
+     * Subclasses using quality scores must implement proper behaviour.
+     *
+     * @param qualityScores quality scores corresponding to each pair of
+     *                      matched points.
+     * @throws IllegalArgumentException if provided quality scores length
+     *                                  is smaller than minimum required samples.
+     * @throws LockedException          if robust solver is locked because an
+     *                                  estimation is already in progress.
+     */
+    public void setQualityScores(final double[] qualityScores) throws LockedException {
+<span class="fc" id="L632">    }</span>
+
+    /**
+     * Gets estimated covariance of estimated position if available.
+     * This is only available when result has been refined and covariance
+     * is kept.
+     *
+     * @return estimated covariance or null.
+     */
+    public Matrix getCovariance() {
+<span class="fc" id="L642">        return covariance;</span>
+    }
+
+    /**
+     * Sets known positions and Euclidean distances.
+     * If any distance value is zero or negative, it will be fixed assuming an EPSILON value.
+     *
+     * @param positions known positions of static nodes.
+     * @param distances euclidean distances from static nodes to mobile node.
+     * @throws IllegalArgumentException if either positions or distances are null, don't have the same length or their
+     *                                  length is smaller than required (2 points).
+     * @throws LockedException          if instance is busy solving the lateration problem.
+     */
+    public void setPositionsAndDistances(final P[] positions, final double[] distances) throws LockedException {
+<span class="fc bfc" id="L656" title="All 2 branches covered.">        if (isLocked()) {</span>
+<span class="fc" id="L657">            throw new LockedException();</span>
+        }
+<span class="fc" id="L659">        internalSetPositionsAndDistances(positions, distances);</span>
+<span class="fc" id="L660">    }</span>
+
+    /**
+     * Sets known positions, Euclidean distances and the respective standard deviations of
+     * measured distances.
+     * If any distance value is zero or negative, it will be fixed assuming an EPSILON value.
+     *
+     * @param positions                  known positions of static nodes.
+     * @param distances                  euclidean distances from static nodes to mobile node.
+     * @param distanceStandardDeviations standard deviations of provided measured distances.
+     * @throws IllegalArgumentException if either positions, distances or standard deviations
+     *                                  are null, don't have the same length of their length is smaller than required
+     *                                 (2 points).
+     * @throws LockedException          if instance is busy solving the lateration problem.
+     */
+    public void setPositionsDistancesAndStandardDeviations(
+            final P[] positions, final double[] distances, final double[] distanceStandardDeviations)
+            throws LockedException {
+<span class="fc bfc" id="L678" title="All 2 branches covered.">        if (isLocked()) {</span>
+<span class="fc" id="L679">            throw new LockedException();</span>
+        }
+<span class="fc" id="L681">        internalSetPositionsDistancesAndStandardDeviations(positions, distances, distanceStandardDeviations);</span>
+<span class="fc" id="L682">    }</span>
+
+    /**
+     * Gets estimated position.
+     *
+     * @return estimated position.
+     */
+    public P getEstimatedPosition() {
+<span class="fc" id="L690">        return estimatedPosition;</span>
+    }
+
+    /**
+     * Gets number of dimensions of provided points.
+     *
+     * @return number of dimensions of provided points.
+     */
+    public abstract int getNumberOfDimensions();
+
+    /**
+     * Minimum required number of positions and distances.
+     * This value will depend on actual implementation and whether we are solving a 2D or 3D problem.
+     *
+     * @return minimum required number of positions and distances.
+     */
+    public abstract int getMinRequiredPositionsAndDistances();
+
+    /**
+     * Gets size of subsets to be checked during robust estimation.
+     * This has to be at least {@link #getMinRequiredPositionsAndDistances()}.
+     *
+     * @return size of subsets to be checked during robust estimation.
+     */
+    public int getPreliminarySubsetSize() {
+<span class="fc" id="L715">        return preliminarySubsetSize;</span>
+    }
+
+    /**
+     * Sets size of subsets to be checked during robust estimation.
+     * This has to be at least {@link #getMinRequiredPositionsAndDistances()}.
+     *
+     * @param preliminarySubsetSize size of subsets to be checked during robust estimation.
+     * @throws LockedException          if instance is busy solving the lateration problem.
+     * @throws IllegalArgumentException if provided value is less than {@link #getMinRequiredPositionsAndDistances()}.
+     */
+    public void setPreliminarySubsetSize(final int preliminarySubsetSize) throws LockedException {
+<span class="fc bfc" id="L727" title="All 2 branches covered.">        if (isLocked()) {</span>
+<span class="fc" id="L728">            throw new LockedException();</span>
+        }
+<span class="fc bfc" id="L730" title="All 2 branches covered.">        if (preliminarySubsetSize &lt; getMinRequiredPositionsAndDistances()) {</span>
+<span class="fc" id="L731">            throw new IllegalArgumentException();</span>
+        }
+
+<span class="fc" id="L734">        this.preliminarySubsetSize = preliminarySubsetSize;</span>
+<span class="fc" id="L735">    }</span>
+
+    /**
+     * Solves the lateration problem.
+     *
+     * @return estimated position.
+     * @throws LockedException          if instance is busy solving the lateration problem.
+     * @throws NotReadyException        if solver is not ready.
+     * @throws RobustEstimatorException if estimation fails for any reason
+     *                                  (i.e. numerical instability, no solution available, etc).
+     */
+    public abstract P solve() throws LockedException, NotReadyException, RobustEstimatorException;
+
+    /**
+     * Returns method being used for robust estimation.
+     *
+     * @return method being used for robust estimation.
+     */
+    public abstract RobustEstimatorMethod getMethod();
+
+    /**
+     * Internally sets known positions and Euclidean distances.
+     * If any distance value is zero or negative, it will be fixed assuming an EPSILON value.
+     *
+     * @param positions known positions of static nodes.
+     * @param distances euclidean distances from static nodes to mobile node.
+     * @throws IllegalArgumentException if either positions or distances are null, don't have the same length or their
+     *                                  length is smaller than required (2 points).
+     */
+    protected void internalSetPositionsAndDistances(final P[] positions, final double[] distances) {
+<span class="fc" id="L765">        LaterationConversions.checkAndFixDistances(</span>
+<span class="fc" id="L766">                positions, distances, getMinRequiredPositionsAndDistances(), EPSILON);</span>
+
+<span class="fc" id="L768">        this.positions = positions;</span>
+<span class="fc" id="L769">        this.distances = distances;</span>
+<span class="fc" id="L770">    }</span>
+
+    /**
+     * Internally sets known positions, Euclidean distances and the respective standard
+     * deviations of measured distances.
+     * If any distance value is zero or negative, it will be fixed assuming an EPSILON value.
+     *
+     * @param positions                  known positions of static nodes.
+     * @param distances                  euclidean distances from static nodes to mobile node.
+     * @param distanceStandardDeviations standard deviations of provided measured distances.
+     * @throws IllegalArgumentException if either positions or distances are null, don't have the same length or their
+     *                                  length is smaller than required (2 points).
+     */
+    protected void internalSetPositionsDistancesAndStandardDeviations(
+            final P[] positions, final double[] distances, final double[] distanceStandardDeviations) {
+<span class="fc bfc" id="L785" title="All 4 branches covered.">        if (distanceStandardDeviations == null || distances == null) {</span>
+<span class="fc" id="L786">            throw new IllegalArgumentException();</span>
+        }
+<span class="fc bfc" id="L788" title="All 2 branches covered.">        if (distances.length != distanceStandardDeviations.length) {</span>
+<span class="fc" id="L789">            throw new IllegalArgumentException();</span>
+        }
+<span class="fc" id="L791">        internalSetPositionsAndDistances(positions, distances);</span>
+<span class="fc" id="L792">        this.distanceStandardDeviations = distanceStandardDeviations;</span>
+<span class="fc" id="L793">    }</span>
+
+    /**
+     * Sets threshold to determine inliers. It does nothing: methods supporting it override this setter.
+     *
+     * @param threshold threshold to determine inliers.
+     * @throws LockedException if instance is busy solving the lateration problem.
+     */
+    void setThreshold(final double threshold) throws LockedException {
+        // not supported by this method
+<span class="fc" id="L803">    }</span>
+
+    /**
+     * Sets threshold to stop the estimation. It does nothing: methods supporting it override this setter.
+     *
+     * @param stopThreshold threshold to stop the estimation.
+     * @throws LockedException if instance is busy solving the lateration problem.
+     */
+    void setStopThreshold(final double stopThreshold) throws LockedException {
+        // not supported by this method
+<span class="fc" id="L813">    }</span>
+
+    /**
+     * Sets whether inliers are computed and kept. It does nothing: methods supporting it override this setter.
+     *
+     * @param computeAndKeepInliers whether inliers are computed and kept.
+     * @throws LockedException if instance is busy solving the lateration problem.
+     */
+    void setComputeAndKeepInliersEnabled(final boolean computeAndKeepInliers) throws LockedException {
+        // not supported by this method
+<span class="fc" id="L823">    }</span>
+
+    /**
+     * Sets whether residuals are computed and kept. It does nothing: methods supporting it override this setter.
+     *
+     * @param computeAndKeepResiduals whether residuals are computed and kept.
+     * @throws LockedException if instance is busy solving the lateration problem.
+     */
+    void setComputeAndKeepResidualsEnabled(final boolean computeAndKeepResiduals) throws LockedException {
+        // not supported by this method
+<span class="fc" id="L833">    }</span>
+
+    /**
+     * Checks that a new estimation can be started.
+     *
+     * @throws LockedException   if instance is busy solving the lateration problem.
+     * @throws NotReadyException if instance is not ready.
+     */
+    void checkCanSolve() throws LockedException, NotReadyException {
+<span class="fc bfc" id="L842" title="All 2 branches covered.">        if (isLocked()) {</span>
+<span class="fc" id="L843">            throw new LockedException();</span>
+        }
+<span class="fc bfc" id="L845" title="All 2 branches covered.">        if (!isReady()) {</span>
+<span class="fc" id="L846">            throw new NotReadyException();</span>
+        }
+<span class="fc" id="L848">    }</span>
+
+    /**
+     * Runs a robust estimation, locking this instance and notifying the listener while it is in progress.
+     *
+     * @param innerEstimator robust estimator to be run.
+     * @param setup          configures the parameters of the robust estimator that depend on the robust method.
+     * @param refiner        refines the solution found by the robust estimator.
+     * @return estimated position.
+     * @throws LockedException          if robust estimator is busy.
+     * @throws NotReadyException        if robust estimator is not ready.
+     * @throws RobustEstimatorException if estimation fails for any reason.
+     */
+    P estimate(final RobustEstimator&lt;P&gt; innerEstimator, final EstimatorSetup setup, final UnaryOperator&lt;P&gt; refiner)
+            throws LockedException, NotReadyException, RobustEstimatorException {
+        try {
+<span class="fc" id="L864">            locked = true;</span>
+
+<span class="fc bfc" id="L866" title="All 2 branches covered.">            if (listener != null) {</span>
+<span class="fc" id="L867">                listener.onSolveStart(this);</span>
+            }
+
+<span class="fc" id="L870">            inliersData = null;</span>
+<span class="fc" id="L871">            setup.apply();</span>
+<span class="fc" id="L872">            innerEstimator.setProgressDelta(progressDelta);</span>
+<span class="fc" id="L873">            var result = innerEstimator.estimate();</span>
+<span class="fc" id="L874">            inliersData = innerEstimator.getInliersData();</span>
+<span class="fc" id="L875">            result = refiner.apply(result);</span>
+
+<span class="fc bfc" id="L877" title="All 2 branches covered.">            if (listener != null) {</span>
+<span class="fc" id="L878">                listener.onSolveEnd(this);</span>
+            }
+
+<span class="fc" id="L881">            return result;</span>
+<span class="nc" id="L882">        } catch (final com.irurueta.numerical.LockedException e) {</span>
+<span class="nc" id="L883">            throw new LockedException(e);</span>
+<span class="nc" id="L884">        } catch (final com.irurueta.numerical.NotReadyException e) {</span>
+<span class="nc" id="L885">            throw new NotReadyException(e);</span>
+        } finally {
+<span class="fc" id="L887">            locked = false;</span>
+        }
+    }
+
+    /**
+     * Refines a position estimated by a robust estimator using its inliers, if refinement is requested.
+     * If refinement is enabled, and it is requested to keep covariance, this method will also keep covariance of
+     * refined position.
+     *
+     * @param position        position estimated by a robust estimator without refinement.
+     * @param nonLinearSolver solver used to refine the position.
+     * @param arrayFactory    creates arrays of positions of the required size.
+     * @return solution after refinement (if requested) or provided non-refined estimated position if not requested or
+     * refinement failed.
+     */
+    P refine(final P position, final NonLinearLeastSquaresLaterationSolver&lt;P&gt; nonLinearSolver,
+             final IntFunction&lt;P[]&gt; arrayFactory) {
+<span class="pc bpc" id="L904" title="1 of 4 branches missed.">        if (refineResult &amp;&amp; inliersData != null) {</span>
+<span class="fc" id="L905">            final var inliers = inliersData.getInliers();</span>
+<span class="fc" id="L906">            final var nSamples = distances.length;</span>
+<span class="fc" id="L907">            final var nInliers = inliersData.getNumInliers();</span>
+<span class="fc" id="L908">            final var inlierPositions = arrayFactory.apply(nInliers);</span>
+<span class="fc" id="L909">            final var inlierDistances = new double[nInliers];</span>
+<span class="fc" id="L910">            double[] inlierStandardDeviations = null;</span>
+<span class="fc bfc" id="L911" title="All 2 branches covered.">            if (distanceStandardDeviations != null) {</span>
+<span class="fc" id="L912">                inlierStandardDeviations = new double[nInliers];</span>
+            }
+<span class="fc" id="L914">            var pos = 0;</span>
+<span class="fc bfc" id="L915" title="All 2 branches covered.">            for (var i = 0; i &lt; nSamples; i++) {</span>
+<span class="fc bfc" id="L916" title="All 2 branches covered.">                if (inliers.get(i)) {</span>
+                    // sample is inlier
+<span class="fc" id="L918">                    inlierPositions[pos] = positions[i];</span>
+<span class="fc" id="L919">                    inlierDistances[pos] = distances[i];</span>
+<span class="fc bfc" id="L920" title="All 2 branches covered.">                    if (inlierStandardDeviations != null) {</span>
+<span class="fc" id="L921">                        inlierStandardDeviations[pos] = distanceStandardDeviations[i];</span>
+                    }
+<span class="fc" id="L923">                    pos++;</span>
+                }
+            }
+
+            try {
+<span class="fc" id="L928">                nonLinearSolver.setInitialPosition(position);</span>
+<span class="fc bfc" id="L929" title="All 2 branches covered.">                if (inlierStandardDeviations != null) {</span>
+<span class="fc" id="L930">                    nonLinearSolver.setPositionsDistancesAndStandardDeviations(</span>
+                            inlierPositions, inlierDistances, inlierStandardDeviations);
+                } else {
+<span class="fc" id="L933">                    nonLinearSolver.setPositionsAndDistances(inlierPositions, inlierDistances);</span>
+                }
+<span class="fc" id="L935">                nonLinearSolver.solve();</span>
+
+<span class="pc bpc" id="L937" title="1 of 2 branches missed.">                if (keepCovariance) {</span>
+                    // keep covariance
+<span class="fc" id="L939">                    covariance = nonLinearSolver.getCovariance();</span>
+                } else {
+<span class="nc" id="L941">                    covariance = null;</span>
+                }
+
+<span class="fc" id="L944">                estimatedPosition = nonLinearSolver.getEstimatedPosition();</span>
+<span class="fc" id="L945">            } catch (final NavigationException | IllegalArgumentException e) {</span>
+                // refinement failed, so we return input value
+<span class="fc" id="L947">                covariance = null;</span>
+<span class="fc" id="L948">                estimatedPosition = position;</span>
+<span class="fc" id="L949">            }</span>
+<span class="fc" id="L950">        } else {</span>
+<span class="fc" id="L951">            covariance = null;</span>
+<span class="fc" id="L952">            estimatedPosition = position;</span>
+        }
+
+<span class="fc" id="L955">        return estimatedPosition;</span>
+    }
+
+    /**
+     * Solves a preliminary solution for a subset of samples picked by a robust estimator.
+     *
+     * @param samplesIndices                  indices of samples picked by the robust estimator.
+     * @param solutions                       list where estimated preliminary solution will be stored.
+     * @param linearSolver                    linear solver to be used when linear solutions are enabled.
+     * @param nonLinearSolver                 solver used to find or refine non-linear solutions.
+     * @param innerPositions                  buffer for the positions of the subset of samples.
+     * @param innerDistances                  buffer for the distances of the subset of samples.
+     * @param innerDistanceStandardDeviations buffer for the distance standard deviations of the subset of samples.
+     */
+    void solvePreliminarySolutions(
+            final int[] samplesIndices, final List&lt;P&gt; solutions, final LaterationSolver&lt;P&gt; linearSolver,
+            final NonLinearLeastSquaresLaterationSolver&lt;P&gt; nonLinearSolver, final P[] innerPositions,
+            final double[] innerDistances, final double[] innerDistanceStandardDeviations) {
+        try {
+<span class="fc" id="L974">            final var length = samplesIndices.length;</span>
+<span class="fc bfc" id="L975" title="All 2 branches covered.">            for (var i = 0; i &lt; length; i++) {</span>
+<span class="fc" id="L976">                final var index = samplesIndices[i];</span>
+<span class="fc" id="L977">                innerPositions[i] = positions[index];</span>
+<span class="fc" id="L978">                innerDistances[i] = distances[index];</span>
+<span class="fc bfc" id="L979" title="All 2 branches covered.">                innerDistanceStandardDeviations[i] = distanceStandardDeviations != null</span>
+<span class="fc" id="L980">                        ? distanceStandardDeviations[index]</span>
+<span class="fc" id="L981">                        : NonLinearLeastSquaresLaterationSolver.DEFAULT_DISTANCE_STANDARD_DEVIATION;</span>
+            }
+
+<span class="fc" id="L984">            var preliminaryPosition = initialPosition;</span>
+<span class="fc bfc" id="L985" title="All 2 branches covered.">            if (useLinearSolver) {</span>
+<span class="fc" id="L986">                linearSolver.setPositionsAndDistances(innerPositions, innerDistances);</span>
+<span class="fc" id="L987">                linearSolver.solve();</span>
+<span class="fc" id="L988">                preliminaryPosition = linearSolver.getEstimatedPosition();</span>
+            }
+
+<span class="fc bfc" id="L991" title="All 4 branches covered.">            if (refinePreliminarySolutions || preliminaryPosition == null) {</span>
+<span class="fc" id="L992">                nonLinearSolver.setInitialPosition(preliminaryPosition);</span>
+<span class="fc bfc" id="L993" title="All 2 branches covered.">                if (distanceStandardDeviations != null) {</span>
+<span class="fc" id="L994">                    nonLinearSolver.setPositionsDistancesAndStandardDeviations(</span>
+                            innerPositions, innerDistances, innerDistanceStandardDeviations);
+                } else {
+<span class="fc" id="L997">                    nonLinearSolver.setPositionsAndDistances(innerPositions, innerDistances);</span>
+                }
+<span class="fc" id="L999">                nonLinearSolver.solve();</span>
+<span class="fc" id="L1000">                preliminaryPosition = nonLinearSolver.getEstimatedPosition();</span>
+            }
+
+<span class="fc" id="L1003">            solutions.add(preliminaryPosition);</span>
+<span class="nc" id="L1004">        } catch (final NavigationException ignore) {</span>
+            // if anything fails, no solution is added
+<span class="fc" id="L1006">        }</span>
+<span class="fc" id="L1007">    }</span>
+
+    /**
+     * Base builder of robust lateration solvers.
+     * Builder methods only store the provided values, and {@link #build()} creates a new solver and calls its setters
+     * in a fixed order, so the order of the calls to the builder is irrelevant. Settings which are not provided keep
+     * their default values, and settings which are not supported by the robust method are ignored.
+     *
+     * @param &lt;P&gt; a {@link Point} type.
+     * @param &lt;S&gt; type of the solver to be built.
+     * @param &lt;B&gt; type of the builder.
+     */
+    public abstract static class Builder&lt;P extends Point&lt;?&gt;, S extends RobustLaterationSolver&lt;P&gt;,
+            B extends Builder&lt;P, S, B&gt;&gt; {
+
+        /**
+         * Settings other than samples, in the order in which they are set on the solver.
+         */
+<span class="fc" id="L1025">        private final Map&lt;Setting, BuilderSetting&lt;S&gt;&gt; settings = new EnumMap&lt;&gt;(Setting.class);</span>
+
+        /**
+         * Sets samples without standard deviations, or null if not provided.
+         */
+        private BuilderSetting&lt;S&gt; samples;
+
+        /**
+         * Creates the call which sets the samples of the solver along with standard deviations, or null if no samples
+         * have been provided.
+         */
+        private Function&lt;double[], BuilderSetting&lt;S&gt;&gt; samplesWithStandardDeviations;
+
+        /**
+         * Standard deviations of distances.
+         */
+        private double[] standardDeviations;
+
+        /**
+         * Indicates whether standard deviations have been provided, even if they are null.
+         */
+        private boolean standardDeviationsGiven;
+
+        /**
+         * Constructor.
+         */
+<span class="fc" id="L1051">        Builder() {</span>
+<span class="fc" id="L1052">        }</span>
+
+        /**
+         * Sets known positions and Euclidean distances.
+         * The last call setting positions and distances wins.
+         *
+         * @param positions known positions of static nodes.
+         * @param distances euclidean distances from static nodes to mobile node.
+         * @return this builder.
+         */
+        public B positionsAndDistances(final P[] positions, final double[] distances) {
+<span class="fc" id="L1063">            return samples(</span>
+<span class="fc" id="L1064">                    solver -&gt; solver.setPositionsAndDistances(positions, distances),</span>
+<span class="fc" id="L1065">                    deviations -&gt; solver -&gt; solver.setPositionsDistancesAndStandardDeviations(</span>
+                            positions, distances, deviations));
+        }
+
+        /**
+         * Sets standard deviations of the measured distances (or of the radii of circles or spheres).
+         * They are set together with the positions and distances, circles or spheres, so they cannot be provided
+         * without them.
+         *
+         * @param distanceStandardDeviations standard deviations of measured distances.
+         * @return this builder.
+         */
+        public B distanceStandardDeviations(final double[] distanceStandardDeviations) {
+<span class="fc" id="L1078">            standardDeviations = distanceStandardDeviations;</span>
+<span class="fc" id="L1079">            standardDeviationsGiven = true;</span>
+<span class="fc" id="L1080">            return self();</span>
+        }
+
+        /**
+         * Sets quality scores of the samples.
+         * Used by PROSAC and PROMedS. The other methods ignore it, without validating it.
+         *
+         * @param qualityScores quality scores of each sample.
+         * @return this builder.
+         */
+        public B qualityScores(final double[] qualityScores) {
+<span class="fc" id="L1091">            return setting(Setting.QUALITY_SCORES, solver -&gt; solver.setQualityScores(qualityScores));</span>
+        }
+
+        /**
+         * Sets initial position to start lateration solving.
+         *
+         * @param initialPosition initial position.
+         * @return this builder.
+         */
+        public B initialPosition(final P initialPosition) {
+<span class="fc" id="L1101">            return setting(Setting.INITIAL_POSITION, solver -&gt; solver.setInitialPosition(initialPosition));</span>
+        }
+
+        /**
+         * Sets whether a linear solver is used to obtain preliminary solutions.
+         *
+         * @param linearSolverUsed whether a linear solver is used.
+         * @return this builder.
+         */
+        public B linearSolverUsed(final boolean linearSolverUsed) {
+<span class="fc" id="L1111">            return setting(Setting.LINEAR_SOLVER_USED, solver -&gt; solver.setLinearSolverUsed(linearSolverUsed));</span>
+        }
+
+        /**
+         * Sets whether the homogeneous linear solver is used.
+         *
+         * @param useHomogeneousLinearSolver whether the homogeneous linear solver is used.
+         * @return this builder.
+         */
+        public B homogeneousLinearSolverUsed(final boolean useHomogeneousLinearSolver) {
+<span class="fc" id="L1121">            return setting(</span>
+                    Setting.HOMOGENEOUS_LINEAR_SOLVER_USED,
+<span class="fc" id="L1123">                    solver -&gt; solver.setHomogeneousLinearSolverUsed(useHomogeneousLinearSolver));</span>
+        }
+
+        /**
+         * Sets whether preliminary solutions are refined.
+         *
+         * @param preliminarySolutionRefined whether preliminary solutions are refined.
+         * @return this builder.
+         */
+        public B preliminarySolutionRefined(final boolean preliminarySolutionRefined) {
+<span class="fc" id="L1133">            return setting(</span>
+                    Setting.PRELIMINARY_SOLUTION_REFINED,
+<span class="fc" id="L1135">                    solver -&gt; solver.setPreliminarySolutionRefined(preliminarySolutionRefined));</span>
+        }
+
+        /**
+         * Sets size of the subsets used to compute preliminary solutions.
+         *
+         * @param preliminarySubsetSize size of preliminary subsets.
+         * @return this builder.
+         */
+        public B preliminarySubsetSize(final int preliminarySubsetSize) {
+<span class="fc" id="L1145">            return setting(</span>
+<span class="fc" id="L1146">                    Setting.PRELIMINARY_SUBSET_SIZE, solver -&gt; solver.setPreliminarySubsetSize(preliminarySubsetSize));</span>
+        }
+
+        /**
+         * Sets confidence of the estimation.
+         *
+         * @param confidence confidence of the estimation, between 0.0 and 1.0.
+         * @return this builder.
+         */
+        public B confidence(final double confidence) {
+<span class="fc" id="L1156">            return setting(Setting.CONFIDENCE, solver -&gt; solver.setConfidence(confidence));</span>
+        }
+
+        /**
+         * Sets maximum number of iterations.
+         *
+         * @param maxIterations maximum number of iterations.
+         * @return this builder.
+         */
+        public B maxIterations(final int maxIterations) {
+<span class="fc" id="L1166">            return setting(Setting.MAX_ITERATIONS, solver -&gt; solver.setMaxIterations(maxIterations));</span>
+        }
+
+        /**
+         * Sets progress variation required to notify the listener.
+         *
+         * @param progressDelta progress variation to notify the listener, between 0.0 and 1.0.
+         * @return this builder.
+         */
+        public B progressDelta(final float progressDelta) {
+<span class="fc" id="L1176">            return setting(Setting.PROGRESS_DELTA, solver -&gt; solver.setProgressDelta(progressDelta));</span>
+        }
+
+        /**
+         * Sets whether the result is refined using the inliers.
+         *
+         * @param resultRefined whether the result is refined.
+         * @return this builder.
+         */
+        public B resultRefined(final boolean resultRefined) {
+<span class="fc" id="L1186">            return setting(Setting.RESULT_REFINED, solver -&gt; solver.setResultRefined(resultRefined));</span>
+        }
+
+        /**
+         * Sets whether covariance of the refined result is kept.
+         *
+         * @param covarianceKept whether covariance is kept.
+         * @return this builder.
+         */
+        public B covarianceKept(final boolean covarianceKept) {
+<span class="fc" id="L1196">            return setting(Setting.COVARIANCE_KEPT, solver -&gt; solver.setCovarianceKept(covarianceKept));</span>
+        }
+
+        /**
+         * Sets threshold to determine inliers.
+         * Used by RANSAC, MSAC and PROSAC. The other methods ignore it, without validating it.
+         *
+         * @param threshold threshold to determine inliers.
+         * @return this builder.
+         */
+        public B threshold(final double threshold) {
+<span class="fc" id="L1207">            return setting(Setting.THRESHOLD, solver -&gt; solver.setThreshold(threshold));</span>
+        }
+
+        /**
+         * Sets threshold to stop the estimation.
+         * Used by LMedS and PROMedS. The other methods ignore it, without validating it.
+         *
+         * @param stopThreshold threshold to stop the estimation.
+         * @return this builder.
+         */
+        public B stopThreshold(final double stopThreshold) {
+<span class="fc" id="L1218">            return setting(Setting.STOP_THRESHOLD, solver -&gt; solver.setStopThreshold(stopThreshold));</span>
+        }
+
+        /**
+         * Sets whether inliers are computed and kept.
+         * Used by RANSAC and PROSAC. The other methods ignore it, without validating it.
+         *
+         * @param computeAndKeepInliers whether inliers are computed and kept.
+         * @return this builder.
+         */
+        public B computeAndKeepInliers(final boolean computeAndKeepInliers) {
+<span class="fc" id="L1229">            return setting(</span>
+                    Setting.COMPUTE_AND_KEEP_INLIERS,
+<span class="fc" id="L1231">                    solver -&gt; solver.setComputeAndKeepInliersEnabled(computeAndKeepInliers));</span>
+        }
+
+        /**
+         * Sets whether residuals are computed and kept.
+         * Used by RANSAC and PROSAC. The other methods ignore it, without validating it.
+         *
+         * @param computeAndKeepResiduals whether residuals are computed and kept.
+         * @return this builder.
+         */
+        public B computeAndKeepResiduals(final boolean computeAndKeepResiduals) {
+<span class="fc" id="L1242">            return setting(</span>
+                    Setting.COMPUTE_AND_KEEP_RESIDUALS,
+<span class="fc" id="L1244">                    solver -&gt; solver.setComputeAndKeepResidualsEnabled(computeAndKeepResiduals));</span>
+        }
+
+        /**
+         * Sets listener to be notified of events raised by the built solver.
+         *
+         * @param listener listener to be notified of events.
+         * @return this builder.
+         */
+        public B listener(final RobustLaterationSolverListener&lt;P&gt; listener) {
+<span class="fc" id="L1254">            return setting(Setting.LISTENER, solver -&gt; solver.setListener(listener));</span>
+        }
+
+        /**
+         * Builds a new solver with the settings provided to this builder.
+         *
+         * @return a new solver.
+         * @throws IllegalArgumentException if any of the provided settings is rejected by the solver: positions and
+         *                                  distances (or circles or spheres) which are null, have different lengths
+         *                                  or are fewer than required; standard deviations which are null, have a
+         *                                  different length or are provided without samples; too few or null quality
+         *                                  scores; a preliminary subset size smaller than required; a confidence or
+         *                                  progress delta out of the range 0.0 to 1.0; a non-positive number of
+         *                                  iterations, threshold or stop threshold. Settings which are not supported by
+         *                                  the robust method are not validated.
+         */
+        public S build() {
+<span class="fc" id="L1271">            final var solver = create();</span>
+            try {
+<span class="fc bfc" id="L1273" title="All 2 branches covered.">                if (!standardDeviationsGiven) {</span>
+<span class="fc bfc" id="L1274" title="All 2 branches covered.">                    if (samples != null) {</span>
+<span class="fc" id="L1275">                        samples.applyTo(solver);</span>
+                    }
+<span class="fc bfc" id="L1277" title="All 2 branches covered.">                } else if (samplesWithStandardDeviations != null) {</span>
+<span class="fc" id="L1278">                    samplesWithStandardDeviations.apply(standardDeviations).applyTo(solver);</span>
+                } else {
+<span class="fc" id="L1280">                    throw new IllegalArgumentException(&quot;Standard deviations require positions and distances&quot;);</span>
+                }
+
+<span class="fc bfc" id="L1283" title="All 2 branches covered.">                for (final var setting : settings.values()) {</span>
+<span class="fc" id="L1284">                    setting.applyTo(solver);</span>
+<span class="fc" id="L1285">                }</span>
+<span class="nc" id="L1286">            } catch (final LockedException e) {</span>
+                // never happens
+<span class="fc" id="L1288">            }</span>
+<span class="fc" id="L1289">            return solver;</span>
+        }
+
+        /**
+         * Gets this builder.
+         *
+         * @return this builder.
+         */
+        abstract B self();
+
+        /**
+         * Creates a solver with default settings.
+         *
+         * @return a new solver.
+         */
+        abstract S create();
+
+        /**
+         * Stores the calls which set the samples of the solver, without and with standard deviations.
+         *
+         * @param setting                       call setting samples without standard deviations.
+         * @param settingWithStandardDeviations creates the call setting samples with the provided standard deviations.
+         * @return this builder.
+         */
+        B samples(
+                final BuilderSetting&lt;S&gt; setting,
+                final Function&lt;double[], BuilderSetting&lt;S&gt;&gt; settingWithStandardDeviations) {
+<span class="fc" id="L1316">            samples = setting;</span>
+<span class="fc" id="L1317">            samplesWithStandardDeviations = settingWithStandardDeviations;</span>
+<span class="fc" id="L1318">            return self();</span>
+        }
+
+        /**
+         * Stores a setting, replacing any previous value of it.
+         *
+         * @param key     setting being stored.
+         * @param setting call setting the value on the solver.
+         * @return this builder.
+         */
+        private B setting(final Setting key, final BuilderSetting&lt;S&gt; setting) {
+<span class="fc" id="L1329">            settings.put(key, setting);</span>
+<span class="fc" id="L1330">            return self();</span>
+        }
+
+        /**
+         * Settings other than samples. The declaration order is the order in which they are set on the solver.
+         */
+<span class="fc" id="L1336">        private enum Setting {</span>
+            /**
+             * Quality scores.
+             */
+<span class="fc" id="L1340">            QUALITY_SCORES,</span>
+
+            /**
+             * Initial position.
+             */
+<span class="fc" id="L1345">            INITIAL_POSITION,</span>
+
+            /**
+             * Usage of a linear solver.
+             */
+<span class="fc" id="L1350">            LINEAR_SOLVER_USED,</span>
+
+            /**
+             * Usage of the homogeneous linear solver.
+             */
+<span class="fc" id="L1355">            HOMOGENEOUS_LINEAR_SOLVER_USED,</span>
+
+            /**
+             * Refinement of preliminary solutions.
+             */
+<span class="fc" id="L1360">            PRELIMINARY_SOLUTION_REFINED,</span>
+
+            /**
+             * Size of preliminary subsets.
+             */
+<span class="fc" id="L1365">            PRELIMINARY_SUBSET_SIZE,</span>
+
+            /**
+             * Confidence.
+             */
+<span class="fc" id="L1370">            CONFIDENCE,</span>
+
+            /**
+             * Maximum number of iterations.
+             */
+<span class="fc" id="L1375">            MAX_ITERATIONS,</span>
+
+            /**
+             * Progress delta.
+             */
+<span class="fc" id="L1380">            PROGRESS_DELTA,</span>
+
+            /**
+             * Refinement of the result.
+             */
+<span class="fc" id="L1385">            RESULT_REFINED,</span>
+
+            /**
+             * Keeping of covariance.
+             */
+<span class="fc" id="L1390">            COVARIANCE_KEPT,</span>
+
+            /**
+             * Inlier threshold.
+             */
+<span class="fc" id="L1395">            THRESHOLD,</span>
+
+            /**
+             * Stop threshold.
+             */
+<span class="fc" id="L1400">            STOP_THRESHOLD,</span>
+
+            /**
+             * Keeping of inliers.
+             */
+<span class="fc" id="L1405">            COMPUTE_AND_KEEP_INLIERS,</span>
+
+            /**
+             * Keeping of residuals.
+             */
+<span class="fc" id="L1410">            COMPUTE_AND_KEEP_RESIDUALS,</span>
+
+            /**
+             * Listener.
+             */
+<span class="fc" id="L1415">            LISTENER</span>
+        }
+    }
+
+    /**
+     * Configures the parameters of a robust estimator that depend on the robust method being used.
+     */
+    @FunctionalInterface
+    interface EstimatorSetup {
+
+        /**
+         * Configures the robust estimator.
+         *
+         * @throws com.irurueta.numerical.LockedException if robust estimator is busy.
+         */
+        void apply() throws com.irurueta.numerical.LockedException;
+    }
+
+    /**
+     * Listener members shared by all robust estimators.
+     */
+<span class="fc" id="L1436">    abstract class RobustListener implements RobustEstimatorListener&lt;P&gt; {</span>
+
+        /**
+         * Gets total number of samples.
+         *
+         * @return total number of samples.
+         */
+        public int getTotalSamples() {
+<span class="fc" id="L1444">            return distances.length;</span>
+        }
+
+        /**
+         * Gets number of samples used to compute a preliminary solution.
+         *
+         * @return size of the subsets of samples.
+         */
+        public int getSubsetSize() {
+<span class="fc" id="L1453">            return preliminarySubsetSize;</span>
+        }
+
+        /**
+         * Indicates whether the solver is ready.
+         *
+         * @return true if solver is ready, false otherwise.
+         */
+        @Override
+        public boolean isReady() {
+<span class="fc" id="L1463">            return RobustLaterationSolver.this.isReady();</span>
+        }
+
+        /**
+         * Called when the robust estimator starts.
+         *
+         * @param estimator robust estimator.
+         */
+        @Override
+        public void onEstimateStart(final RobustEstimator&lt;P&gt; estimator) {
+            // no action needed
+<span class="fc" id="L1474">        }</span>
+
+        /**
+         * Called when the robust estimator finishes.
+         *
+         * @param estimator robust estimator.
+         */
+        @Override
+        public void onEstimateEnd(final RobustEstimator&lt;P&gt; estimator) {
+            // no action needed
+<span class="fc" id="L1484">        }</span>
+
+        /**
+         * Notifies the solver listener of a new iteration.
+         *
+         * @param estimator robust estimator.
+         * @param iteration current iteration.
+         */
+        @Override
+        public void onEstimateNextIteration(final RobustEstimator&lt;P&gt; estimator, final int iteration) {
+<span class="fc bfc" id="L1494" title="All 2 branches covered.">            if (listener != null) {</span>
+<span class="fc" id="L1495">                listener.onSolveNextIteration(RobustLaterationSolver.this, iteration);</span>
+            }
+<span class="fc" id="L1497">        }</span>
+
+        /**
+         * Notifies the solver listener of a progress change.
+         *
+         * @param estimator robust estimator.
+         * @param progress  current progress.
+         */
+        @Override
+        public void onEstimateProgressChange(final RobustEstimator&lt;P&gt; estimator, final float progress) {
+<span class="fc bfc" id="L1507" title="All 2 branches covered.">            if (listener != null) {</span>
+<span class="fc" id="L1508">                listener.onSolveProgressChange(RobustLaterationSolver.this, progress);</span>
+            }
+<span class="fc" id="L1510">        }</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

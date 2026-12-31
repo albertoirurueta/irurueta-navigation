@@ -1,0 +1,619 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>DbscanPositionClusterer.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">com.irurueta:irurueta-navigation</a> &gt; <a href="index.source.html" class="el_package">com.irurueta.navigation.clustering</a> &gt; <span class="el_source">DbscanPositionClusterer.java</span></div><h1>DbscanPositionClusterer.java</h1><pre class="source lang-java linenums">/*
+ * Copyright (C) 2026 Alberto Irurueta Carro (alberto@irurueta.com)
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.irurueta.navigation.clustering;
+
+import com.irurueta.geometry.KDTree;
+import com.irurueta.geometry.KDTree3D;
+import com.irurueta.geometry.Point3D;
+import com.irurueta.navigation.NotReadyException;
+import com.irurueta.navigation.averaging.PositionAccumulator;
+import com.irurueta.navigation.averaging.PositionAverager;
+import com.irurueta.navigation.averaging.PositionAveragingException;
+import com.irurueta.navigation.averaging.PositionAveragingMethod;
+import com.irurueta.navigation.averaging.WeightedPosition;
+import com.irurueta.navigation.frames.ECEFPosition;
+import com.irurueta.navigation.frames.NEDPosition;
+import com.irurueta.navigation.frames.converters.NEDtoECEFPositionConverter;
+import com.irurueta.navigation.geodesic.Geodesic;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.function.Consumer;
+
+/**
+ * Groups positions held in memory into clusters with DBSCAN (Ester, Kriegel, Sander and Xu, 1996), measuring the
+ * density around each position.
+ *
+ * &lt;p&gt;
+ * The algorithm is that of Section 4, based on the density notion of clusters of Section 3 of the paper. The two
+ * parameters are the radius of the neighbourhood of a position (Eps), in meters, and the minimum count (MinPts), which
+ * is compared with a sum of weights instead of a number of positions, and therefore with the number of positions when
+ * no weights are given. The neighbourhood is the Eps-neighborhood of Definition 1. Each position is then one of:
+ * &lt;ul&gt;
+ *     &lt;li&gt;a &lt;b&gt;core&lt;/b&gt; position, when the sum of the weights of the positions within the radius of it, itself and
+ *     those at exactly the radius included, is at least the minimum count. Core positions within the radius of each
+ *     other belong to the same cluster. This is the core point condition of Definition 2.&lt;/li&gt;
+ *     &lt;li&gt;a &lt;b&gt;border&lt;/b&gt; position, when it is not a core position but it is within the radius of one. It joins that
+ *     cluster.&lt;/li&gt;
+ *     &lt;li&gt;&lt;b&gt;noise&lt;/b&gt;, otherwise (Definition 6).&lt;/li&gt;
+ * &lt;/ul&gt;
+ * A cluster (Definition 5) is made of the positions density-reachable (Definition 3) from one of its core positions, so
+ * its positions are density-connected (Definition 4). Positions are visited in the order they are given. A border
+ * position within the radius of core positions of two clusters joins the first of them that is found (Section 4.1), and
+ * this is the only way the result depends on the input order (apart from rounding, when a sum of fractional weights is
+ * equal to the minimum count). Positions of zero weight are dropped: they are not counted and they do not connect other
+ * positions.
+ *
+ * &lt;p&gt;
+ * Distances are straight lines between ECEF coordinates (chords), so differences of height take part in them. A chord
+ * is shorter than the distance along the surface by about d&lt;sup&gt;3&lt;/sup&gt; / (24 R&lt;sup&gt;2&lt;/sup&gt;), where R is the radius of
+ * the Earth: about 1 micrometer at 1 km and 1 millimeter at 10 km.
+ *
+ * &lt;p&gt;
+ * The average and covariances of each cluster, and of all positions, are &lt;b&gt;exact&lt;/b&gt;
+ * ({@link PositionCluster#isExact()}), within rounding error, or iteratively to the tolerance for the {@code GEODESIC}
+ * method, and with the limit near the polar axis described in {@link PositionCluster}: they are computed by a
+ * {@link PositionAverager} from the positions themselves,
+ * with the averaging method, ellipsoid and covariance normalization of this clusterer, and its default tolerance and
+ * number of iterations. If it cannot compute an average (undefined mean or no convergence) that summary has an
+ * undefined average, and the clustering does not fail. The bounds of a summary are those of the box, aligned with the
+ * ECEF axes, of its positions.
+ *
+ * &lt;p&gt;
+ * The result can differ from the one of a clustering on a grid of cells with the same parameters, because a grid
+ * quantizes space: it has no border positions, its clusters follow the layout of the cells and it joins clusters closer
+ * than one cell.
+ *
+ * &lt;p&gt;
+ * All positions, their ECEF points and a k-d tree of them ({@link KDTree3D}, a plain scan being used for fewer than 3
+ * positions) are kept in memory while clustering, which takes about 300 bytes per position (about 300 MB for a million
+ * positions), so it is meant for up to about one million positions on an ordinary heap. One query of the tree is made
+ * per position and its cost grows with the number of positions within the radius, so time grows with the square of the
+ * number of positions when the radius covers most of them. Beyond that, use a clustering on a grid of cells, which
+ * reads the positions without storing them.
+ *
+ * &lt;p&gt;
+ * Instances are not thread safe.
+ *
+ * &lt;p&gt;
+ * Reference: M. Ester, H.-P. Kriegel, J. Sander and X. Xu, &quot;A Density-Based Algorithm for Discovering Clusters in Large
+ * Spatial Databases with Noise&quot;, &lt;i&gt;Proceedings of the 2nd International Conference on Knowledge Discovery and Data
+ * Mining (KDD-96)&lt;/i&gt;, pp. 226-231, 1996.
+ */
+public final class DbscanPositionClusterer implements PositionClusterer {
+
+    /**
+     * Default radius of the neighbourhood of a position, in meters.
+     */
+    public static final double DEFAULT_RADIUS = 100.0;
+
+    /**
+     * Default minimum sum of weights of the neighbourhood of a core position.
+     */
+    public static final double DEFAULT_MIN_COUNT = 10.0;
+
+    /**
+     * Default averaging method of the summaries.
+     */
+<span class="fc" id="L112">    public static final PositionAveragingMethod DEFAULT_AVERAGING_METHOD = PositionAveragingMethod.GEODESIC;</span>
+
+    /**
+     * Label of a position that has not been visited.
+     */
+    private static final int UNVISITED = -2;
+
+    /**
+     * Label of a position that belongs to no cluster.
+     */
+    private static final int NOISE = -1;
+
+    /**
+     * Radius of the neighbourhood, in meters.
+     */
+    private double radius;
+
+    /**
+     * Minimum sum of weights of the neighbourhood of a core position.
+     */
+    private double minCount;
+
+    /**
+     * Averaging method of the summaries.
+     */
+    private PositionAveragingMethod averagingMethod;
+
+    /**
+     * Ellipsoid used to compute the summaries.
+     */
+    private Geodesic geodesic;
+
+    /**
+     * Indicates whether the unbiased normalization is used in covariances.
+     */
+    private boolean unbiasedCovariance;
+
+    /**
+     * Constructor. Sets the default settings: {@link #DEFAULT_RADIUS}, {@link #DEFAULT_MIN_COUNT},
+     * {@link #DEFAULT_AVERAGING_METHOD}, the WGS84 ellipsoid and unbiased covariances.
+     */
+<span class="fc" id="L153">    public DbscanPositionClusterer() {</span>
+<span class="fc" id="L154">        radius = DEFAULT_RADIUS;</span>
+<span class="fc" id="L155">        minCount = DEFAULT_MIN_COUNT;</span>
+<span class="fc" id="L156">        averagingMethod = DEFAULT_AVERAGING_METHOD;</span>
+<span class="fc" id="L157">        geodesic = Geodesic.WGS84;</span>
+<span class="fc" id="L158">        unbiasedCovariance = true;</span>
+<span class="fc" id="L159">    }</span>
+
+    /**
+     * Creates a builder of DBSCAN position clusterers.
+     *
+     * @return a new builder.
+     */
+    public static Builder builder() {
+<span class="fc" id="L167">        return new Builder();</span>
+    }
+
+    /**
+     * Gets the radius of the neighbourhood of a position.
+     *
+     * @return the radius in meters.
+     */
+    public double getRadius() {
+<span class="fc" id="L176">        return radius;</span>
+    }
+
+    /**
+     * Sets the radius of the neighbourhood of a position (Eps). Section 4.2 of Ester et al. (1996) discusses how to
+     * determine it, together with the minimum count.
+     *
+     * @param radius radius in meters.
+     * @throws IllegalArgumentException if the radius is not finite and positive.
+     */
+    public void setRadius(final double radius) {
+<span class="fc" id="L187">        ClusteringUtils.checkFiniteAndPositive(radius, &quot;radius must be finite and positive&quot;);</span>
+<span class="fc" id="L188">        this.radius = radius;</span>
+<span class="fc" id="L189">    }</span>
+
+    /**
+     * Gets the minimum sum of weights of the neighbourhood of a core position.
+     *
+     * @return the minimum count.
+     */
+    public double getMinCount() {
+<span class="fc" id="L197">        return minCount;</span>
+    }
+
+    /**
+     * Sets the minimum sum of weights of the neighbourhood of a core position, itself included. It is the minimum
+     * number of positions when no weights are given. It plays the role of MinPts (Ester et al. 1996, Section 4.2).
+     *
+     * @param minCount minimum count.
+     * @throws IllegalArgumentException if the value is not finite and positive.
+     */
+    public void setMinCount(final double minCount) {
+<span class="fc" id="L208">        ClusteringUtils.checkFiniteAndPositive(minCount, &quot;minimum count must be finite and positive&quot;);</span>
+<span class="fc" id="L209">        this.minCount = minCount;</span>
+<span class="fc" id="L210">    }</span>
+
+    /**
+     * Gets the averaging method of the summaries.
+     *
+     * @return the averaging method.
+     */
+    public PositionAveragingMethod getAveragingMethod() {
+<span class="fc" id="L218">        return averagingMethod;</span>
+    }
+
+    /**
+     * Sets the averaging method of the summaries.
+     *
+     * @param averagingMethod averaging method.
+     * @throws IllegalArgumentException if the method is null.
+     */
+    public void setAveragingMethod(final PositionAveragingMethod averagingMethod) {
+<span class="fc bfc" id="L228" title="All 2 branches covered.">        if (averagingMethod == null) {</span>
+<span class="fc" id="L229">            throw new IllegalArgumentException(&quot;averagingMethod cannot be null&quot;);</span>
+        }
+<span class="fc" id="L231">        this.averagingMethod = averagingMethod;</span>
+<span class="fc" id="L232">    }</span>
+
+    /**
+     * Gets the ellipsoid used to compute the summaries.
+     *
+     * @return the geodesic of the ellipsoid.
+     */
+    public Geodesic getGeodesic() {
+<span class="fc" id="L240">        return geodesic;</span>
+    }
+
+    /**
+     * Sets the ellipsoid used to compute the summaries. Distances between positions are not affected: they are computed
+     * from ECEF coordinates of the WGS84 ellipsoid.
+     *
+     * @param geodesic geodesic of the ellipsoid.
+     * @throws IllegalArgumentException if the geodesic is null.
+     */
+    public void setGeodesic(final Geodesic geodesic) {
+<span class="fc bfc" id="L251" title="All 2 branches covered.">        if (geodesic == null) {</span>
+<span class="fc" id="L252">            throw new IllegalArgumentException(&quot;geodesic cannot be null&quot;);</span>
+        }
+<span class="fc" id="L254">        this.geodesic = geodesic;</span>
+<span class="fc" id="L255">    }</span>
+
+    /**
+     * Indicates whether the unbiased normalization is used in covariances.
+     *
+     * @return true if unbiased, false if population covariances are computed.
+     */
+    public boolean isUnbiasedCovariance() {
+<span class="fc" id="L263">        return unbiasedCovariance;</span>
+    }
+
+    /**
+     * Sets whether the unbiased normalization is used in covariances.
+     *
+     * @param unbiasedCovariance true for unbiased, false for population covariances.
+     */
+    public void setUnbiasedCovariance(final boolean unbiasedCovariance) {
+<span class="fc" id="L272">        this.unbiasedCovariance = unbiasedCovariance;</span>
+<span class="fc" id="L273">    }</span>
+
+    /**
+     * {@inheritDoc}
+     *
+     * &lt;p&gt;
+     * The iterable is read once.
+     */
+    @Override
+    public PositionClustering cluster(final Iterable&lt;NEDPosition&gt; positions) throws PositionClusteringException {
+<span class="fc" id="L283">        ClusteringUtils.checkPositions(positions);</span>
+<span class="fc" id="L284">        return clusterWeighted(ClusteringUtils.unitWeighted(positions));</span>
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * &lt;p&gt;
+     * The iterable is read once.
+     */
+    @Override
+    public PositionClustering clusterWeighted(final Iterable&lt;WeightedPosition&gt; positions)
+            throws PositionClusteringException {
+<span class="fc" id="L296">        ClusteringUtils.checkPositions(positions);</span>
+        // copies of the positions of non-zero weight and their ECEF points, with the same indices
+<span class="fc" id="L298">        final var samples = new ArrayList&lt;WeightedPosition&gt;();</span>
+<span class="fc" id="L299">        final var points = new ArrayList&lt;Point3D&gt;();</span>
+<span class="fc" id="L300">        final var all = new PositionAccumulator();</span>
+<span class="fc" id="L301">        final var ecefPosition = new ECEFPosition();</span>
+<span class="fc bfc" id="L302" title="All 2 branches covered.">        for (final var sample : positions) {</span>
+<span class="fc bfc" id="L303" title="All 2 branches covered.">            if (sample == null) {</span>
+<span class="fc" id="L304">                throw new IllegalArgumentException(&quot;positions cannot contain null elements&quot;);</span>
+            }
+            // the accumulator validates the position and the weight, and ignores zero weights
+<span class="fc" id="L307">            all.add(sample.position(), sample.weight());</span>
+<span class="fc bfc" id="L308" title="All 2 branches covered.">            if (sample.weight() &gt; 0.0) {</span>
+<span class="fc" id="L309">                final var position = new NEDPosition(sample.position());</span>
+<span class="fc" id="L310">                samples.add(new WeightedPosition(position, sample.weight()));</span>
+<span class="fc" id="L311">                NEDtoECEFPositionConverter.convertNEDtoECEF(position, ecefPosition);</span>
+<span class="fc" id="L312">                points.add(ecefPosition.getPosition());</span>
+            }
+<span class="fc" id="L314">        }</span>
+
+<span class="fc bfc" id="L316" title="All 2 branches covered.">        if (samples.isEmpty()) {</span>
+<span class="fc" id="L317">            return new PositionClustering(List.of(), 0, 0.0, null);</span>
+        }
+
+<span class="fc" id="L320">        final var labels = new int[samples.size()];</span>
+<span class="fc" id="L321">        final var clusterCount = label(samples, points, labels);</span>
+
+<span class="fc" id="L323">        final var members = new ArrayList&lt;List&lt;WeightedPosition&gt;&gt;(clusterCount);</span>
+<span class="fc" id="L324">        final var memberPoints = new ArrayList&lt;List&lt;Point3D&gt;&gt;(clusterCount);</span>
+<span class="fc bfc" id="L325" title="All 2 branches covered.">        for (var i = 0; i &lt; clusterCount; i++) {</span>
+<span class="fc" id="L326">            members.add(new ArrayList&lt;&gt;());</span>
+<span class="fc" id="L327">            memberPoints.add(new ArrayList&lt;&gt;());</span>
+        }
+<span class="fc" id="L329">        var noiseCount = 0L;</span>
+<span class="fc" id="L330">        var noiseSumOfWeights = 0.0;</span>
+<span class="fc bfc" id="L331" title="All 2 branches covered.">        for (var i = 0; i &lt; labels.length; i++) {</span>
+<span class="fc bfc" id="L332" title="All 2 branches covered.">            if (labels[i] == NOISE) {</span>
+<span class="fc" id="L333">                noiseCount++;</span>
+<span class="fc" id="L334">                noiseSumOfWeights += samples.get(i).weight();</span>
+            } else {
+<span class="fc" id="L336">                members.get(labels[i]).add(samples.get(i));</span>
+<span class="fc" id="L337">                memberPoints.get(labels[i]).add(points.get(i));</span>
+            }
+        }
+
+<span class="fc" id="L341">        final var clusters = new ArrayList&lt;PositionCluster&gt;(clusterCount);</span>
+<span class="fc bfc" id="L342" title="All 2 branches covered.">        for (var i = 0; i &lt; clusterCount; i++) {</span>
+<span class="fc" id="L343">            final var accumulator = new PositionAccumulator();</span>
+<span class="fc bfc" id="L344" title="All 2 branches covered.">            for (final var sample : members.get(i)) {</span>
+<span class="fc" id="L345">                accumulator.add(sample.position(), sample.weight());</span>
+<span class="fc" id="L346">            }</span>
+<span class="fc" id="L347">            clusters.add(summarize(members.get(i), memberPoints.get(i), accumulator));</span>
+        }
+
+<span class="fc" id="L350">        return new PositionClustering(clusters, noiseCount, noiseSumOfWeights, summarize(samples, points, all));</span>
+    }
+
+    /**
+     * Assigns each position to a cluster or to the noise, following Section 4.1 of Ester et al. (1996). A cluster is
+     * expanded from a core position with all the positions density-reachable from it (Definition 3), which gives the
+     * cluster of Definition 5 (Lemmas 1 and 2), except for border positions shared with an earlier cluster.
+     *
+     * @param samples positions and their weights.
+     * @param points  ECEF points of the positions.
+     * @param labels  where the index of the cluster of each position, or {@link #NOISE}, is stored.
+     * @return the number of clusters.
+     */
+    private int label(final List&lt;WeightedPosition&gt; samples, final List&lt;Point3D&gt; points, final int[] labels) {
+<span class="fc" id="L364">        final var size = points.size();</span>
+<span class="fc bfc" id="L365" title="All 2 branches covered.">        final var tree = size &gt;= KDTree.MIN_PTS ? new KDTree3D(points) : null;</span>
+<span class="fc" id="L366">        final var neighbours = new int[size];</span>
+        // each position is queued at most once: when it leaves the unvisited state
+<span class="fc" id="L368">        final var queue = new int[size];</span>
+
+<span class="fc" id="L370">        Arrays.fill(labels, UNVISITED);</span>
+<span class="fc" id="L371">        var clusterCount = 0;</span>
+<span class="fc bfc" id="L372" title="All 2 branches covered.">        for (var i = 0; i &lt; size; i++) {</span>
+<span class="fc bfc" id="L373" title="All 2 branches covered.">            if (labels[i] != UNVISITED) {</span>
+<span class="fc" id="L374">                continue;</span>
+            }
+<span class="fc" id="L376">            labels[i] = NOISE;</span>
+<span class="fc" id="L377">            queue[0] = i;</span>
+<span class="fc" id="L378">            var head = 0;</span>
+<span class="fc" id="L379">            var tail = 1;</span>
+<span class="fc bfc" id="L380" title="All 2 branches covered.">            while (head &lt; tail) {</span>
+<span class="fc" id="L381">                final var current = queue[head++];</span>
+<span class="fc" id="L382">                final var found = locateNeighbours(tree, points, current, neighbours);</span>
+<span class="fc bfc" id="L383" title="All 2 branches covered.">                if (!isCore(samples, neighbours, found)) {</span>
+<span class="fc" id="L384">                    continue;</span>
+                }
+                // only the first position of the queue can still be unassigned: it starts a new cluster
+<span class="fc bfc" id="L387" title="All 2 branches covered.">                if (labels[current] == NOISE) {</span>
+<span class="fc" id="L388">                    labels[current] = clusterCount++;</span>
+                }
+<span class="fc" id="L390">                final var cluster = labels[current];</span>
+<span class="fc bfc" id="L391" title="All 2 branches covered.">                for (var j = 0; j &lt; found; j++) {</span>
+<span class="fc" id="L392">                    final var neighbour = neighbours[j];</span>
+<span class="fc bfc" id="L393" title="All 2 branches covered.">                    if (labels[neighbour] == UNVISITED) {</span>
+<span class="fc" id="L394">                        labels[neighbour] = cluster;</span>
+<span class="fc" id="L395">                        queue[tail++] = neighbour;</span>
+<span class="fc bfc" id="L396" title="All 2 branches covered.">                    } else if (labels[neighbour] == NOISE) {</span>
+                        // already known not to be a core position, so it is a border one
+<span class="fc" id="L398">                        labels[neighbour] = cluster;</span>
+                    }
+                }
+<span class="fc" id="L401">            }</span>
+        }
+<span class="fc" id="L403">        return clusterCount;</span>
+    }
+
+    /**
+     * Finds the positions within the radius of a position, itself included: its Eps-neighborhood (Ester et al. 1996,
+     * Definition 1).
+     *
+     * @param tree       index of the points, or null if there are too few of them to build it.
+     * @param points     ECEF points of the positions.
+     * @param index      index of the position.
+     * @param neighbours where the indices of the positions found are stored.
+     * @return the number of positions found.
+     */
+    private int locateNeighbours(final KDTree3D tree, final List&lt;Point3D&gt; points, final int index,
+                                 final int[] neighbours) {
+<span class="fc" id="L418">        final var point = points.get(index);</span>
+<span class="fc bfc" id="L419" title="All 2 branches covered.">        if (tree != null) {</span>
+<span class="fc" id="L420">            return tree.locateNear(point, radius, neighbours, neighbours.length);</span>
+        }
+
+<span class="fc" id="L423">        var found = 0;</span>
+<span class="fc bfc" id="L424" title="All 2 branches covered.">        for (var i = 0; i &lt; points.size(); i++) {</span>
+<span class="fc bfc" id="L425" title="All 2 branches covered.">            if (points.get(i).distanceTo(point) &lt;= radius) {</span>
+<span class="fc" id="L426">                neighbours[found++] = i;</span>
+            }
+        }
+<span class="fc" id="L429">        return found;</span>
+    }
+
+    /**
+     * Indicates whether the neighbourhood of a position makes it a core one: the core point condition of Ester et al.
+     * (1996), Definition 2, with the sum of weights in place of the number of positions.
+     *
+     * @param samples    positions and their weights.
+     * @param neighbours indices of the positions of the neighbourhood.
+     * @param found      number of positions of the neighbourhood.
+     * @return true if the sum of their weights reaches the minimum count.
+     */
+    private boolean isCore(final List&lt;WeightedPosition&gt; samples, final int[] neighbours, final int found) {
+<span class="fc" id="L442">        var sum = 0.0;</span>
+<span class="fc bfc" id="L443" title="All 2 branches covered.">        for (var i = 0; i &lt; found; i++) {</span>
+<span class="fc" id="L444">            sum += samples.get(neighbours[i]).weight();</span>
+        }
+<span class="fc bfc" id="L446" title="All 2 branches covered.">        return sum &gt;= minCount;</span>
+    }
+
+    /**
+     * Computes the exact summary of a set of positions, as described in this class.
+     *
+     * @param samples     positions and their weights, which are not copied.
+     * @param points      ECEF points of the positions.
+     * @param accumulator accumulation of the same positions.
+     * @return the summary.
+     * @throws PositionClusteringException if the averager is not ready.
+     */
+    private PositionCluster summarize(final List&lt;WeightedPosition&gt; samples, final List&lt;Point3D&gt; points,
+                                      final PositionAccumulator accumulator) throws PositionClusteringException {
+<span class="fc" id="L460">        var minX = Double.POSITIVE_INFINITY;</span>
+<span class="fc" id="L461">        var minY = Double.POSITIVE_INFINITY;</span>
+<span class="fc" id="L462">        var minZ = Double.POSITIVE_INFINITY;</span>
+<span class="fc" id="L463">        var maxX = Double.NEGATIVE_INFINITY;</span>
+<span class="fc" id="L464">        var maxY = Double.NEGATIVE_INFINITY;</span>
+<span class="fc" id="L465">        var maxZ = Double.NEGATIVE_INFINITY;</span>
+<span class="fc bfc" id="L466" title="All 2 branches covered.">        for (final var point : points) {</span>
+<span class="fc" id="L467">            minX = Math.min(minX, point.getInhomX());</span>
+<span class="fc" id="L468">            minY = Math.min(minY, point.getInhomY());</span>
+<span class="fc" id="L469">            minZ = Math.min(minZ, point.getInhomZ());</span>
+<span class="fc" id="L470">            maxX = Math.max(maxX, point.getInhomX());</span>
+<span class="fc" id="L471">            maxY = Math.max(maxY, point.getInhomY());</span>
+<span class="fc" id="L472">            maxZ = Math.max(maxZ, point.getInhomZ());</span>
+<span class="fc" id="L473">        }</span>
+
+<span class="fc" id="L475">        final var averager = new PositionAverager();</span>
+<span class="fc" id="L476">        averager.setWeightedPositionSource(samples);</span>
+<span class="fc" id="L477">        averager.setMethod(averagingMethod);</span>
+<span class="fc" id="L478">        averager.setGeodesic(geodesic);</span>
+<span class="fc" id="L479">        averager.setUnbiasedCovariance(unbiasedCovariance);</span>
+        try {
+<span class="fc" id="L481">            averager.estimate();</span>
+<span class="fc" id="L482">        } catch (final PositionAveragingException e) {</span>
+            // an undefined average is a valid result of a clustering: the averager is left without results
+<span class="nc" id="L484">        } catch (final NotReadyException e) {</span>
+<span class="nc" id="L485">            throw new PositionClusteringException(e);</span>
+<span class="fc" id="L486">        }</span>
+
+<span class="fc" id="L488">        return PositionCluster.fromAverager(averager, accumulator, new ECEFPosition(minX, minY, minZ),</span>
+                new ECEFPosition(maxX, maxY, maxZ));
+    }
+
+    /**
+     * Builder of {@link DbscanPositionClusterer} instances. Its methods only store values, which are validated and set
+     * into the built instance by {@link #build()}, so the order of the calls does not matter.
+     */
+    public static final class Builder {
+
+        /**
+         * Sets the radius, or null if not provided.
+         */
+        private Consumer&lt;DbscanPositionClusterer&gt; radius;
+
+        /**
+         * Sets the minimum count, or null if not provided.
+         */
+        private Consumer&lt;DbscanPositionClusterer&gt; minCount;
+
+        /**
+         * Sets the averaging method, or null if not provided.
+         */
+        private Consumer&lt;DbscanPositionClusterer&gt; averagingMethod;
+
+        /**
+         * Sets the geodesic, or null if not provided.
+         */
+        private Consumer&lt;DbscanPositionClusterer&gt; geodesic;
+
+        /**
+         * Sets the covariance normalization, or null if not provided.
+         */
+        private Consumer&lt;DbscanPositionClusterer&gt; unbiasedCovariance;
+
+        /**
+         * Constructor.
+         */
+        private Builder() {
+        }
+
+        /**
+         * Sets the radius of the neighbourhood of a position.
+         *
+         * @param radius radius in meters.
+         * @return this builder.
+         * @see DbscanPositionClusterer#setRadius(double)
+         */
+        public Builder radius(final double radius) {
+<span class="fc" id="L537">            this.radius = clusterer -&gt; clusterer.setRadius(radius);</span>
+<span class="fc" id="L538">            return this;</span>
+        }
+
+        /**
+         * Sets the minimum sum of weights of the neighbourhood of a core position.
+         *
+         * @param minCount minimum count.
+         * @return this builder.
+         * @see DbscanPositionClusterer#setMinCount(double)
+         */
+        public Builder minCount(final double minCount) {
+<span class="fc" id="L549">            this.minCount = clusterer -&gt; clusterer.setMinCount(minCount);</span>
+<span class="fc" id="L550">            return this;</span>
+        }
+
+        /**
+         * Sets the averaging method of the summaries.
+         *
+         * @param averagingMethod averaging method.
+         * @return this builder.
+         * @see DbscanPositionClusterer#setAveragingMethod(PositionAveragingMethod)
+         */
+        public Builder averagingMethod(final PositionAveragingMethod averagingMethod) {
+<span class="fc" id="L561">            this.averagingMethod = clusterer -&gt; clusterer.setAveragingMethod(averagingMethod);</span>
+<span class="fc" id="L562">            return this;</span>
+        }
+
+        /**
+         * Sets the ellipsoid used to compute the summaries.
+         *
+         * @param geodesic geodesic of the ellipsoid.
+         * @return this builder.
+         * @see DbscanPositionClusterer#setGeodesic(Geodesic)
+         */
+        public Builder geodesic(final Geodesic geodesic) {
+<span class="fc" id="L573">            this.geodesic = clusterer -&gt; clusterer.setGeodesic(geodesic);</span>
+<span class="fc" id="L574">            return this;</span>
+        }
+
+        /**
+         * Sets whether the unbiased normalization is used in covariances.
+         *
+         * @param unbiasedCovariance true for unbiased, false for population covariances.
+         * @return this builder.
+         * @see DbscanPositionClusterer#setUnbiasedCovariance(boolean)
+         */
+        public Builder unbiasedCovariance(final boolean unbiasedCovariance) {
+<span class="fc" id="L585">            this.unbiasedCovariance = clusterer -&gt; clusterer.setUnbiasedCovariance(unbiasedCovariance);</span>
+<span class="fc" id="L586">            return this;</span>
+        }
+
+        /**
+         * Builds a clusterer with the provided values.
+         *
+         * @return a new clusterer.
+         * @throws IllegalArgumentException if any provided value is not valid.
+         */
+        public DbscanPositionClusterer build() {
+<span class="fc" id="L596">            final var result = new DbscanPositionClusterer();</span>
+<span class="fc" id="L597">            apply(radius, result);</span>
+<span class="fc" id="L598">            apply(minCount, result);</span>
+<span class="fc" id="L599">            apply(averagingMethod, result);</span>
+<span class="fc" id="L600">            apply(geodesic, result);</span>
+<span class="fc" id="L601">            apply(unbiasedCovariance, result);</span>
+<span class="fc" id="L602">            return result;</span>
+        }
+
+        /**
+         * Applies a stored value, if it was provided.
+         *
+         * @param setter    setter of the value, or null.
+         * @param clusterer clusterer being built.
+         */
+        private static void apply(final Consumer&lt;DbscanPositionClusterer&gt; setter,
+                                  final DbscanPositionClusterer clusterer) {
+<span class="fc bfc" id="L613" title="All 2 branches covered.">            if (setter != null) {</span>
+<span class="fc" id="L614">                setter.accept(clusterer);</span>
+            }
+<span class="fc" id="L616">        }</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

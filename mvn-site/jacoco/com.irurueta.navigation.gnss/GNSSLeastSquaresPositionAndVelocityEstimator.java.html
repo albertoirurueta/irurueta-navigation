@@ -1,0 +1,955 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>GNSSLeastSquaresPositionAndVelocityEstimator.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">com.irurueta:irurueta-navigation</a> &gt; <a href="index.source.html" class="el_package">com.irurueta.navigation.gnss</a> &gt; <span class="el_source">GNSSLeastSquaresPositionAndVelocityEstimator.java</span></div><h1>GNSSLeastSquaresPositionAndVelocityEstimator.java</h1><pre class="source lang-java linenums">/*
+ * Copyright (C) 2019 Alberto Irurueta Carro (alberto@irurueta.com)
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.irurueta.navigation.gnss;
+
+import com.irurueta.algebra.AlgebraException;
+import com.irurueta.algebra.Matrix;
+import com.irurueta.algebra.Utils;
+import com.irurueta.algebra.WrongSizeException;
+import com.irurueta.navigation.Constants;
+import com.irurueta.navigation.LockedException;
+import com.irurueta.navigation.NotReadyException;
+import com.irurueta.navigation.frames.ECEFPosition;
+import com.irurueta.navigation.frames.ECEFVelocity;
+import com.irurueta.navigation.frames.NEDPosition;
+import com.irurueta.navigation.frames.NEDVelocity;
+import com.irurueta.navigation.frames.converters.ECEFtoNEDPositionVelocityConverter;
+import com.irurueta.navigation.frames.converters.NEDtoECEFPositionVelocityConverter;
+
+import java.util.Collection;
+
+/**
+ * Calculates position, velocity, clock offset and clock drift using
+ * unweighted iterated least squares.
+ * Separate calculations are implemented for position and clock offset and
+ * for velocity and clock drift.
+ * This implementation is based on the equations defined in &quot;Principles of GNSS, Inertial, and Multi-sensor
+ * Integrated Navigation Systems, Second Edition&quot; and on the companion software available at:
+ * &lt;a href=&quot;https://github.com/ymjdz/MATLAB-Codes/blob/master/GNSS_LS_position_velocity.m&quot;&gt;
+ *     https://github.com/ymjdz/MATLAB-Codes/blob/master/GNSS_LS_position_velocity.m
+ * &lt;/a&gt;
+ */
+public class GNSSLeastSquaresPositionAndVelocityEstimator {
+
+    /**
+     * Minimum number of measurements required to obtain a solution.
+     */
+    public static final int MIN_MEASUREMENTS = 4;
+
+    /**
+     * Default threshold to determine when convergence has been reached.
+     */
+    public static final double CONVERGENCE_THRESHOLD = 1e-4;
+
+    /**
+     * Speed of light in the vacuum expressed in meters per second (m/s).
+     */
+    public static final double SPEED_OF_LIGHT = Constants.SPEED_OF_LIGHT;
+
+    /**
+     * Earth rotation rate expressed in radians per second (rad/s).
+     */
+    public static final double EARTH_ROTATION_RATE_WGS84 = Constants.EARTH_ROTATION_RATE_WGS84;
+
+    /**
+     * Number of components of predicted state.
+     */
+    private static final int STATE_COMPONENTS = ECEFPosition.COMPONENTS + 1;
+
+    /**
+     * Number of elements of position, velocity, etc.
+     */
+    private static final int ELEMS = ECEFPosition.COMPONENTS;
+
+    /**
+     * Number of elements of position minus one.
+     */
+    private static final int ELEMS_MINUS_ONE = ELEMS - 1;
+
+    /**
+     * GNSS measurements of a collection of satellites.
+     */
+    private Collection&lt;GNSSMeasurement&gt; measurements;
+
+    /**
+     * Previously predicted ECEF user position and velocity.
+     */
+    private ECEFPositionAndVelocity priorPositionAndVelocity;
+
+    /**
+     * Listener to notify events raised by this instance.
+     */
+    private GNSSLeastSquaresPositionAndVelocityEstimatorListener listener;
+
+    /**
+     * Threshold to determine when convergence has been reached.
+     */
+<span class="fc" id="L100">    private double convergenceThreshold = CONVERGENCE_THRESHOLD;</span>
+
+    /**
+     * Indicates whether estimation is currently running.
+     */
+    private boolean running;
+
+    /**
+     * Internal matrix to be reused containing frame rotation during signal transit
+     * time.
+     */
+    private final Matrix cei;
+
+    /**
+     * Predicted state to be reused.
+     */
+    private final Matrix xPred;
+
+    /**
+     * Temporal matrix to be reused.
+     */
+    private final Matrix tmp1;
+
+    /**
+     * Temporal matrix to be reused.
+     */
+    private final Matrix tmp2;
+
+    /**
+     * Estimated state to be reused.
+     */
+    private final Matrix xEst;
+
+    /**
+     * Contains square representation of measurement or geometry matrix.
+     */
+    private final Matrix hSqr;
+
+    /**
+     * Inverse of the square representation of measurement or geometry matrix.
+     */
+    private final Matrix invHSqr;
+
+    /**
+     * Temporal matrix to be reused.
+     */
+    private final Matrix tmp3;
+
+    /**
+     * Skew symmetric matrix of Earth rotation rate.
+     */
+    private final Matrix omegaIe;
+
+    /**
+     * Temporal matrix to be reused.
+     */
+    private final Matrix tmp4;
+
+    /**
+     * Temporal matrix to be reused.
+     */
+    private final Matrix tmp5;
+
+    /**
+     * Temporal matrix to be reused.
+     */
+    private final Matrix tmp6;
+
+    /**
+     * Temporal matrix to be reused.
+     */
+    private final Matrix tmp7;
+
+    /**
+     * Temporal matrix to be reused.
+     */
+    private final Matrix tmp8;
+
+    /**
+     * Temporal matrix to be reused.
+     */
+    private final Matrix tmp9;
+
+    /**
+     * Temporal matrix to be reused.
+     */
+    private final Matrix tmp10;
+
+    /**
+     * Measurement position to be reused.
+     */
+    private final Matrix measurementPosition;
+
+    /**
+     * Measurement velocity to be reused.
+     */
+    private final Matrix measurementVelocity;
+
+    /**
+     * Predicted velocity to be reused.
+     */
+    private final Matrix predVelocity;
+
+    /**
+     * Result position to be reused.
+     */
+    private final Matrix resultPosition;
+
+    /**
+     * Constructor.
+     */
+<span class="fc" id="L211">    public GNSSLeastSquaresPositionAndVelocityEstimator() {</span>
+<span class="fc" id="L212">        Matrix cxPred = null;</span>
+<span class="fc" id="L213">        Matrix ctmp1 = null;</span>
+<span class="fc" id="L214">        Matrix ctmp2 = null;</span>
+<span class="fc" id="L215">        Matrix cxEst = null;</span>
+<span class="fc" id="L216">        Matrix chSqr = null;</span>
+<span class="fc" id="L217">        Matrix cinvHSqr = null;</span>
+<span class="fc" id="L218">        Matrix ctmp3 = null;</span>
+<span class="fc" id="L219">        Matrix comegaIe = null;</span>
+<span class="fc" id="L220">        Matrix ccei = null;</span>
+<span class="fc" id="L221">        Matrix ctmp4 = null;</span>
+<span class="fc" id="L222">        Matrix ctmp5 = null;</span>
+<span class="fc" id="L223">        Matrix ctmp6 = null;</span>
+<span class="fc" id="L224">        Matrix ctmp7 = null;</span>
+<span class="fc" id="L225">        Matrix ctmp8 = null;</span>
+<span class="fc" id="L226">        Matrix ctmp9 = null;</span>
+<span class="fc" id="L227">        Matrix ctmp10 = null;</span>
+<span class="fc" id="L228">        Matrix cmeasurementPosition = null;</span>
+<span class="fc" id="L229">        Matrix cmeasurementVelocity = null;</span>
+<span class="fc" id="L230">        Matrix cpredVelocity = null;</span>
+<span class="fc" id="L231">        Matrix cresultPosition = null;</span>
+        try {
+<span class="fc" id="L233">            ccei = Matrix.identity(ELEMS, ELEMS);</span>
+<span class="fc" id="L234">            cxPred = new Matrix(STATE_COMPONENTS, 1);</span>
+<span class="fc" id="L235">            ctmp1 = new Matrix(ELEMS, 1);</span>
+<span class="fc" id="L236">            ctmp2 = new Matrix(ELEMS, 1);</span>
+<span class="fc" id="L237">            cxEst = new Matrix(STATE_COMPONENTS, 1);</span>
+<span class="fc" id="L238">            chSqr = new Matrix(STATE_COMPONENTS, STATE_COMPONENTS);</span>
+<span class="fc" id="L239">            cinvHSqr = new Matrix(STATE_COMPONENTS, STATE_COMPONENTS);</span>
+<span class="fc" id="L240">            ctmp3 = new Matrix(STATE_COMPONENTS, 1);</span>
+<span class="fc" id="L241">            comegaIe = Utils.skewMatrix(new double[]{0.0, 0.0, EARTH_ROTATION_RATE_WGS84});</span>
+<span class="fc" id="L242">            ctmp4 = new Matrix(STATE_COMPONENTS, 1);</span>
+<span class="fc" id="L243">            ctmp5 = new Matrix(STATE_COMPONENTS, 1);</span>
+<span class="fc" id="L244">            ctmp6 = new Matrix(STATE_COMPONENTS, 1);</span>
+<span class="fc" id="L245">            ctmp7 = new Matrix(STATE_COMPONENTS, 1);</span>
+<span class="fc" id="L246">            ctmp8 = new Matrix(STATE_COMPONENTS, 1);</span>
+<span class="fc" id="L247">            ctmp9 = new Matrix(STATE_COMPONENTS, 1);</span>
+<span class="fc" id="L248">            ctmp10 = new Matrix(STATE_COMPONENTS, 1);</span>
+<span class="fc" id="L249">            cmeasurementPosition = new Matrix(ELEMS, 1);</span>
+<span class="fc" id="L250">            cmeasurementVelocity = new Matrix(ELEMS, 1);</span>
+<span class="fc" id="L251">            cpredVelocity = new Matrix(ELEMS, 1);</span>
+<span class="fc" id="L252">            cresultPosition = new Matrix(ELEMS, 1);</span>
+<span class="nc" id="L253">        } catch (WrongSizeException ignore) {</span>
+            // never happens
+<span class="fc" id="L255">        }</span>
+
+<span class="fc" id="L257">        cei = ccei;</span>
+<span class="fc" id="L258">        xPred = cxPred;</span>
+<span class="fc" id="L259">        tmp1 = ctmp1;</span>
+<span class="fc" id="L260">        tmp2 = ctmp2;</span>
+<span class="fc" id="L261">        xEst = cxEst;</span>
+<span class="fc" id="L262">        hSqr = chSqr;</span>
+<span class="fc" id="L263">        invHSqr = cinvHSqr;</span>
+<span class="fc" id="L264">        tmp3 = ctmp3;</span>
+<span class="fc" id="L265">        omegaIe = comegaIe;</span>
+<span class="fc" id="L266">        tmp4 = ctmp4;</span>
+<span class="fc" id="L267">        tmp5 = ctmp5;</span>
+<span class="fc" id="L268">        tmp6 = ctmp6;</span>
+<span class="fc" id="L269">        tmp7 = ctmp7;</span>
+<span class="fc" id="L270">        tmp8 = ctmp8;</span>
+<span class="fc" id="L271">        tmp9 = ctmp9;</span>
+<span class="fc" id="L272">        tmp10 = ctmp10;</span>
+<span class="fc" id="L273">        measurementPosition = cmeasurementPosition;</span>
+<span class="fc" id="L274">        measurementVelocity = cmeasurementVelocity;</span>
+<span class="fc" id="L275">        predVelocity = cpredVelocity;</span>
+<span class="fc" id="L276">        resultPosition = cresultPosition;</span>
+<span class="fc" id="L277">    }</span>
+
+    /**
+     * Constructor.
+     *
+     * @param measurements GNSS measurements of a collection of satellites.
+     * @throws IllegalArgumentException if less than 4 measurements are provided.
+     */
+    public GNSSLeastSquaresPositionAndVelocityEstimator(final Collection&lt;GNSSMeasurement&gt; measurements) {
+<span class="fc" id="L286">        this();</span>
+        try {
+<span class="fc" id="L288">            setMeasurements(measurements);</span>
+<span class="nc" id="L289">        } catch (final LockedException ignore) {</span>
+            // never happens
+<span class="fc" id="L291">        }</span>
+<span class="fc" id="L292">    }</span>
+
+    /**
+     * Constructor.
+     *
+     * @param listener listener notifying events raised by this instance.
+     */
+    public GNSSLeastSquaresPositionAndVelocityEstimator(
+            final GNSSLeastSquaresPositionAndVelocityEstimatorListener listener) {
+<span class="fc" id="L301">        this();</span>
+        try {
+<span class="fc" id="L303">            setListener(listener);</span>
+<span class="nc" id="L304">        } catch (final LockedException ignore) {</span>
+            // never happens
+<span class="fc" id="L306">        }</span>
+<span class="fc" id="L307">    }</span>
+
+    /**
+     * Constructor.
+     *
+     * @param measurements GNSS measurements of a collection of satellites.
+     * @param listener     listener notifying events raised by this instance.
+     * @throws IllegalArgumentException if less than 4 measurements are provided.
+     */
+    public GNSSLeastSquaresPositionAndVelocityEstimator(
+            final Collection&lt;GNSSMeasurement&gt; measurements,
+            final GNSSLeastSquaresPositionAndVelocityEstimatorListener listener) {
+<span class="fc" id="L319">        this(measurements);</span>
+        try {
+<span class="fc" id="L321">            setListener(listener);</span>
+<span class="nc" id="L322">        } catch (final LockedException ignore) {</span>
+            // never happens
+<span class="fc" id="L324">        }</span>
+<span class="fc" id="L325">    }</span>
+
+    /**
+     * Gets GNSS measurements of a collection of satellites.
+     *
+     * @return GNSS measurements of a collection of satellites.
+     */
+    public Collection&lt;GNSSMeasurement&gt; getMeasurements() {
+<span class="fc" id="L333">        return measurements;</span>
+    }
+
+    /**
+     * Sets GNSS measurements of a collection of satellites.
+     *
+     * @param measurements GNSS measurements of a collection of satellites.
+     * @throws IllegalArgumentException if less than 4 measurements are provided.
+     * @throws LockedException          if this estimator is already running.
+     */
+    public void setMeasurements(final Collection&lt;GNSSMeasurement&gt; measurements) throws LockedException {
+<span class="fc bfc" id="L344" title="All 2 branches covered.">        if (running) {</span>
+<span class="fc" id="L345">            throw new LockedException();</span>
+        }
+<span class="fc bfc" id="L347" title="All 2 branches covered.">        if (!isValidMeasurements(measurements)) {</span>
+<span class="fc" id="L348">            throw new IllegalArgumentException();</span>
+        }
+
+<span class="fc" id="L351">        this.measurements = measurements;</span>
+<span class="fc" id="L352">    }</span>
+
+    /**
+     * Gets previously predicted ECEF user position and velocity.
+     *
+     * @return previously predicted ECEF user position and velocity.
+     */
+    public ECEFPositionAndVelocity getPriorPositionAndVelocity() {
+<span class="fc" id="L360">        return priorPositionAndVelocity;</span>
+    }
+
+    /**
+     * Sets previously predicted ECEF user position and velocity.
+     *
+     * @param priorPositionAndVelocity previously predicted ECEF user position and
+     *                                 velocity.
+     * @throws LockedException if this estimator is already running.
+     */
+    public void setPriorPositionAndVelocity(
+            final ECEFPositionAndVelocity priorPositionAndVelocity) throws LockedException {
+<span class="fc bfc" id="L372" title="All 2 branches covered.">        if (running) {</span>
+<span class="fc" id="L373">            throw new LockedException();</span>
+        }
+
+<span class="fc" id="L376">        this.priorPositionAndVelocity = priorPositionAndVelocity;</span>
+<span class="fc" id="L377">    }</span>
+
+    /**
+     * Sets previously predicted ECEF user position and velocity from a previous
+     * predicted result.
+     *
+     * @param priorEstimation previously predicted GNSS estimation.
+     * @throws LockedException if this estimator is already running.
+     */
+    public void setPriorPositionAndVelocityFromEstimation(
+            final GNSSEstimation priorEstimation) throws LockedException {
+<span class="fc bfc" id="L388" title="All 2 branches covered.">        if (running) {</span>
+<span class="fc" id="L389">            throw new LockedException();</span>
+        }
+
+<span class="fc bfc" id="L392" title="All 2 branches covered.">        priorPositionAndVelocity = priorEstimation != null ? priorEstimation.getPositionAndVelocity() : null;</span>
+<span class="fc" id="L393">    }</span>
+
+    /**
+     * Gets listener to notify events raised by this instance.
+     *
+     * @return listener to notify events raised by this instance.
+     */
+    public GNSSLeastSquaresPositionAndVelocityEstimatorListener getListener() {
+<span class="fc" id="L401">        return listener;</span>
+    }
+
+    /**
+     * Sets listener to notify events raised by this instance.
+     *
+     * @param listener listener to notify events raised by this instance.
+     * @throws LockedException if this estimator is already running.
+     */
+    public void setListener(
+            final GNSSLeastSquaresPositionAndVelocityEstimatorListener listener) throws LockedException {
+<span class="fc bfc" id="L412" title="All 2 branches covered.">        if (running) {</span>
+<span class="fc" id="L413">            throw new LockedException();</span>
+        }
+<span class="fc" id="L415">        this.listener = listener;</span>
+<span class="fc" id="L416">    }</span>
+
+    /**
+     * Gets threshold to determine when convergence has been reached.
+     *
+     * @return threshold to determine when convergence has been reached.
+     */
+    public double getConvergenceThreshold() {
+<span class="fc" id="L424">        return convergenceThreshold;</span>
+    }
+
+    /**
+     * Sets threshold to determine when convergence has been reached.
+     *
+     * @param convergenceThreshold threshold to determine when convergence has
+     *                             been reached.
+     * @throws LockedException          if this estimator is already running.
+     * @throws IllegalArgumentException if provided threshold is zero or negative.
+     */
+    public void setConvergenceThreshold(final double convergenceThreshold) throws LockedException,
+            IllegalArgumentException {
+<span class="fc bfc" id="L437" title="All 2 branches covered.">        if (running) {</span>
+<span class="fc" id="L438">            throw new LockedException();</span>
+        }
+<span class="fc bfc" id="L440" title="All 2 branches covered.">        if (convergenceThreshold &lt;= 0.0) {</span>
+<span class="fc" id="L441">            throw new IllegalArgumentException();</span>
+        }
+
+<span class="fc" id="L444">        this.convergenceThreshold = convergenceThreshold;</span>
+<span class="fc" id="L445">    }</span>
+
+    /**
+     * Indicates whether this estimator is ready to start the estimation.
+     *
+     * @return true if estimator is ready, false otherwise.
+     */
+    public boolean isReady() {
+<span class="fc" id="L453">        return isValidMeasurements(measurements);</span>
+    }
+
+    /**
+     * Indicates whether this estimator is currently running or not.
+     *
+     * @return true if estimator is running, false otherwise.
+     */
+    public boolean isRunning() {
+<span class="fc" id="L462">        return running;</span>
+    }
+
+    /**
+     * Indicates whether provided measurements are valid or not.
+     *
+     * @param gnssMeasurements measurements to be checked.
+     * @return true if at least 4 measurements are provided, false otherwise.
+     */
+    public static boolean isValidMeasurements(final Collection&lt;GNSSMeasurement&gt; gnssMeasurements) {
+<span class="fc bfc" id="L472" title="All 4 branches covered.">        return gnssMeasurements != null &amp;&amp; gnssMeasurements.size() &gt;= MIN_MEASUREMENTS;</span>
+    }
+
+    /**
+     * Estimates new ECEF user position and velocity as well as clock
+     * offset and drift.
+     *
+     * @param result instance where result data will be stored.
+     * @throws NotReadyException if estimator is not ready to start estimation.
+     * @throws LockedException   if estimator is already running.
+     * @throws GNSSException     if estimation fails due to numerical instabilities.
+     */
+    @SuppressWarnings(&quot;DuplicatedCode&quot;)
+    public void estimate(final GNSSEstimation result) throws NotReadyException, LockedException, GNSSException {
+<span class="pc bpc" id="L486" title="1 of 2 branches missed.">        if (!isReady()) {</span>
+<span class="nc" id="L487">            throw new NotReadyException();</span>
+        }
+<span class="fc bfc" id="L489" title="All 2 branches covered.">        if (running) {</span>
+<span class="fc" id="L490">            throw new LockedException();</span>
+        }
+
+        try {
+<span class="fc" id="L494">            running = true;</span>
+
+<span class="fc bfc" id="L496" title="All 2 branches covered.">            if (listener != null) {</span>
+<span class="fc" id="L497">                listener.onEstimateStart(this);</span>
+            }
+
+            // if no prior position and velocity is available, assume that
+            // we are at latitude,longitude equal to the average of satellite
+            // measurements, at Earth's surface (height = 0) and with zero velocity.
+<span class="fc" id="L503">            initializePriorPositionAndVelocityIfNeeded();</span>
+
+            // POSITION AND CLOCK OFFSET
+
+            // Setup predicted state
+<span class="fc" id="L508">            final var priorX = priorPositionAndVelocity.getX();</span>
+<span class="fc" id="L509">            final var priorY = priorPositionAndVelocity.getY();</span>
+<span class="fc" id="L510">            final var priorZ = priorPositionAndVelocity.getZ();</span>
+
+<span class="fc" id="L512">            xPred.setElementAtIndex(0, priorX);</span>
+<span class="fc" id="L513">            xPred.setElementAtIndex(1, priorY);</span>
+<span class="fc" id="L514">            xPred.setElementAtIndex(2, priorZ);</span>
+<span class="fc" id="L515">            xPred.setElementAtIndex(3, 0.0);</span>
+
+<span class="fc" id="L517">            final var numMeasurements = measurements.size();</span>
+<span class="fc" id="L518">            final var predMeas = new Matrix(numMeasurements, 1);</span>
+<span class="fc" id="L519">            final var h = new Matrix(numMeasurements, STATE_COMPONENTS);</span>
+<span class="fc bfc" id="L520" title="All 2 branches covered.">            for (var i = 0; i &lt; numMeasurements; i++) {</span>
+<span class="fc" id="L521">                h.setElementAt(i, 3, 1.0);</span>
+            }
+
+<span class="fc" id="L524">            final var hTrans = new Matrix(STATE_COMPONENTS, numMeasurements);</span>
+<span class="fc" id="L525">            final var hTmp1 = new Matrix(STATE_COMPONENTS, numMeasurements);</span>
+<span class="fc" id="L526">            final var deltaPseudoRange = new Matrix(numMeasurements, 1);</span>
+
+            // Repeat until convergence
+<span class="fc" id="L529">            var testConvergence = 1.0;</span>
+<span class="fc bfc" id="L530" title="All 2 branches covered.">            while (testConvergence &gt; convergenceThreshold) {</span>
+
+                // Loop measurements
+<span class="fc" id="L533">                var j = 0;</span>
+<span class="fc bfc" id="L534" title="All 2 branches covered.">                for (final var measurement : measurements) {</span>
+
+                    // Predict approx range
+<span class="fc" id="L537">                    final var measX = measurement.getX();</span>
+<span class="fc" id="L538">                    final var measY = measurement.getY();</span>
+<span class="fc" id="L539">                    final var measZ = measurement.getZ();</span>
+
+<span class="fc" id="L541">                    var deltaRx = measX - priorX;</span>
+<span class="fc" id="L542">                    var deltaRy = measY - priorY;</span>
+<span class="fc" id="L543">                    var deltaRz = measZ - priorZ;</span>
+<span class="fc" id="L544">                    final var approxRange = norm(deltaRx, deltaRy, deltaRz);</span>
+
+                    // Calculate frame rotation during signal transit time using (8.36)
+<span class="fc" id="L547">                    final var ceiValue = EARTH_ROTATION_RATE_WGS84 * approxRange / SPEED_OF_LIGHT;</span>
+<span class="fc" id="L548">                    cei.setElementAt(0, 1, ceiValue);</span>
+<span class="fc" id="L549">                    cei.setElementAt(1, 0, -ceiValue);</span>
+
+                    // Predict pseudo-range using (9.143)
+<span class="fc" id="L552">                    tmp1.setElementAtIndex(0, measX);</span>
+<span class="fc" id="L553">                    tmp1.setElementAtIndex(1, measY);</span>
+<span class="fc" id="L554">                    tmp1.setElementAtIndex(2, measZ);</span>
+
+<span class="fc" id="L556">                    cei.multiply(tmp1, tmp2);</span>
+
+<span class="fc" id="L558">                    deltaRx = tmp2.getElementAtIndex(0) - xPred.getElementAtIndex(0);</span>
+<span class="fc" id="L559">                    deltaRy = tmp2.getElementAtIndex(1) - xPred.getElementAtIndex(1);</span>
+<span class="fc" id="L560">                    deltaRz = tmp2.getElementAtIndex(2) - xPred.getElementAtIndex(2);</span>
+<span class="fc" id="L561">                    final var range = norm(deltaRx, deltaRy, deltaRz);</span>
+
+<span class="fc" id="L563">                    final var predictedPseudoRange = range + xPred.getElementAtIndex(3);</span>
+<span class="fc" id="L564">                    predMeas.setElementAtIndex(j, predictedPseudoRange);</span>
+
+<span class="fc" id="L566">                    deltaPseudoRange.setElementAtIndex(j, measurement.getPseudoRange() - predictedPseudoRange);</span>
+
+                    // Predict line of sight and deploy in measurement matrix, (9.144)
+<span class="fc" id="L569">                    h.setElementAt(j, 0, -deltaRx / range);</span>
+<span class="fc" id="L570">                    h.setElementAt(j, 1, -deltaRy / range);</span>
+<span class="fc" id="L571">                    h.setElementAt(j, 2, -deltaRz / range);</span>
+
+<span class="fc" id="L573">                    j++;</span>
+<span class="fc" id="L574">                }</span>
+
+                // Unweighted least-squares solution, (9.35)/(9.141)
+<span class="fc" id="L577">                h.transpose(hTrans);</span>
+<span class="fc" id="L578">                hTrans.multiply(h, hSqr);</span>
+<span class="fc" id="L579">                Utils.inverse(hSqr, invHSqr);</span>
+<span class="fc" id="L580">                invHSqr.multiply(hTrans, hTmp1);</span>
+<span class="fc" id="L581">                hTmp1.multiply(deltaPseudoRange, tmp3);</span>
+
+<span class="fc" id="L583">                xPred.add(tmp3, xEst);</span>
+
+                // Test convergence
+<span class="fc" id="L586">                testConvergence = predictionError();</span>
+
+                // Set predictions to estimates for next iteration
+<span class="fc" id="L589">                xPred.copyFrom(xEst);</span>
+<span class="fc" id="L590">            }</span>
+
+            // Set outputs to estimates
+<span class="fc" id="L593">            final var resultX = xEst.getElementAtIndex(0);</span>
+<span class="fc" id="L594">            final var resultY = xEst.getElementAtIndex(1);</span>
+<span class="fc" id="L595">            final var resultZ = xEst.getElementAtIndex(2);</span>
+<span class="fc" id="L596">            result.setPositionCoordinates(resultX, resultY, resultZ);</span>
+
+<span class="fc" id="L598">            final var resultClockOffset = xEst.getElementAtIndex(3);</span>
+<span class="fc" id="L599">            result.setClockOffset(resultClockOffset);</span>
+
+
+            // VELOCITY AND CLOCK DRIFT
+
+            // Setup predicted state
+<span class="fc" id="L605">            final var priorVx = priorPositionAndVelocity.getVx();</span>
+<span class="fc" id="L606">            final var priorVy = priorPositionAndVelocity.getVy();</span>
+<span class="fc" id="L607">            final var priorVz = priorPositionAndVelocity.getVz();</span>
+
+<span class="fc" id="L609">            xPred.setElementAtIndex(0, priorVx);</span>
+<span class="fc" id="L610">            xPred.setElementAtIndex(1, priorVy);</span>
+<span class="fc" id="L611">            xPred.setElementAtIndex(2, priorVz);</span>
+<span class="fc" id="L612">            xPred.setElementAtIndex(3, 0.0);</span>
+
+<span class="fc" id="L614">            resultPosition.setElementAtIndex(0, resultX);</span>
+<span class="fc" id="L615">            resultPosition.setElementAtIndex(1, resultY);</span>
+<span class="fc" id="L616">            resultPosition.setElementAtIndex(2, resultZ);</span>
+
+<span class="fc" id="L618">            final var deltaPseudoRangeRate = new Matrix(numMeasurements, 1);</span>
+
+            // Repeat until convergence
+<span class="fc" id="L621">            testConvergence = 1.0;</span>
+<span class="fc bfc" id="L622" title="All 2 branches covered.">            while (testConvergence &gt; convergenceThreshold) {</span>
+
+                // Loop measurements
+<span class="fc" id="L625">                var j = 0;</span>
+<span class="fc bfc" id="L626" title="All 2 branches covered.">                for (final var measurement : measurements) {</span>
+                    // Predict approx range
+<span class="fc" id="L628">                    final var measX = measurement.getX();</span>
+<span class="fc" id="L629">                    final var measY = measurement.getY();</span>
+<span class="fc" id="L630">                    final var measZ = measurement.getZ();</span>
+
+<span class="fc" id="L632">                    var deltaRx = measX - resultX;</span>
+<span class="fc" id="L633">                    var deltaRy = measY - resultY;</span>
+<span class="fc" id="L634">                    var deltaRz = measZ - resultZ;</span>
+<span class="fc" id="L635">                    final var approxRange = norm(deltaRx, deltaRy, deltaRz);</span>
+
+                    // Calculate frame rotation during signal transit time using (8.36)
+<span class="fc" id="L638">                    final var ceiValue = EARTH_ROTATION_RATE_WGS84 * approxRange / SPEED_OF_LIGHT;</span>
+<span class="fc" id="L639">                    cei.setElementAt(0, 1, ceiValue);</span>
+<span class="fc" id="L640">                    cei.setElementAt(1, 0, -ceiValue);</span>
+
+                    // Calculate range using (8.35)
+<span class="fc" id="L643">                    tmp1.setElementAtIndex(0, measX);</span>
+<span class="fc" id="L644">                    tmp1.setElementAtIndex(1, measY);</span>
+<span class="fc" id="L645">                    tmp1.setElementAtIndex(2, measZ);</span>
+
+<span class="fc" id="L647">                    cei.multiply(tmp1, tmp2);</span>
+
+<span class="fc" id="L649">                    deltaRx = tmp2.getElementAtIndex(0) - resultX;</span>
+<span class="fc" id="L650">                    deltaRy = tmp2.getElementAtIndex(1) - resultY;</span>
+<span class="fc" id="L651">                    deltaRz = tmp2.getElementAtIndex(2) - resultZ;</span>
+<span class="fc" id="L652">                    final var range = norm(deltaRx, deltaRy, deltaRz);</span>
+
+                    // Calculate line of sight using (8.41)
+<span class="fc" id="L655">                    final var uaseX = deltaRx / range;</span>
+<span class="fc" id="L656">                    final var uaseY = deltaRy / range;</span>
+<span class="fc" id="L657">                    final var uaseZ = deltaRz / range;</span>
+
+                    // Predict pseudo-range rate using (9.143)
+<span class="fc" id="L660">                    measurementPosition.setElementAtIndex(0, measX);</span>
+<span class="fc" id="L661">                    measurementPosition.setElementAtIndex(1, measY);</span>
+<span class="fc" id="L662">                    measurementPosition.setElementAtIndex(2, measZ);</span>
+
+<span class="fc" id="L664">                    final var measVx = measurement.getVx();</span>
+<span class="fc" id="L665">                    final var measVy = measurement.getVy();</span>
+<span class="fc" id="L666">                    final var measVz = measurement.getVz();</span>
+
+<span class="fc" id="L668">                    measurementVelocity.setElementAtIndex(0, measVx);</span>
+<span class="fc" id="L669">                    measurementVelocity.setElementAtIndex(1, measVy);</span>
+<span class="fc" id="L670">                    measurementVelocity.setElementAtIndex(2, measVz);</span>
+
+<span class="fc" id="L672">                    omegaIe.multiply(measurementPosition, tmp4);</span>
+
+<span class="fc" id="L674">                    measurementVelocity.add(tmp4, tmp5);</span>
+
+<span class="fc" id="L676">                    cei.multiply(tmp5, tmp6);</span>
+
+<span class="fc" id="L678">                    omegaIe.multiply(resultPosition, tmp7);</span>
+
+<span class="fc" id="L680">                    xPred.getSubmatrix(0, 0, ELEMS_MINUS_ONE, 0, predVelocity);</span>
+
+<span class="fc" id="L682">                    predVelocity.add(tmp7, tmp8);</span>
+
+<span class="fc" id="L684">                    tmp6.subtract(tmp8, tmp9);</span>
+
+<span class="fc" id="L686">                    final var rangeRate = uaseX * tmp9.getElementAtIndex(0) + uaseY * tmp9.getElementAtIndex(1)</span>
+<span class="fc" id="L687">                            + uaseZ * tmp9.getElementAtIndex(2);</span>
+
+<span class="fc" id="L689">                    final var predictedPseudoRangeRate = rangeRate + xPred.getElementAtIndex(3);</span>
+<span class="fc" id="L690">                    predMeas.setElementAtIndex(j, predictedPseudoRangeRate);</span>
+
+<span class="fc" id="L692">                    deltaPseudoRangeRate.setElementAtIndex(j,</span>
+<span class="fc" id="L693">                            measurement.getPseudoRate() - predictedPseudoRangeRate);</span>
+
+                    // Predict line of sight and deploy in measurement matrix, (9.144)
+<span class="fc" id="L696">                    h.setElementAt(j, 0, -uaseX);</span>
+<span class="fc" id="L697">                    h.setElementAt(j, 1, -uaseY);</span>
+<span class="fc" id="L698">                    h.setElementAt(j, 2, -uaseZ);</span>
+
+<span class="fc" id="L700">                    j++;</span>
+<span class="fc" id="L701">                }</span>
+
+                // Unweighted least-squares solution, (9.35)/(9.141)
+<span class="fc" id="L704">                h.transpose(hTrans);</span>
+<span class="fc" id="L705">                hTrans.multiply(h, hSqr);</span>
+<span class="fc" id="L706">                Utils.inverse(hSqr, invHSqr);</span>
+<span class="fc" id="L707">                invHSqr.multiply(hTrans, hTmp1);</span>
+<span class="fc" id="L708">                hTmp1.multiply(deltaPseudoRangeRate, tmp10);</span>
+
+<span class="fc" id="L710">                xPred.add(tmp10, xEst);</span>
+
+                // Test convergence
+<span class="fc" id="L713">                testConvergence = predictionError();</span>
+
+                // Set predictions to estimates for next iteration
+<span class="fc" id="L716">                xPred.copyFrom(xEst);</span>
+<span class="fc" id="L717">            }</span>
+
+            // Set outputs to estimates
+<span class="fc" id="L720">            final var resultVx = xEst.getElementAtIndex(0);</span>
+<span class="fc" id="L721">            final var resultVy = xEst.getElementAtIndex(1);</span>
+<span class="fc" id="L722">            final var resultVz = xEst.getElementAtIndex(2);</span>
+<span class="fc" id="L723">            result.setVelocityCoordinates(resultVx, resultVy, resultVz);</span>
+
+<span class="fc" id="L725">            final var resultClockDrift = xEst.getElementAtIndex(3);</span>
+<span class="fc" id="L726">            result.setClockDrift(resultClockDrift);</span>
+
+<span class="nc" id="L728">        } catch (final AlgebraException e) {</span>
+<span class="nc" id="L729">            throw new GNSSException(e);</span>
+        } finally {
+<span class="fc bfc" id="L731" title="All 2 branches covered.">            if (listener != null) {</span>
+<span class="fc" id="L732">                listener.onEstimateEnd(this);</span>
+            }
+
+<span class="fc" id="L735">            running = false;</span>
+        }
+<span class="fc" id="L737">    }</span>
+
+    /**
+     * Estimates new ECEF user position and velocity as well as clock
+     * offset and drift.
+     *
+     * @return new ECEF user position and velocity, and clock offset and drift.
+     * @throws NotReadyException if estimator is not ready to start estimation.
+     * @throws LockedException   if estimator is already running.
+     * @throws GNSSException     if estimation fails due to numerical instabilities.
+     */
+    public GNSSEstimation estimate() throws NotReadyException, LockedException, GNSSException {
+<span class="fc" id="L749">        final var result = new GNSSEstimation();</span>
+<span class="fc" id="L750">        estimate(result);</span>
+<span class="fc" id="L751">        return result;</span>
+    }
+
+    /**
+     * Creates a builder of {@link GNSSLeastSquaresPositionAndVelocityEstimator} instances.
+     *
+     * @return a new builder.
+     */
+    public static Builder builder() {
+<span class="fc" id="L760">        return new Builder();</span>
+    }
+
+    /**
+     * Initializes prior position and velocity if not set, assuming that
+     * user is located at the average latitude, longitude of all provided
+     * satellite measurements, at Earth's surface (height = 0) and with zero velocity.
+     */
+    private void initializePriorPositionAndVelocityIfNeeded() {
+<span class="fc bfc" id="L769" title="All 2 branches covered.">        if (priorPositionAndVelocity != null) {</span>
+<span class="fc" id="L770">            return;</span>
+        }
+
+<span class="fc" id="L773">        final var numMeasurements = measurements.size();</span>
+<span class="fc" id="L774">        final var nedPosition = new NEDPosition();</span>
+<span class="fc" id="L775">        final var nedVelocity = new NEDVelocity();</span>
+
+<span class="fc" id="L777">        final var ecefPosition = new ECEFPosition();</span>
+<span class="fc" id="L778">        final var ecefVelocity = new ECEFVelocity();</span>
+
+<span class="fc" id="L780">        var userLatitude = 0.0;</span>
+<span class="fc" id="L781">        var userLongitude = 0.0;</span>
+<span class="fc bfc" id="L782" title="All 2 branches covered.">        for (final var measurement : measurements) {</span>
+<span class="fc" id="L783">            measurement.getEcefPosition(ecefPosition);</span>
+<span class="fc" id="L784">            measurement.getEcefVelocity(ecefVelocity);</span>
+<span class="fc" id="L785">            ECEFtoNEDPositionVelocityConverter.convertECEFtoNED(ecefPosition, ecefVelocity, nedPosition, nedVelocity);</span>
+
+<span class="fc" id="L787">            final var satLatitude = nedPosition.getLatitude();</span>
+<span class="fc" id="L788">            final var satLongitude = nedPosition.getLongitude();</span>
+
+<span class="fc" id="L790">            userLatitude += satLatitude / numMeasurements;</span>
+<span class="fc" id="L791">            userLongitude += satLongitude / numMeasurements;</span>
+<span class="fc" id="L792">        }</span>
+
+<span class="fc" id="L794">        nedPosition.setCoordinates(userLatitude, userLongitude, 0.0);</span>
+<span class="fc" id="L795">        nedVelocity.setCoordinates(0.0, 0.0, 0.0);</span>
+
+<span class="fc" id="L797">        NEDtoECEFPositionVelocityConverter.convertNEDtoECEF(nedPosition, nedVelocity, ecefPosition, ecefVelocity);</span>
+
+<span class="fc" id="L799">        priorPositionAndVelocity = new ECEFPositionAndVelocity(</span>
+<span class="fc" id="L800">                ecefPosition.getX(), ecefPosition.getY(), ecefPosition.getZ(),</span>
+<span class="fc" id="L801">                ecefVelocity.getVx(), ecefVelocity.getVy(), ecefVelocity.getVz());</span>
+<span class="fc" id="L802">    }</span>
+
+    /**
+     * Computes norm of provided coordinates.
+     *
+     * @param x x coordinate.
+     * @param y y coordinate.
+     * @param z z coordinate.
+     * @return computed norm.
+     */
+    private static double norm(final double x, final double y, final double z) {
+<span class="fc" id="L813">        return Math.sqrt(x * x + y * y + z * z);</span>
+    }
+
+    /**
+     * Computes norm of error between estimated state
+     * and predicted state.
+     *
+     * @return norm of error.
+     */
+    private double predictionError() {
+<span class="fc" id="L823">        var sqrPredictionError = 0.0;</span>
+<span class="fc bfc" id="L824" title="All 2 branches covered.">        for (var i = 0; i &lt; STATE_COMPONENTS; i++) {</span>
+<span class="fc" id="L825">            final var diff = xEst.getElementAtIndex(i) - xPred.getElementAtIndex(i);</span>
+<span class="fc" id="L826">            sqrPredictionError += diff * diff;</span>
+        }
+<span class="fc" id="L828">        return Math.sqrt(sqrPredictionError);</span>
+    }
+
+    /**
+     * Builder of {@link GNSSLeastSquaresPositionAndVelocityEstimator} instances.
+     * &lt;p&gt;
+     * Builder methods only store the provided values, and {@link #build()} creates a new estimator and calls its
+     * setters in a fixed order, so the order of the calls to the builder is irrelevant. When the same value is provided
+     * more than once, the last call wins. The values are read when {@link #build()} is called.
+     */
+    public static final class Builder {
+
+        /**
+         * Sets the measurements, or null if not provided.
+         */
+        private BuilderSetting&lt;GNSSLeastSquaresPositionAndVelocityEstimator&gt; measurements;
+
+        /**
+         * Sets the prior position and velocity, or null if not provided.
+         */
+        private BuilderSetting&lt;GNSSLeastSquaresPositionAndVelocityEstimator&gt; prior;
+
+        /**
+         * Sets the convergence threshold, or null if not provided.
+         */
+        private BuilderSetting&lt;GNSSLeastSquaresPositionAndVelocityEstimator&gt; convergenceThreshold;
+
+        /**
+         * Sets the listener, or null if not provided.
+         */
+        private BuilderSetting&lt;GNSSLeastSquaresPositionAndVelocityEstimator&gt; listener;
+
+        /**
+         * Constructor.
+         */
+        private Builder() {
+        }
+
+        /**
+         * Sets the GNSS measurements.
+         *
+         * @param measurements GNSS measurements of a collection of satellites.
+         * @return this builder.
+         */
+        public Builder measurements(final Collection&lt;GNSSMeasurement&gt; measurements) {
+<span class="fc" id="L873">            this.measurements = estimator -&gt; estimator.setMeasurements(measurements);</span>
+<span class="fc" id="L874">            return this;</span>
+        }
+
+        /**
+         * Sets the previously predicted position and velocity. It replaces any prior value previously provided to this
+         * builder, including the one of {@link #priorEstimation(GNSSEstimation)}.
+         *
+         * @param priorPositionAndVelocity previously predicted ECEF user position and velocity.
+         * @return this builder.
+         */
+        public Builder priorPositionAndVelocity(final ECEFPositionAndVelocity priorPositionAndVelocity) {
+<span class="fc" id="L885">            this.prior = estimator -&gt; estimator.setPriorPositionAndVelocity(priorPositionAndVelocity);</span>
+<span class="fc" id="L886">            return this;</span>
+        }
+
+        /**
+         * Sets the previously predicted position and velocity from a previous estimation. It replaces any prior value
+         * previously provided to this builder, including the one of {@link
+         * #priorPositionAndVelocity(ECEFPositionAndVelocity)}.
+         *
+         * @param priorEstimation previously predicted GNSS estimation.
+         * @return this builder.
+         */
+        public Builder priorEstimation(final GNSSEstimation priorEstimation) {
+<span class="fc" id="L898">            this.prior = estimator -&gt; estimator.setPriorPositionAndVelocityFromEstimation(priorEstimation);</span>
+<span class="fc" id="L899">            return this;</span>
+        }
+
+        /**
+         * Sets the convergence threshold.
+         *
+         * @param convergenceThreshold convergence threshold.
+         * @return this builder.
+         */
+        public Builder convergenceThreshold(final double convergenceThreshold) {
+<span class="fc" id="L909">            this.convergenceThreshold = estimator -&gt; estimator.setConvergenceThreshold(convergenceThreshold);</span>
+<span class="fc" id="L910">            return this;</span>
+        }
+
+        /**
+         * Sets the listener.
+         *
+         * @param listener listener to notify events raised by the estimator.
+         * @return this builder.
+         */
+        public Builder listener(final GNSSLeastSquaresPositionAndVelocityEstimatorListener listener) {
+<span class="fc" id="L920">            this.listener = estimator -&gt; estimator.setListener(listener);</span>
+<span class="fc" id="L921">            return this;</span>
+        }
+
+        /**
+         * Creates a new estimator and sets the provided values into it. Values which have not been provided keep their
+         * default ones. This method can be called more than once, and each call returns a new instance.
+         *
+         * @return a new estimator.
+         * @throws IllegalArgumentException if less than {@link
+         * GNSSLeastSquaresPositionAndVelocityEstimator#MIN_MEASUREMENTS}
+         * measurements or null measurements were provided, or if the convergence threshold is zero or negative.
+         */
+        public GNSSLeastSquaresPositionAndVelocityEstimator build() {
+<span class="fc" id="L934">            final var estimator = new GNSSLeastSquaresPositionAndVelocityEstimator();</span>
+            try {
+<span class="fc bfc" id="L936" title="All 2 branches covered.">                if (measurements != null) {</span>
+<span class="fc" id="L937">                    measurements.applyTo(estimator);</span>
+                }
+<span class="fc bfc" id="L939" title="All 2 branches covered.">                if (prior != null) {</span>
+<span class="fc" id="L940">                    prior.applyTo(estimator);</span>
+                }
+<span class="fc bfc" id="L942" title="All 2 branches covered.">                if (convergenceThreshold != null) {</span>
+<span class="fc" id="L943">                    convergenceThreshold.applyTo(estimator);</span>
+                }
+<span class="fc bfc" id="L945" title="All 2 branches covered.">                if (listener != null) {</span>
+<span class="fc" id="L946">                    listener.applyTo(estimator);</span>
+                }
+<span class="nc" id="L948">            } catch (final LockedException ignore) {</span>
+                // never happens
+<span class="fc" id="L950">            }</span>
+<span class="fc" id="L951">            return estimator;</span>
+        }
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

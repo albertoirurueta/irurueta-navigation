@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>GeodesicOutput.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">com.irurueta:irurueta-navigation</a> &gt; <a href="index.source.html" class="el_package">com.irurueta.navigation.geodesic</a> &gt; <span class="el_source">GeodesicOutput.java</span></div><h1>GeodesicOutput.java</h1><pre class="source lang-java linenums">/*
+ * Copyright (C) 2018 Alberto Irurueta Carro (alberto@irurueta.com)
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.irurueta.navigation.geodesic;
+
+import java.util.Collections;
+import java.util.EnumSet;
+import java.util.Set;
+
+/**
+ * Quantities that geodesic calculations can compute.
+ * &lt;p&gt;
+ * A set of these values selects the results returned by the methods of {@link Geodesic} and {@link GeodesicLine}
+ * that solve the direct and inverse problems, and the capabilities of a {@link GeodesicLine}, i.e. the quantities
+ * that can be requested to it. Angles of the results are expressed in degrees, lengths in meters and areas in square
+ * meters.
+ */
+<span class="fc" id="L30">public enum GeodesicOutput {</span>
+
+    /**
+     * Latitude of point 2, &lt;i&gt;lat2&lt;/i&gt; (degrees). Lines always have this capability.
+     */
+<span class="fc" id="L35">    LATITUDE(GeodesicMask.LATITUDE),</span>
+
+    /**
+     * Longitude of point 2, &lt;i&gt;lon2&lt;/i&gt; (degrees).
+     */
+<span class="fc" id="L40">    LONGITUDE(GeodesicMask.LONGITUDE),</span>
+
+    /**
+     * Azimuths &lt;i&gt;azi1&lt;/i&gt; and &lt;i&gt;azi2&lt;/i&gt; (degrees). Lines always have this capability.
+     */
+<span class="fc" id="L45">    AZIMUTH(GeodesicMask.AZIMUTH),</span>
+
+    /**
+     * Distance between point 1 and point 2, &lt;i&gt;s12&lt;/i&gt; (meters).
+     */
+<span class="fc" id="L50">    DISTANCE(GeodesicMask.DISTANCE),</span>
+
+    /**
+     * Reduced length of the geodesic, &lt;i&gt;m12&lt;/i&gt; (meters).
+     */
+<span class="fc" id="L55">    REDUCED_LENGTH(GeodesicMask.REDUCED_LENGTH),</span>
+
+    /**
+     * Geodesic scales &lt;i&gt;M12&lt;/i&gt; and &lt;i&gt;M21&lt;/i&gt; (dimensionless).
+     */
+<span class="fc" id="L60">    GEODESIC_SCALE(GeodesicMask.GEODESIC_SCALE),</span>
+
+    /**
+     * Area between the geodesic and the equator, &lt;i&gt;S12&lt;/i&gt; (square meters).
+     */
+<span class="fc" id="L65">    AREA(GeodesicMask.AREA),</span>
+
+    /**
+     * Unroll &lt;i&gt;lon2&lt;/i&gt;, so that &lt;i&gt;lon2&lt;/i&gt; &amp;minus; &lt;i&gt;lon1&lt;/i&gt; (degrees) indicates how many times and in what
+     * sense the geodesic encircles the ellipsoid, instead of reducing longitudes to the range
+     * [&amp;minus;180&amp;deg;, 180&amp;deg;]. Lines always have this capability.
+     */
+<span class="fc" id="L72">    LONG_UNROLL(GeodesicMask.LONG_UNROLL);</span>
+
+    /**
+     * Value of {@link GeodesicMask} of this output, including the capability bits it needs.
+     */
+    private final int mask;
+
+    /**
+     * Constructor.
+     *
+     * @param mask value of {@link GeodesicMask} of this output.
+     */
+<span class="fc" id="L84">    GeodesicOutput(final int mask) {</span>
+<span class="fc" id="L85">        this.mask = mask;</span>
+<span class="fc" id="L86">    }</span>
+
+    /**
+     * Converts a set of outputs into a bit mask.
+     *
+     * @param outputs outputs to be converted.
+     * @return bitor'ed combination of the {@link GeodesicMask} values of the outputs.
+     */
+    static int toMask(final Set&lt;GeodesicOutput&gt; outputs) {
+<span class="fc" id="L95">        var result = GeodesicMask.NONE;</span>
+<span class="fc bfc" id="L96" title="All 2 branches covered.">        for (final var output : outputs) {</span>
+<span class="fc" id="L97">            result |= output.mask;</span>
+<span class="fc" id="L98">        }</span>
+<span class="fc" id="L99">        return result;</span>
+    }
+
+    /**
+     * Converts a bit mask into a set of outputs. Only output bits are compared, because several outputs share
+     * capability bits.
+     *
+     * @param mask bitor'ed combination of {@link GeodesicMask} values.
+     * @return unmodifiable set of the outputs contained in the mask.
+     */
+    static Set&lt;GeodesicOutput&gt; fromMask(final int mask) {
+<span class="fc" id="L110">        final var outputMask = mask &amp; GeodesicMask.OUT_MASK;</span>
+<span class="fc" id="L111">        final var result = EnumSet.noneOf(GeodesicOutput.class);</span>
+<span class="fc bfc" id="L112" title="All 2 branches covered.">        for (final var output : values()) {</span>
+<span class="fc bfc" id="L113" title="All 2 branches covered.">            if ((outputMask &amp; output.mask) != 0) {</span>
+<span class="fc" id="L114">                result.add(output);</span>
+            }
+        }
+<span class="fc" id="L117">        return Collections.unmodifiableSet(result);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>
