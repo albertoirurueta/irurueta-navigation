@@ -1123,7 +1123,8 @@ h = \sin^2\frac{\varphi_2 - \varphi_1}{2} + \cos\varphi_1 \cos\varphi_2 \sin^2\f
 
 With the mean radius stem:[R = (2a + b)/3 = 6\,371\,008.771] m, Barcelona to Paris gives 830 911.798 m, 454.5 m
 (0.055%) too long. In 2 000 000 random pairs of points the relative error was between -0.446% and +0.561%. The
-extremes were reached by short lines: north-south ones at the equator (+0.561%) and near the poles (-0.447%).
+extremes were reached by short lines: north-south ones at the equator and lines near the poles. For such lines the
+error tends to +0.561% and -0.447%, the limits that the sample approaches without reaching the second one.
 This is because a sphere has one radius of curvature, while the one of a meridian of the ellipsoid goes from
 stem:[a (1 - e^2) = 6\,335\,439] m at the equator to stem:[a^2 / b = 6\,399\,594] m at the poles.
 
