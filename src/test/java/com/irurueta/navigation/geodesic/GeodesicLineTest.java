@@ -422,4 +422,16 @@ class GeodesicLineTest {
         assertEquals(Geodesic.WGS84.arcDirect(41.382643, 2.176700, 45.0, 1.0).getLat2(), arcResult.getLat2(),
                 ABSOLUTE_ERROR);
     }
+
+    @Test
+    void position_whenAzimuthIsZeroAndLongitudeIsUnrolled_returnsPositiveLongitudeBeyondPole() {
+        // a positive zero azimuth is northwards with east on its right, so the longitude increases at the pole
+        final var line = Geodesic.WGS84.line(0.0, 0.0, 0.0);
+        final var outputs = EnumSet.of(GeodesicOutput.LONGITUDE, GeodesicOutput.LONG_UNROLL);
+
+        // a quarter of a meridian is about 10 001 966 m
+        assertEquals(0.0, line.position(5.0e6, outputs).getLon2(), 0.0);
+        assertEquals(180.0, line.position(1.5e7, outputs).getLon2(), 0.0);
+        assertEquals(360.0, line.position(3.5e7, outputs).getLon2(), 0.0);
+    }
 }

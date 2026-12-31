@@ -92,6 +92,13 @@ class GeoMathTest {
     }
 
     @Test
+    void copysign_whenSignArgumentIsZero_returnsMagnitudeWithSignOfZero() {
+        assertEquals(1.0, GeoMath.copysign(1.0, 0.0), 0.0);
+        assertEquals(-1.0, GeoMath.copysign(1.0, -0.0), 0.0);
+        assertEquals(1.0, GeoMath.copysign(-1.0, 0.0), 0.0);
+    }
+
+    @Test
     void cbrt_whenValueIsPerfectCube_returnsItsRoot() {
         final var randomizer = new UniformRandomizer();
 
