@@ -21,10 +21,10 @@
   <line x1="85" y1="118" x2="85" y2="142" stroke="#718096" stroke-width="1.2" marker-end="url(#arrow)"/>
   <line x1="395" y1="118" x2="395" y2="142" stroke="#718096" stroke-width="1.2" marker-end="url(#arrow)"/>
   <rect x="20" y="145" width="130" height="44" fill="#ebf8ff" stroke="#2b6cb0"/>
-  <text x="85" y="163" fill="#2b6cb0" font-size="12" text-anchor="middle">W&#8336;, m&#8336;, C&#8336;</text>
+  <text x="85" y="163" fill="#2b6cb0" font-size="12" text-anchor="middle">W<tspan dy="3" font-size="8.5">a</tspan><tspan dy="-3">, </tspan>m<tspan dy="3" font-size="8.5">a</tspan><tspan dy="-3">, </tspan>C<tspan dy="3" font-size="8.5">a</tspan></text>
   <text x="85" y="180" fill="#718096" font-size="10.5" text-anchor="middle">about 200 bytes</text>
   <rect x="330" y="145" width="130" height="44" fill="#f0fff4" stroke="#2f855a"/>
-  <text x="395" y="163" fill="#2f855a" font-size="12" text-anchor="middle">W&#7495;, m&#7495;, C&#7495;</text>
+  <text x="395" y="163" fill="#2f855a" font-size="12" text-anchor="middle">W<tspan dy="3" font-size="8.5">b</tspan><tspan dy="-3">, </tspan>m<tspan dy="3" font-size="8.5">b</tspan><tspan dy="-3">, </tspan>C<tspan dy="3" font-size="8.5">b</tspan></text>
   <text x="395" y="180" fill="#718096" font-size="10.5" text-anchor="middle">about 200 bytes</text>
 
   <!-- Merge -->
