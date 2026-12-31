@@ -120,6 +120,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   the options of the instance.
 - `LocationUtils.distanceBetweenMeters` and `distanceBetween` now throw `IllegalArgumentException` for a latitude
   outside [-90, 90] degrees or a non-finite input. `distanceAndBearing` does not reject them.
+- The geodesic documentation page now explains its algorithms with equations, figures and references.
 
 ### Deprecated
 
