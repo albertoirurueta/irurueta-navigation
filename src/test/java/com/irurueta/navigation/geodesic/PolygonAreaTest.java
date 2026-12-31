@@ -18,13 +18,18 @@ package com.irurueta.navigation.geodesic;
 import com.irurueta.navigation.Constants;
 import org.junit.jupiter.api.Test;
 
+import java.util.Random;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class PolygonAreaTest {
 
     private static final double ABSOLUTE_ERROR = 1e-9;
 
     private static final double LARGE_ABSOLUTE_ERROR = 1e-6;
+
+    private static final double AREA_ERROR = 10.0;
 
     @Test
     void builder_whenPolylineOrPolygon_hasEllipsoidParametersAndNoCurrentPoint() {
@@ -432,6 +437,119 @@ class PolygonAreaTest {
         assertEquals(areaEdgeResult4.getNum(), testAreaResult4.getNum());
         assertEquals(areaEdgeResult4.getArea(), testAreaResult4.getArea(), ABSOLUTE_ERROR);
         assertEquals(areaEdgeResult4.getPerimeter(), testAreaResult4.getPerimeter(), ABSOLUTE_ERROR);
+    }
+
+    @Test
+    void addEdge_whenEdgeStartsOnPrimeMeridian_computeReturnsSameResultAsAddPoint() {
+        final var end = Geodesic.WGS84.direct(10.0, 0.0, 90.0, 1.0e6);
+
+        final var points = PolygonArea.builder().build();
+        points.addPoint(10.0, -5.0);
+        points.addPoint(10.0, 0.0);
+        points.addPoint(end.getLat2(), end.getLon2());
+
+        final var edges = PolygonArea.builder().build();
+        edges.addPoint(10.0, -5.0);
+        edges.addPoint(10.0, 0.0);
+        edges.addEdge(90.0, 1.0e6);
+
+        final var expected = points.compute();
+        final var result = edges.compute();
+
+        assertEquals(2.0907373356E9, expected.getArea(), AREA_ERROR);
+        assertEquals(expected.getArea(), result.getArea(), AREA_ERROR);
+        assertEquals(expected.getPerimeter(), result.getPerimeter(), LARGE_ABSOLUTE_ERROR);
+    }
+
+    @Test
+    void addEdge_whenEdgeEndsOnPrimeMeridian_computeReturnsSameResultAsAddPoint() {
+        // an edge along the equator ends exactly at longitude 0
+        final var distance = Geodesic.WGS84.inverse(0.0, -5.0, 0.0, 0.0).getS12();
+
+        final var points = PolygonArea.builder().build();
+        points.addPoint(10.0, -5.0);
+        points.addPoint(0.0, -5.0);
+        points.addPoint(0.0, 0.0);
+        points.addPoint(10.0, 5.0);
+
+        final var edges = PolygonArea.builder().build();
+        edges.addPoint(10.0, -5.0);
+        edges.addPoint(0.0, -5.0);
+        edges.addEdge(90.0, distance);
+        edges.addPoint(10.0, 5.0);
+
+        final var expected = points.compute();
+        final var result = edges.compute();
+
+        assertEquals(expected.getArea(), result.getArea(), 1.0);
+        assertEquals(expected.getPerimeter(), result.getPerimeter(), LARGE_ABSOLUTE_ERROR);
+    }
+
+    @Test
+    void testEdge_whenClosingEdgeCrossesPrimeMeridian_returnsSameResultAsAddingIt() {
+        final var tentative = PolygonArea.builder().build();
+        tentative.addPoint(10.0, 5.0);
+        tentative.addPoint(10.0, -5.0);
+        final var result = tentative.testEdge(180.0, 1.0e6);
+
+        final var added = PolygonArea.builder().build();
+        added.addPoint(10.0, 5.0);
+        added.addPoint(10.0, -5.0);
+        added.addEdge(180.0, 1.0e6);
+        final var expected = added.compute();
+
+        assertEquals(5.506591923E11, expected.getArea(), AREA_ERROR);
+        assertEquals(expected.getNum(), result.getNum());
+        assertEquals(expected.getArea(), result.getArea(), 1.0);
+        assertEquals(expected.getPerimeter(), result.getPerimeter(), LARGE_ABSOLUTE_ERROR);
+    }
+
+    @Test
+    void testEdge_whenTrianglesAreRandom_returnsSameResultAsAddEdgeAndAddPoint() {
+        final var random = new Random(62L);
+        for (var i = 0; i < 2000; i++) {
+            final var lat1 = 160.0 * random.nextDouble() - 80.0;
+            final var lon1 = 360.0 * random.nextDouble() - 180.0;
+            final var lat2 = 160.0 * random.nextDouble() - 80.0;
+            // integer longitudes make vertices fall exactly on the prime meridian in some triangles
+            final var lon2 = (double) (random.nextInt(21) - 10);
+            final var azimuth = 360.0 * random.nextDouble() - 180.0;
+            final var distance = 1.0e4 + 2.0e6 * random.nextDouble();
+            final var end = Geodesic.WGS84.direct(lat2, lon2, azimuth, distance);
+
+            final var points = PolygonArea.builder().build();
+            points.addPoint(lat1, lon1);
+            points.addPoint(lat2, lon2);
+            points.addPoint(end.getLat2(), end.getLon2());
+            final var expected = points.compute();
+
+            final var edges = PolygonArea.builder().build();
+            edges.addPoint(lat1, lon1);
+            edges.addPoint(lat2, lon2);
+            final var tentative = edges.testEdge(azimuth, distance);
+            edges.addEdge(azimuth, distance);
+            final var added = edges.compute();
+
+            // areas agree to much better than half the area of the ellipsoid, the error of a miscounted crossing
+            assertEquals(expected.getArea(), added.getArea(), AREA_ERROR);
+            assertEquals(expected.getArea(), tentative.getArea(), AREA_ERROR);
+            assertEquals(expected.getPerimeter(), added.getPerimeter(), LARGE_ABSOLUTE_ERROR);
+            assertEquals(expected.getPerimeter(), tentative.getPerimeter(), LARGE_ABSOLUTE_ERROR);
+        }
+    }
+
+    @Test
+    void getCurrentPoint_whenEdgeCrossesAntimeridian_returnsNormalizedLongitude() {
+        final var polygon = PolygonArea.builder().build();
+        polygon.addPoint(0.0, 179.0);
+        polygon.addEdge(90.0, 1.0e6);
+
+        final var expected = Geodesic.WGS84.direct(0.0, 179.0, 90.0, 1.0e6);
+        final var point = polygon.getCurrentPoint();
+
+        assertEquals(expected.getLat2(), point.getFirst(), ABSOLUTE_ERROR);
+        assertEquals(expected.getLon2(), point.getSecond(), ABSOLUTE_ERROR);
+        assertTrue(point.getSecond() < 0.0);
     }
 
     private static PolygonArea configure(

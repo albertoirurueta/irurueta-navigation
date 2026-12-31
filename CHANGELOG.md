@@ -247,6 +247,13 @@ calculations do not change for valid inputs.
 
 ### Fixed
 
+- `PolygonArea.addEdge` and `testEdge` no longer return an area wrong by half the area of the ellipsoid when an edge
+  starts or ends exactly on the prime meridian.
+- `PolygonArea.testEdge` now counts the crossing of the prime meridian by the edge that closes the polygon, so it agrees
+  with `addEdge` followed by `compute`.
+- `GeoMath.copysign` now returns a positive value for a positive zero sign. A `GeodesicLine` with azimuth exactly 0 gave
+  negative unrolled longitudes beyond the pole.
+- `PolygonArea.getCurrentPoint` now returns a longitude in (-180, 180] degrees after `addEdge`, as documented.
 - The unbiased covariance of `PositionAverager` with very unequal weights was wrong: for example, weights 1 and 1e-20
   gave half the correct divisor.
 - `Geodesic.WGS84.inverse(...)` no longer returns NaN distance and azimuths for some points up to about 1e-13 radians

@@ -426,11 +426,14 @@ public final class PolygonArea {
 
         var g = earth.genDirect(lat1, lon1, azi, false, s, mask);
         tempsum += g.getAreaS12();
-        tcrossings += transitDirect(lon1, g.getLon2());
-        g = earth.genInverse(g.getLat2(), g.getLon2(), lat0, lon0, mask);
+        // end of the tentative edge, kept because g is reused for the closing edge
+        final var lat = g.getLat2();
+        final var lon = g.getLon2();
+        tcrossings += transitDirect(lon1, lon);
+        g = earth.genInverse(lat, lon, lat0, lon0, mask);
         perimeter += g.getS12();
         tempsum += g.getAreaS12();
-        tcrossings += transit(g.getLon2(), lon0);
+        tcrossings += transit(lon, lon0);
 
         return new PolygonResult(tnum, perimeter, adjustArea(tempsum, tcrossings));
     }
@@ -458,12 +461,12 @@ public final class PolygonArea {
     /**
      * Report the previous vertex added to the polygon or polyline.
      * If no points have been added, then Double.NaN is returned. Otherwise, <i>lon</i> will be
-     * in the range [&minus;180&deg;, 180&deg;].
+     * in the range (&minus;180&deg;, 180&deg;], also after adding an edge that goes around the ellipsoid.
      *
      * @return Pair(<i>lat</i>, <i>lon</i>), the current latitude and longitude.
      */
     public Pair getCurrentPoint() {
-        return new Pair(lat1, lon1);
+        return new Pair(lat1, GeoMath.angNormalize(lon1));
     }
 
     /**
@@ -553,10 +556,11 @@ public final class PolygonArea {
      * @return -1, 0 or 1, having the same parity as that difference.
      */
     private static int transitDirect(final double inputLon1, final double inputLon2) {
-        final var lon1 = inputLon1 % 720.0;
-        final var lon2 = inputLon2 % 720.0;
-        return ((lon2 >= 0 && lon2 < 360) || lon2 < -360 ? 0 : 1) -
-                ((lon1 >= 0 && lon1 < 360) || lon1 < -360 ? 0 : 1);
+        // The remainders are in [-360, 360]. A longitude of exactly 0 counts as being on the western side, as in
+        // transit, so that both methods agree for edges starting or ending on the prime meridian.
+        final var lon1 = Math.IEEEremainder(inputLon1, 720.0);
+        final var lon2 = Math.IEEEremainder(inputLon2, 720.0);
+        return (lon2 <= 0 && lon2 > -360 ? 1 : 0) - (lon1 <= 0 && lon1 > -360 ? 1 : 0);
     }
 
     /**

@@ -113,14 +113,15 @@ public final class GeoMath {
     }
 
     /**
-     * Copy the sign. This is equivalent to {@link Math#copySign(double, double)}
+     * Copy the sign. This is equivalent to {@link Math#copySign(double, double)}, so a positive zero gives a positive
+     * result and a negative zero a negative one.
      *
      * @param x gives the magnitude of the result.
      * @param y gives the sign of the result.
      * @return value with the magnitude of <i>x</i> and with the sign of <i>y</i>.
      */
     public static double copysign(final double x, final double y) {
-        return Math.abs(x) * (y < 0 || y == 0 ? -1 : 1);
+        return Math.copySign(x, y);
     }
 
     /**
